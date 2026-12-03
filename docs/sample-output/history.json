@@ -1,0 +1,46 @@
+[
+  {
+    "assessment_date": "2026-12-03",
+    "recorded_at": "2026-12-03T17:21:10+00:00",
+    "readiness_pct": 47.2,
+    "assets_ready_pct": 0.0,
+    "risk_reduction_pct": 12.0,
+    "total_risk_score": 669.3,
+    "status_counts": {
+      "broken": 4,
+      "vulnerable": 14,
+      "hybrid": 2,
+      "resistant": 15,
+      "unknown": 1
+    },
+    "phase_progress": {
+      "foundation": 97.2,
+      "quick-wins": 88.9,
+      "key-establishment": 35.7,
+      "data-and-agility": 85.7,
+      "signatures-pki": 0.0
+    }
+  },
+  {
+    "assessment_date": "2027-06-03",
+    "recorded_at": "2026-12-03T17:21:10+00:00",
+    "readiness_pct": 69.4,
+    "assets_ready_pct": 10.0,
+    "risk_reduction_pct": 25.5,
+    "total_risk_score": 574.7,
+    "status_counts": {
+      "broken": 0,
+      "vulnerable": 11,
+      "hybrid": 5,
+      "resistant": 20,
+      "unknown": 0
+    },
+    "phase_progress": {
+      "foundation": 100.0,
+      "quick-wins": 100.0,
+      "key-establishment": 78.6,
+      "data-and-agility": 100.0,
+      "signatures-pki": 0.0
+    }
+  }
+]

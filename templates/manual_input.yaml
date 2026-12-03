@@ -1,0 +1,49 @@
+# PQC-Compass inventory template
+# ------------------------------------------------------------------
+# One entry per system that uses cryptography. You do not need to be a
+# cryptographer: answer the business questions and copy the algorithm
+# names from configs, vendor docs, or `pqc-compass scan-certs / scan-tls`.
+#
+# Allowed values
+#   type:            tls_endpoint | vpn | ssh | certificate | pki | code_signing |
+#                    database | storage | application | email | iot | other
+#   exposure:        internet | partner | internal | isolated
+#   crypto_agility:  high      (config change, e.g. a modern TLS terminator)
+#                    medium    (upgrade / vendor patch needed)
+#                    low       (code changes or hardware refresh)
+#                    hardcoded (algorithm baked into firmware / code / protocol)
+#   criticality:     high | medium | low
+#   data_lifetime_years: how many years the data this system protects must stay
+#                    confidential (drives harvest-now-decrypt-later risk).
+#
+# crypto roles (list one or more algorithms per role):
+#   protocol      e.g. TLS 1.2, TLS 1.3, IKEv2, SSH
+#   key_exchange  e.g. ECDHE-P256, X25519, DHE-2048, RSA-2048, X25519MLKEM768, ML-KEM-768
+#   signature     e.g. RSA-2048, ECDSA-P256, Ed25519, ML-DSA-65, SLH-DSA-128s, LMS
+#   cipher        e.g. AES-256-GCM, AES-128-CBC, ChaCha20-Poly1305, 3DES
+#   hash          e.g. SHA-256, SHA-384, SHA3-256, SHA-1
+#   mac           e.g. HMAC-SHA256
+# ------------------------------------------------------------------
+
+organization:
+  name: Your Organization
+  sector: ""                     # finance, health, government, telecom ...
+  assessment_date: 2026-12-03    # YYYY-MM-DD; change it on every re-assessment
+
+assets:
+  - id: main-website
+    name: Public website
+    type: tls_endpoint
+    owner: Web team
+    vendor: ""
+    exposure: internet
+    data_lifetime_years: 2
+    crypto_agility: high
+    criticality: medium
+    crypto:
+      protocol: TLS 1.2
+      key_exchange: ECDHE-P256
+      signature: RSA-2048
+      cipher: AES-128-GCM
+      hash: SHA-256
+    notes: ""

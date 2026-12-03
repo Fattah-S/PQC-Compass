@@ -1,0 +1,135 @@
+# Same bank six months later, after Phase 1-2 work (used to demo progress tracking).
+organization:
+  name: Nile Example Bank
+  sector: finance
+  assessment_date: '2027-06-03'
+assets:
+- id: online-banking
+  name: Online banking portal
+  type: tls_endpoint
+  owner: Digital Channels
+  exposure: internet
+  data_lifetime_years: 10
+  crypto_agility: medium
+  criticality: high
+  crypto:
+    protocol: TLS 1.3
+    key_exchange: X25519MLKEM768
+    signature: RSA-2048
+    cipher: AES-256-GCM
+    hash: SHA-256
+- id: mobile-api
+  name: Mobile app API gateway
+  type: tls_endpoint
+  owner: Digital Channels
+  exposure: internet
+  data_lifetime_years: 7
+  crypto_agility: high
+  criticality: high
+  crypto:
+    protocol: TLS 1.3
+    key_exchange: X25519MLKEM768
+    signature: ECDSA-P256
+    cipher: AES-256-GCM
+    hash: SHA-384
+- id: branch-vpn
+  name: Branch site-to-site VPN
+  type: vpn
+  owner: Network Ops
+  vendor: Example Networks
+  exposure: partner
+  data_lifetime_years: 10
+  crypto_agility: low
+  criticality: high
+  crypto:
+    protocol: IKEv2
+    key_exchange: ECDH-P384+ML-KEM-768
+    signature: RSA-2048
+    cipher: AES-256-GCM
+    hash: SHA-384
+- id: core-banking-db
+  name: Core banking database
+  type: database
+  owner: Core Systems
+  exposure: internal
+  data_lifetime_years: 25
+  crypto_agility: low
+  criticality: high
+  crypto:
+    key_exchange: RSA-2048
+    cipher: AES-256-CBC
+    hash: SHA-256
+- id: internal-pki
+  name: Internal issuing CA
+  type: pki
+  owner: Security Engineering
+  exposure: internal
+  data_lifetime_years: 15
+  crypto_agility: low
+  criticality: high
+  crypto:
+    signature: RSA-4096
+    hash: SHA-256
+- id: swift-gateway
+  name: Payments messaging gateway
+  type: application
+  owner: Payments
+  vendor: Example Payments Vendor
+  exposure: partner
+  data_lifetime_years: 10
+  crypto_agility: hardcoded
+  criticality: high
+  crypto:
+    protocol: TLS 1.2
+    key_exchange: RSA-2048
+    signature: RSA-2048
+    cipher: AES-256-GCM
+- id: admin-ssh
+  name: Server administration (SSH)
+  type: ssh
+  owner: Infrastructure
+  exposure: internal
+  data_lifetime_years: 2
+  crypto_agility: high
+  criticality: medium
+  crypto:
+    protocol: SSH
+    key_exchange: mlkem768x25519-sha256
+    signature: Ed25519
+    cipher: ChaCha20-Poly1305
+- id: atm-firmware
+  name: ATM firmware signing
+  type: code_signing
+  owner: Channels Engineering
+  exposure: isolated
+  data_lifetime_years: 15
+  crypto_agility: hardcoded
+  criticality: high
+  crypto:
+    signature: ECDSA-P256
+    hash: SHA-256
+- id: hr-saas
+  name: HR SaaS (email login)
+  type: email
+  owner: HR IT
+  vendor: Example SaaS
+  exposure: internet
+  data_lifetime_years: 5
+  crypto_agility: medium
+  criticality: low
+  crypto:
+    protocol: TLS 1.3
+    key_exchange: X25519MLKEM768
+    signature: RSA-2048
+    cipher: AES-128-GCM
+- id: backup-archive
+  name: Offsite backup archive
+  type: storage
+  owner: Infrastructure
+  exposure: isolated
+  data_lifetime_years: 30
+  crypto_agility: medium
+  criticality: medium
+  crypto:
+    cipher: AES-256-XTS
+    key_exchange: ML-KEM-1024

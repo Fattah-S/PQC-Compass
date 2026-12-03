@@ -1,0 +1,148 @@
+# PQC-Compass
+
+**Find your quantum-vulnerable crypto, see what to fix first, and track your progress to post-quantum cryptography.**
+
+PQC-Compass takes a simple inventory of the systems an organisation runs (TLS endpoints, VPNs, certificates,
+databases, apps) and produces:
+
+1. a **CycloneDX 1.7 CBOM** (Cryptography Bill of Materials), schema-valid;
+2. a **risk register** ranked by a transparent quantum-risk score (harvest-now-decrypt-later aware);
+3. a **phased migration roadmap** with requirements, owners and target dates aligned to NIST IR 8547;
+4. a **readiness dashboard** with metrics you can track across re-assessments.
+
+Classification is **rule-based** (NIST IR 8547 final, FIPS 203/204/205). An optional LLM, local by default,
+only writes the executive summary. It never decides what is vulnerable. Everything runs **offline**.
+
+![Dashboard](docs/dashboard.png)
+
+## Quick start
+
+```bash
+pip install -e .            # Python 3.10+
+pqc-compass init my_org.yaml           # writes a commented template
+# ...fill in your systems...
+pqc-compass assess my_org.yaml -o output --history history.json
+open output/dashboard.html
+```
+
+Try it with the fictional example bank:
+
+```bash
+pqc-compass assess examples/nile_bank.yaml         -o out/2026-12 --history out/history.json
+pqc-compass assess examples/nile_bank_2027-06.yaml -o out/2027-06 --history out/history.json
+```
+
+The second run shows readiness rising from **47.2% to 69.4%** after the bank moves its web, API and VPN key
+exchange to hybrid ML-KEM. Sample outputs are in [`docs/sample-output/`](docs/sample-output/).
+
+## The inventory
+
+One entry per system: a few business questions plus the algorithms it uses.
+
+```yaml
+organization:
+  name: Your Organization
+  assessment_date: 2026-12-03     # change on each re-assessment
+
+assets:
+  - id: online-banking
+    name: Online banking portal
+    type: tls_endpoint            # vpn, ssh, certificate, pki, code_signing, database, storage, application ...
+    owner: Digital Channels
+    exposure: internet            # internet | partner | internal | isolated
+    data_lifetime_years: 10       # how long the data must stay secret
+    crypto_agility: medium        # high | medium | low | hardcoded
+    criticality: high
+    crypto:
+      protocol: TLS 1.2
+      key_exchange: ECDHE-P256
+      signature: RSA-2048
+      cipher: AES-128-GCM
+      hash: SHA-256
+```
+
+See [`templates/manual_input.yaml`](templates/manual_input.yaml) for every allowed value.
+
+### Discover instead of typing
+
+```bash
+pip install -e '.[scan]'
+pqc-compass scan-certs /etc/ssl/certs -o certs.yaml      # offline: parse PEM/DER certificates
+pqc-compass scan-tls example.com:443 vpn.example.com:443 -o tls.yaml   # live TLS probe
+```
+
+Scanner output is inventory YAML: review it, set exposure and data lifetime, and merge it into your file.
+
+## How the score works
+
+```
+score = 100 × V × (0.40·L + 0.25·E + 0.20·A + 0.15·C)
+```
+
+- **V**: algorithm vulnerability. A gate, so quantum-safe crypto scores 0. Key exchange counts more than signatures
+  because recorded traffic can be decrypted later.
+- **L**: Mosca's inequality, `(data lifetime + migration time) / years to CRQC` (default horizon 2035, `--crqc-year`).
+- **E**: exposure. **A**: crypto-agility. **C**: criticality.
+
+Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md).
+
+## Roadmap phases
+
+| # | Phase | Target |
+|---|---|---|
+| 0 | Foundation: inventory, owners, governance, resolve unknowns | +3 months |
+| 1 | Quick wins: remove crypto broken today (TLS 1.0/1.1, SHA-1, 3DES, RSA-1024) | +6 months |
+| 2 | Key establishment: hybrid ML-KEM (X25519MLKEM768) for TLS, VPN, SSH | end of 2029 |
+| 3 | Data at rest, applications, crypto-agility | end of 2030 |
+| 4 | Signatures and PKI: ML-DSA, SLH-DSA, LMS/XMSS | end of 2031 (all by 2035) |
+
+## Outputs
+
+| File | What it is |
+|---|---|
+| `cbom.cdx.json` | CycloneDX 1.7 CBOM: systems, crypto assets, dependencies, quantum status as properties |
+| `risk_register.csv` / `.json` | Ranked systems with score, priority, findings and top action |
+| `roadmap.md` / `.json` | Phases, requirements checklist, work items by risk, progress % |
+| `dashboard.html` | Self-contained visual report (no internet needed) |
+| `summary.md` | Executive summary |
+| `history.json` | Run history for trend tracking (with `--history`) |
+
+Use `--fail-under 80` in CI to fail a pipeline when readiness drops below a target.
+
+### Executive summary with a local LLM (optional)
+
+```bash
+ollama pull llama3.1
+pqc-compass assess my_org.yaml --advisor ollama --model llama3.1
+```
+
+The model sees only the computed results and is told not to change them. Inventory data stays on your machine.
+
+## Project status and next steps
+
+MVP (v0.1): manual inventory, rule-based classifier, risk engine, roadmap, CBOM, dashboard, history,
+certificate and basic TLS scanners, local LLM summary.
+
+Planned:
+- testssl.sh JSON import (full cipher and group enumeration, hybrid group detection)
+- crt.sh / Certificate Transparency discovery
+- SSH and IKE probing, source-code crypto detection (import existing CBOM tools' output)
+- Import of existing CycloneDX CBOMs from build pipelines
+- Configurable weights via YAML; more report languages
+
+## Development
+
+```bash
+pip install -e '.[dev]'
+pytest
+ruff check .
+```
+
+## References
+
+NIST IR 8547 (final, Oct 2026) · FIPS 203/204/205 · NIST SP 1800-38 · NIST SP 800-208 · OMB M-26-15 ·
+CISA PQC product categories (Jan 2026) · CycloneDX 1.7 CBOM. Details in [`docs/methodology.md`](docs/methodology.md).
+
+## License
+
+MIT

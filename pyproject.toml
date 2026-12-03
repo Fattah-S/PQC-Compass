@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pqc-compass"
+version = "0.1.0"
+description = "Crypto inventory, quantum-risk scoring and a phased post-quantum (PQC) migration roadmap, with CycloneDX CBOM output."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Fattah-S" }]
+keywords = ["post-quantum", "pqc", "cbom", "cyclonedx", "cryptography", "ml-kem", "risk-assessment", "nist"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Security :: Cryptography",
+  "Intended Audience :: Information Technology",
+]
+dependencies = ["PyYAML>=6.0"]
+
+[project.optional-dependencies]
+scan = ["cryptography>=42"]
+dev = ["pytest>=8", "cryptography>=42", "cyclonedx-python-lib[json-validation]>=11", "ruff>=0.6"]
+
+[project.scripts]
+pqc-compass = "pqc_compass.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Fattah-S/PQC-Compass"
+
+[tool.setuptools.packages.find]
+include = ["pqc_compass*"]
+
+[tool.setuptools.package-data]
+pqc_compass = ["data/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"

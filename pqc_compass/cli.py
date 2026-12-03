@@ -1,0 +1,132 @@
+"""Command-line interface: ``pqc-compass <command>``."""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import sys
+from importlib import resources
+from pathlib import Path
+
+import yaml
+
+from . import __version__
+from .core.inventory import InventoryError
+from .core.risk_engine import RiskConfig
+
+
+def _template_path() -> Path:
+    return Path(str(resources.files("pqc_compass") / "data" / "manual_input.yaml"))
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    dest = Path(args.path)
+    if dest.exists() and not args.force:
+        print(f"{dest} already exists (use --force to overwrite)", file=sys.stderr)
+        return 1
+    shutil.copyfile(_template_path(), dest)
+    print(f"Wrote inventory template to {dest}. Fill it in, then run: pqc-compass assess {dest}")
+    return 0
+
+
+def cmd_assess(args: argparse.Namespace) -> int:
+    from .llm.advisor import get_advisor
+    from .pipeline import run
+
+    kwargs = {"model": args.model} if args.advisor == "ollama" and args.model else {}
+    try:
+        result = run(args.inventory, args.out, RiskConfig(crqc_year=args.crqc_year),
+                     history_path=args.history, advisor=get_advisor(args.advisor, **kwargs))
+    except InventoryError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    s = result.assessment.summary()
+    print(f"\n  {s['organization']}  ({s['assessment_date']})")
+    print(f"  Quantum readiness : {s['readiness_pct']}%")
+    print(f"  Risk removed      : {s['risk_reduction_pct']}%")
+    print(f"  Systems ready     : {s['assets_ready_pct']}%")
+    print(f"  HNDL at-risk      : {s['mosca_at_risk_assets']} system(s)")
+    pc = s["priority_counts"]
+    print(f"  Priorities        : {pc['critical']} critical, {pc['high']} high, {pc['medium']} medium, {pc['low']} low\n")
+    print("  Top risks:")
+    for r in result.assessment.risks[:5]:
+        print(f"    {r.score:5.1f}  {r.priority:<8}  {r.asset.name}")
+    print("\n  Outputs:")
+    for name, path in result.files.items():
+        print(f"    {name:<20} {path}")
+    if args.fail_under is not None and s["readiness_pct"] < args.fail_under:
+        print(f"\n  Readiness {s['readiness_pct']}% is below --fail-under {args.fail_under}%", file=sys.stderr)
+        return 3
+    return 0
+
+
+def _dump_assets(assets: list[dict], out: str | None) -> None:
+    text = yaml.safe_dump({"assets": assets}, sort_keys=False, allow_unicode=True)
+    if out:
+        Path(out).write_text(text, encoding="utf-8")
+        print(f"Wrote {len(assets)} asset(s) to {out}. Review, then merge into your inventory.")
+    else:
+        print(text)
+
+
+def cmd_scan_certs(args: argparse.Namespace) -> int:
+    from .scanners.certs import scan_cert_path
+
+    _dump_assets(scan_cert_path(args.path), args.out)
+    return 0
+
+
+def cmd_scan_tls(args: argparse.Namespace) -> int:
+    from .scanners.tls import probe
+
+    assets = []
+    for target in args.targets:
+        host, _, port = target.partition(":")
+        try:
+            assets.append(probe(host, int(port or 443)))
+        except OSError as exc:
+            print(f"  {target}: {exc}", file=sys.stderr)
+    _dump_assets(assets, args.out)
+    return 0 if assets else 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="pqc-compass", description="Crypto inventory -> quantum risk -> PQC migration roadmap.")
+    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    i = sub.add_parser("init", help="write a blank inventory template")
+    i.add_argument("path", nargs="?", default="inventory.yaml")
+    i.add_argument("--force", action="store_true")
+    i.set_defaults(func=cmd_init)
+
+    a = sub.add_parser("assess", help="assess an inventory and write CBOM, risk register, roadmap and dashboard")
+    a.add_argument("inventory")
+    a.add_argument("-o", "--out", default="output")
+    a.add_argument("--history", help="JSON file that accumulates runs to track progress over time")
+    a.add_argument("--crqc-year", type=int, default=2035, help="planning horizon for a quantum computer (default 2035)")
+    a.add_argument("--advisor", choices=["template", "ollama"], default="template",
+                   help="executive summary writer (ollama = local LLM)")
+    a.add_argument("--model", help="model name for --advisor ollama")
+    a.add_argument("--fail-under", type=float, help="exit non-zero if readiness %% is below this (for CI)")
+    a.set_defaults(func=cmd_assess)
+
+    c = sub.add_parser("scan-certs", help="turn local certificate files into inventory entries (offline)")
+    c.add_argument("path")
+    c.add_argument("-o", "--out")
+    c.set_defaults(func=cmd_scan_certs)
+
+    t = sub.add_parser("scan-tls", help="probe live TLS endpoints (host[:port]) into inventory entries")
+    t.add_argument("targets", nargs="+")
+    t.add_argument("-o", "--out")
+    t.set_defaults(func=cmd_scan_tls)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())

@@ -1,0 +1,151 @@
+"""Inventory model and YAML loader.
+
+The inventory is deliberately simple so a non-cryptographer can fill it in:
+one entry per system, with a handful of business questions (exposure, how
+long the data must stay secret, how easy it is to change the crypto) and
+the algorithms it uses, by role.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .classifier import Classification, Role, classify
+
+ASSET_TYPES = (
+    "tls_endpoint", "vpn", "ssh", "certificate", "pki", "code_signing",
+    "database", "storage", "application", "email", "iot", "other",
+)
+EXPOSURES = ("internet", "partner", "internal", "isolated")
+AGILITY = ("high", "medium", "low", "hardcoded")
+CRITICALITY = ("high", "medium", "low")
+
+
+class InventoryError(ValueError):
+    """Raised when the inventory file is invalid. Message lists every problem found."""
+
+
+@dataclass
+class Asset:
+    id: str
+    name: str
+    type: str
+    exposure: str
+    data_lifetime_years: float
+    crypto_agility: str
+    criticality: str
+    owner: str | None
+    crypto: dict[Role, list[str]]
+    notes: str | None = None
+    vendor: str | None = None
+    components: list[Classification] = field(default_factory=list)
+
+    def classify(self) -> list[Classification]:
+        self.components = [classify(alg, role) for role, algs in self.crypto.items() for alg in algs]
+        return self.components
+
+
+@dataclass
+class Inventory:
+    organization: str
+    sector: str | None
+    assessment_date: dt.date
+    assets: list[Asset]
+    source: str | None = None
+
+
+def _as_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(v) for v in value if v is not None and str(v).strip()]
+    return [str(value)]
+
+
+def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventory:
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        raise InventoryError("Inventory must be a YAML mapping with 'organization' and 'assets'.")
+    org = data.get("organization") or {}
+    if isinstance(org, str):
+        org = {"name": org}
+    date_raw = org.get("assessment_date") or dt.date.today()
+    try:
+        date = date_raw if isinstance(date_raw, dt.date) else dt.date.fromisoformat(str(date_raw))
+    except ValueError:
+        errors.append(f"organization.assessment_date '{date_raw}' is not YYYY-MM-DD")
+        date = dt.date.today()
+
+    assets: list[Asset] = []
+    seen: set[str] = set()
+    raw_assets = data.get("assets") or []
+    if not raw_assets:
+        errors.append("'assets' is empty: add at least one system")
+    for i, a in enumerate(raw_assets):
+        where = f"assets[{i}]"
+        if not isinstance(a, dict):
+            errors.append(f"{where} must be a mapping")
+            continue
+        aid = str(a.get("id") or f"asset-{i + 1}")
+        where = f"asset '{aid}'"
+        if aid in seen:
+            errors.append(f"{where}: duplicate id")
+        seen.add(aid)
+
+        def pick(key: str, allowed: tuple[str, ...], default: str, a: dict = a, where: str = where) -> str:
+            val = str(a.get(key, default)).strip().lower()
+            if val not in allowed:
+                errors.append(f"{where}: {key} '{val}' must be one of {', '.join(allowed)}")
+                return default
+            return val
+
+        atype = pick("type", ASSET_TYPES, "other")
+        exposure = pick("exposure", EXPOSURES, "internal")
+        agility = pick("crypto_agility", AGILITY, "medium")
+        criticality = pick("criticality", CRITICALITY, "medium")
+        try:
+            lifetime = float(a.get("data_lifetime_years", 5))
+            if lifetime < 0:
+                raise ValueError
+        except (TypeError, ValueError):
+            errors.append(f"{where}: data_lifetime_years must be a non-negative number")
+            lifetime = 5.0
+
+        crypto_raw = a.get("crypto") or {}
+        crypto: dict[Role, list[str]] = {}
+        for key, val in crypto_raw.items():
+            try:
+                role = Role(str(key).strip().lower())
+            except ValueError:
+                errors.append(f"{where}: unknown crypto role '{key}' (use {', '.join(r.value for r in Role)})")
+                continue
+            algs = _as_list(val)
+            if algs:
+                crypto[role] = algs
+        if not crypto:
+            errors.append(f"{where}: 'crypto' lists no algorithms")
+
+        assets.append(Asset(
+            id=aid, name=str(a.get("name") or aid), type=atype, exposure=exposure,
+            data_lifetime_years=lifetime, crypto_agility=agility, criticality=criticality,
+            owner=a.get("owner"), crypto=crypto, notes=a.get("notes"), vendor=a.get("vendor"),
+        ))
+
+    if errors:
+        raise InventoryError("Invalid inventory:\n  - " + "\n  - ".join(errors))
+    for asset in assets:
+        asset.classify()
+    return Inventory(organization=str(org.get("name") or "Unnamed organization"), sector=org.get("sector"),
+                     assessment_date=date, assets=assets, source=source)
+
+
+def load_inventory(path: str | Path) -> Inventory:
+    path = Path(path)
+    with path.open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    return parse_inventory(data, source=str(path))

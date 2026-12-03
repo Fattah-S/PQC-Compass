@@ -1,0 +1,114 @@
+# PQC migration roadmap: Nile Example Bank
+
+Assessment date: 2027-06-03 · Overall readiness: **69.4%** · Risk removed: **25.5%**
+
+| Phase | Target | Progress | Open items |
+|---|---|---|---|
+| 0. Foundation: inventory, ownership and governance | 2027-09-03 | 100.0% (36/36) | 0 |
+| 1. Quick wins: remove crypto that is broken today | 2027-12-03 | 100.0% (36/36) | 0 |
+| 2. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 78.6% (11/14) | 3 |
+| 3. Data at rest, applications and crypto-agility | 2030-12-31 | 100.0% (14/14) | 5 |
+| 4. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
+
+## Phase 0: Foundation: inventory, ownership and governance
+
+**Goal:** Know every place cryptography is used, who owns it, and resolve anything the rules could not classify.
+
+**Target:** 2027-09-03 · **Progress:** 100.0% · **Exit criteria:** Every asset has an owner and no component is UNKNOWN.
+
+**Requirements**
+
+- [ ] Name an executive sponsor and a PQC migration lead (OMB M-26-15 asks for governance beyond the CIO/CISO).
+- [ ] Assign an owner to every asset in the inventory.
+- [ ] Review every UNKNOWN item and correct the inventory or add a classifier rule.
+- [ ] Publish a crypto policy: approved algorithms (FIPS 203/204/205, AES-256, SHA-2/3) and banned ones.
+- [ ] Ask vendors for PQC roadmaps and CBOMs; use the CISA PQC product-categories list in procurement.
+- [ ] Schedule re-assessment (e.g. quarterly) and keep the CycloneDX CBOM under version control.
+
+_No open work items in this phase._
+
+## Phase 1: Quick wins: remove crypto that is broken today
+
+**Goal:** Eliminate classically broken algorithms and protocols (TLS 1.0/1.1, SHA-1, 3DES, RC4, RSA-1024, ...).
+
+**Target:** 2027-12-03 · **Progress:** 100.0% · **Exit criteria:** No component is classified BROKEN.
+
+**Requirements**
+
+- [ ] Disable SSL/TLS < 1.2 and IKEv1 on every endpoint.
+- [ ] Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.
+- [ ] Replace 3DES/RC4/DES/ECB with AES-256-GCM or ChaCha20-Poly1305.
+- [ ] Re-issue any RSA key below 2048 bits.
+
+_No open work items in this phase._
+
+## Phase 2: Key establishment: stop harvest-now-decrypt-later
+
+**Goal:** Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.
+
+**Target:** 2029-12-31 · **Progress:** 78.6% · **Exit criteria:** Every key-exchange / protocol component is hybrid or quantum-resistant.
+
+**Requirements**
+
+- [ ] Upgrade endpoints to TLS 1.3 (required for US agencies by 2 Jan 2030).
+- [ ] Enable and prefer the hybrid group X25519MLKEM768 (OpenSSL 3.5+, BoringSSL, modern browsers, major CDNs).
+- [ ] VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.
+- [ ] SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).
+- [ ] Test middleboxes and load balancers for the larger ClientHello before rollout.
+
+**Work items (highest risk first)**
+
+| # | Asset | Owner | Priority | Current | Action |
+|---|---|---|---|---|---|
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). |
+| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
+| 3 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
+
+## Phase 3: Data at rest, applications and crypto-agility
+
+**Goal:** Make stored data and application crypto quantum-resistant and easy to change.
+
+**Target:** 2030-12-31 · **Progress:** 100.0% · **Exit criteria:** All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.
+
+**Requirements**
+
+- [ ] Use AES-256 for data that must stay confidential for 10+ years.
+- [ ] Wrap data-encryption keys with ML-KEM or keep them in a PQC-capable KMS/HSM.
+- [ ] Refactor hard-coded crypto behind a configurable library or provider (crypto-agility).
+- [ ] Add CBOM generation to the build pipeline so new code cannot add vulnerable crypto unnoticed.
+
+**Work items (highest risk first)**
+
+| # | Asset | Owner | Priority | Current | Action |
+|---|---|---|---|---|---|
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 2 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 4 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 5 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+
+## Phase 4: Signatures and PKI
+
+**Goal:** Migrate certificates, CAs and code/firmware signing to post-quantum signatures.
+
+**Target:** 2031-12-31 · **Progress:** 0.0% · **Exit criteria:** Every signature component is quantum-resistant.
+
+**Requirements**
+
+- [ ] Stand up a test PKI issuing ML-DSA (FIPS 204) certificates; check client support.
+- [ ] Use LMS/XMSS (SP 800-208) or SLH-DSA (FIPS 205) for firmware and code signing roots.
+- [ ] Shorten certificate lifetimes and automate renewal (ACME) so the switch is a config change.
+- [ ] Plan root/intermediate CA rollover; all RSA/ECC is disallowed after 2035 (NIST IR 8547).
+
+**Work items (highest risk first)**
+
+| # | Asset | Owner | Priority | Current | Action |
+|---|---|---|---|---|---|
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 2 | Online banking portal (`online-banking`) | Digital Channels | high (67.5) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 4 | Mobile app API gateway (`mobile-api`) | Digital Channels | high (63.0) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 5 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | signature: RSA-4096 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 6 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 7 | HR SaaS (email login) (`hr-saas`) | HR IT | high (55.9) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 8 | Server administration (SSH) (`admin-ssh`) | Infrastructure | low (28.5) | signature: Ed25519 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |

@@ -1,0 +1,388 @@
+[
+  {
+    "number": 0,
+    "key": "foundation",
+    "title": "Foundation: inventory, ownership and governance",
+    "goal": "Know every place cryptography is used, who owns it, and resolve anything the rules could not classify.",
+    "target": "2027-03-03",
+    "requirements": [
+      "Name an executive sponsor and a PQC migration lead (OMB M-26-15 asks for governance beyond the CIO/CISO).",
+      "Assign an owner to every asset in the inventory.",
+      "Review every UNKNOWN item and correct the inventory or add a classifier rule.",
+      "Publish a crypto policy: approved algorithms (FIPS 203/204/205, AES-256, SHA-2/3) and banned ones.",
+      "Ask vendors for PQC roadmaps and CBOMs; use the CISA PQC product-categories list in procurement.",
+      "Schedule re-assessment (e.g. quarterly) and keep the CycloneDX CBOM under version control."
+    ],
+    "exit_criteria": "Every asset has an owner and no component is UNKNOWN.",
+    "progress_pct": 97.2,
+    "in_scope": 36,
+    "ready": 35,
+    "items": [
+      {
+        "asset_id": "backup-archive",
+        "asset_name": "Offsite backup archive",
+        "asset_type": "storage",
+        "owner": "Infrastructure",
+        "score": 37.6,
+        "priority": "medium",
+        "role": "key_exchange",
+        "current": "Proprietary-KMS-wrap",
+        "status": "unknown",
+        "action": "Review manually and add a rule (or correct the inventory entry)."
+      }
+    ]
+  },
+  {
+    "number": 1,
+    "key": "quick-wins",
+    "title": "Quick wins: remove crypto that is broken today",
+    "goal": "Eliminate classically broken algorithms and protocols (TLS 1.0/1.1, SHA-1, 3DES, RC4, RSA-1024, ...).",
+    "target": "2027-06-03",
+    "requirements": [
+      "Disable SSL/TLS < 1.2 and IKEv1 on every endpoint.",
+      "Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.",
+      "Replace 3DES/RC4/DES/ECB with AES-256-GCM or ChaCha20-Poly1305.",
+      "Re-issue any RSA key below 2048 bits."
+    ],
+    "exit_criteria": "No component is classified BROKEN.",
+    "progress_pct": 88.9,
+    "in_scope": 36,
+    "ready": 32,
+    "items": [
+      {
+        "asset_id": "branch-vpn",
+        "asset_name": "Branch site-to-site VPN",
+        "asset_type": "vpn",
+        "owner": "Network Ops",
+        "score": 88.5,
+        "priority": "critical",
+        "role": "protocol",
+        "current": "IKEv1",
+        "status": "broken",
+        "action": "Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges)."
+      },
+      {
+        "asset_id": "branch-vpn",
+        "asset_name": "Branch site-to-site VPN",
+        "asset_type": "vpn",
+        "owner": "Network Ops",
+        "score": 88.5,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "DH-1024",
+        "status": "broken",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+      },
+      {
+        "asset_id": "branch-vpn",
+        "asset_name": "Branch site-to-site VPN",
+        "asset_type": "vpn",
+        "owner": "Network Ops",
+        "score": 88.5,
+        "priority": "critical",
+        "role": "cipher",
+        "current": "3DES",
+        "status": "broken",
+        "action": "Replace with AES-256-GCM or ChaCha20-Poly1305."
+      },
+      {
+        "asset_id": "branch-vpn",
+        "asset_name": "Branch site-to-site VPN",
+        "asset_type": "vpn",
+        "owner": "Network Ops",
+        "score": 88.5,
+        "priority": "critical",
+        "role": "hash",
+        "current": "SHA-1",
+        "status": "broken",
+        "action": "Replace with SHA-256/384 or SHA-3."
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "key": "key-establishment",
+    "title": "Key establishment: stop harvest-now-decrypt-later",
+    "goal": "Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.",
+    "target": "2029-12-31",
+    "requirements": [
+      "Upgrade endpoints to TLS 1.3 (required for US agencies by 2 Jan 2030).",
+      "Enable and prefer the hybrid group X25519MLKEM768 (OpenSSL 3.5+, BoringSSL, modern browsers, major CDNs).",
+      "VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.",
+      "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
+      "Test middleboxes and load balancers for the larger ClientHello before rollout."
+    ],
+    "exit_criteria": "Every key-exchange / protocol component is hybrid or quantum-resistant.",
+    "progress_pct": 35.7,
+    "in_scope": 14,
+    "ready": 5,
+    "items": [
+      {
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 92.5,
+        "priority": "critical",
+        "role": "protocol",
+        "current": "TLS 1.2",
+        "status": "vulnerable",
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030)."
+      },
+      {
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 92.5,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "protocol",
+        "current": "TLS 1.2",
+        "status": "vulnerable",
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030)."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "ECDH-P-256",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+      },
+      {
+        "asset_id": "core-banking-db",
+        "asset_name": "Core banking database",
+        "asset_type": "database",
+        "owner": "Core Systems",
+        "score": 81.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+      },
+      {
+        "asset_id": "mobile-api",
+        "asset_name": "Mobile app API gateway",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 79.6,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "X25519",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "key": "data-and-agility",
+    "title": "Data at rest, applications and crypto-agility",
+    "goal": "Make stored data and application crypto quantum-resistant and easy to change.",
+    "target": "2030-12-31",
+    "requirements": [
+      "Use AES-256 for data that must stay confidential for 10+ years.",
+      "Wrap data-encryption keys with ML-KEM or keep them in a PQC-capable KMS/HSM.",
+      "Refactor hard-coded crypto behind a configurable library or provider (crypto-agility).",
+      "Add CBOM generation to the build pipeline so new code cannot add vulnerable crypto unnoticed."
+    ],
+    "exit_criteria": "All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.",
+    "progress_pct": 85.7,
+    "in_scope": 14,
+    "ready": 12,
+    "items": [
+      {
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 92.5,
+        "priority": "critical",
+        "role": "agility",
+        "current": "crypto_agility=hardcoded",
+        "status": "agility",
+        "action": "Refactor so algorithms are configurable (or plan replacement with the vendor)."
+      },
+      {
+        "asset_id": "branch-vpn",
+        "asset_name": "Branch site-to-site VPN",
+        "asset_type": "vpn",
+        "owner": "Network Ops",
+        "score": 88.5,
+        "priority": "critical",
+        "role": "agility",
+        "current": "crypto_agility=low",
+        "status": "agility",
+        "action": "Refactor so algorithms are configurable (or plan replacement with the vendor)."
+      },
+      {
+        "asset_id": "core-banking-db",
+        "asset_name": "Core banking database",
+        "asset_type": "database",
+        "owner": "Core Systems",
+        "score": 81.0,
+        "priority": "critical",
+        "role": "agility",
+        "current": "crypto_agility=low",
+        "status": "agility",
+        "action": "Refactor so algorithms are configurable (or plan replacement with the vendor)."
+      },
+      {
+        "asset_id": "internal-pki",
+        "asset_name": "Internal issuing CA",
+        "asset_type": "pki",
+        "owner": "Security Engineering",
+        "score": 60.8,
+        "priority": "high",
+        "role": "agility",
+        "current": "crypto_agility=low",
+        "status": "agility",
+        "action": "Refactor so algorithms are configurable (or plan replacement with the vendor)."
+      },
+      {
+        "asset_id": "atm-firmware",
+        "asset_name": "ATM firmware signing",
+        "asset_type": "code_signing",
+        "owner": "Channels Engineering",
+        "score": 59.1,
+        "priority": "high",
+        "role": "agility",
+        "current": "crypto_agility=hardcoded",
+        "status": "agility",
+        "action": "Refactor so algorithms are configurable (or plan replacement with the vendor)."
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "key": "signatures-pki",
+    "title": "Signatures and PKI",
+    "goal": "Migrate certificates, CAs and code/firmware signing to post-quantum signatures.",
+    "target": "2031-12-31",
+    "requirements": [
+      "Stand up a test PKI issuing ML-DSA (FIPS 204) certificates; check client support.",
+      "Use LMS/XMSS (SP 800-208) or SLH-DSA (FIPS 205) for firmware and code signing roots.",
+      "Shorten certificate lifetimes and automate renewal (ACME) so the switch is a config change.",
+      "Plan root/intermediate CA rollover; all RSA/ECC is disallowed after 2035 (NIST IR 8547)."
+    ],
+    "exit_criteria": "Every signature component is quantum-resistant.",
+    "progress_pct": 0.0,
+    "in_scope": 8,
+    "ready": 0,
+    "items": [
+      {
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 92.5,
+        "priority": "critical",
+        "role": "signature",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "signature",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      },
+      {
+        "asset_id": "branch-vpn",
+        "asset_name": "Branch site-to-site VPN",
+        "asset_type": "vpn",
+        "owner": "Network Ops",
+        "score": 88.5,
+        "priority": "critical",
+        "role": "signature",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      },
+      {
+        "asset_id": "mobile-api",
+        "asset_name": "Mobile app API gateway",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 79.6,
+        "priority": "critical",
+        "role": "signature",
+        "current": "ECDSA-P-256",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      },
+      {
+        "asset_id": "internal-pki",
+        "asset_name": "Internal issuing CA",
+        "asset_type": "pki",
+        "owner": "Security Engineering",
+        "score": 60.8,
+        "priority": "high",
+        "role": "signature",
+        "current": "RSA-4096",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      },
+      {
+        "asset_id": "atm-firmware",
+        "asset_name": "ATM firmware signing",
+        "asset_type": "code_signing",
+        "owner": "Channels Engineering",
+        "score": 59.1,
+        "priority": "high",
+        "role": "signature",
+        "current": "ECDSA-P-256",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      },
+      {
+        "asset_id": "hr-saas",
+        "asset_name": "HR SaaS (email login)",
+        "asset_type": "email",
+        "owner": "HR IT",
+        "score": 53.0,
+        "priority": "high",
+        "role": "signature",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      },
+      {
+        "asset_id": "admin-ssh",
+        "asset_name": "Server administration (SSH)",
+        "asset_type": "ssh",
+        "owner": "Infrastructure",
+        "score": 27.2,
+        "priority": "low",
+        "role": "signature",
+        "current": "Ed25519",
+        "status": "vulnerable",
+        "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+      }
+    ]
+  }
+]

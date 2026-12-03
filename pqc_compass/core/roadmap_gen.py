@@ -1,0 +1,183 @@
+"""Phased migration roadmap generator.
+
+Phases follow the order recommended by NIST IR 8547 and OMB M-26-15:
+discover and govern first, fix what is broken today, then protect key
+establishment (harvest-now-decrypt-later), then data at rest, and finally
+signatures / PKI. Inside each phase, work items are ordered by asset risk score.
+
+Every phase reports a measurable *progress %* computed from the inventory,
+so re-running the assessment after changes shows real movement.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from .classifier import Classification, QuantumStatus, Role
+from .risk_engine import Assessment, AssetRisk
+
+
+@dataclass
+class WorkItem:
+    asset_id: str
+    asset_name: str
+    asset_type: str
+    owner: str | None
+    score: float
+    priority: str
+    role: str
+    current: str
+    status: str
+    action: str
+
+
+@dataclass
+class Phase:
+    number: int
+    key: str
+    title: str
+    goal: str
+    target: str
+    requirements: list[str]
+    exit_criteria: str
+    progress_pct: float
+    in_scope: int
+    ready: int
+    items: list[WorkItem] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        d = self.__dict__.copy()
+        d["items"] = [i.__dict__ for i in self.items]
+        return d
+
+
+@dataclass
+class _PhaseSpec:
+    key: str
+    title: str
+    goal: str
+    target: Callable[[dt.date], str]
+    requirements: list[str]
+    exit_criteria: str
+    scope: Callable[[Classification], bool]          # which components this phase measures
+    done: Callable[[Classification], bool]           # when a component counts as done for this phase
+    takes: Callable[[Classification, AssetRisk], bool]  # which open findings become work items here
+
+
+def _months(d: dt.date, months: int) -> str:
+    y, m = divmod(d.month - 1 + months, 12)
+    return dt.date(d.year + y, m + 1, min(d.day, 28)).isoformat()
+
+
+def _is_kex(c: Classification) -> bool:
+    return c.role in (Role.KEY_EXCHANGE, Role.PROTOCOL)
+
+
+PHASES: list[_PhaseSpec] = [
+    _PhaseSpec(
+        "foundation", "Foundation: inventory, ownership and governance",
+        "Know every place cryptography is used, who owns it, and resolve anything the rules could not classify.",
+        lambda d: _months(d, 3),
+        [
+            "Name an executive sponsor and a PQC migration lead (OMB M-26-15 asks for governance beyond the CIO/CISO).",
+            "Assign an owner to every asset in the inventory.",
+            "Review every UNKNOWN item and correct the inventory or add a classifier rule.",
+            "Publish a crypto policy: approved algorithms (FIPS 203/204/205, AES-256, SHA-2/3) and banned ones.",
+            "Ask vendors for PQC roadmaps and CBOMs; use the CISA PQC product-categories list in procurement.",
+            "Schedule re-assessment (e.g. quarterly) and keep the CycloneDX CBOM under version control.",
+        ],
+        "Every asset has an owner and no component is UNKNOWN.",
+        scope=lambda c: True,
+        done=lambda c: c.status != QuantumStatus.UNKNOWN,
+        takes=lambda c, r: c.status == QuantumStatus.UNKNOWN,
+    ),
+    _PhaseSpec(
+        "quick-wins", "Quick wins: remove crypto that is broken today",
+        "Eliminate classically broken algorithms and protocols (TLS 1.0/1.1, SHA-1, 3DES, RC4, RSA-1024, ...).",
+        lambda d: _months(d, 6),
+        [
+            "Disable SSL/TLS < 1.2 and IKEv1 on every endpoint.",
+            "Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.",
+            "Replace 3DES/RC4/DES/ECB with AES-256-GCM or ChaCha20-Poly1305.",
+            "Re-issue any RSA key below 2048 bits.",
+        ],
+        "No component is classified BROKEN.",
+        scope=lambda c: True,
+        done=lambda c: c.status != QuantumStatus.BROKEN,
+        takes=lambda c, r: c.status == QuantumStatus.BROKEN,
+    ),
+    _PhaseSpec(
+        "key-establishment", "Key establishment: stop harvest-now-decrypt-later",
+        "Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.",
+        lambda d: "2029-12-31",
+        [
+            "Upgrade endpoints to TLS 1.3 (required for US agencies by 2 Jan 2030).",
+            "Enable and prefer the hybrid group X25519MLKEM768 (OpenSSL 3.5+, BoringSSL, modern browsers, major CDNs).",
+            "VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.",
+            "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
+            "Test middleboxes and load balancers for the larger ClientHello before rollout.",
+        ],
+        "Every key-exchange / protocol component is hybrid or quantum-resistant.",
+        scope=_is_kex,
+        done=lambda c: c.status.is_ready,
+        takes=lambda c, r: _is_kex(c) and c.status == QuantumStatus.VULNERABLE,
+    ),
+    _PhaseSpec(
+        "data-and-agility", "Data at rest, applications and crypto-agility",
+        "Make stored data and application crypto quantum-resistant and easy to change.",
+        lambda d: "2030-12-31",
+        [
+            "Use AES-256 for data that must stay confidential for 10+ years.",
+            "Wrap data-encryption keys with ML-KEM or keep them in a PQC-capable KMS/HSM.",
+            "Refactor hard-coded crypto behind a configurable library or provider (crypto-agility).",
+            "Add CBOM generation to the build pipeline so new code cannot add vulnerable crypto unnoticed.",
+        ],
+        "All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.",
+        scope=lambda c: c.role in (Role.CIPHER, Role.HASH, Role.MAC),
+        done=lambda c: c.status.is_ready,
+        takes=lambda c, r: c.role in (Role.CIPHER, Role.HASH, Role.MAC) and c.status == QuantumStatus.VULNERABLE,
+    ),
+    _PhaseSpec(
+        "signatures-pki", "Signatures and PKI",
+        "Migrate certificates, CAs and code/firmware signing to post-quantum signatures.",
+        lambda d: "2031-12-31",
+        [
+            "Stand up a test PKI issuing ML-DSA (FIPS 204) certificates; check client support.",
+            "Use LMS/XMSS (SP 800-208) or SLH-DSA (FIPS 205) for firmware and code signing roots.",
+            "Shorten certificate lifetimes and automate renewal (ACME) so the switch is a config change.",
+            "Plan root/intermediate CA rollover; all RSA/ECC is disallowed after 2035 (NIST IR 8547).",
+        ],
+        "Every signature component is quantum-resistant.",
+        scope=lambda c: c.role == Role.SIGNATURE,
+        done=lambda c: c.status.is_ready,
+        takes=lambda c, r: c.role == Role.SIGNATURE and c.status == QuantumStatus.VULNERABLE,
+    ),
+]
+
+
+def build_roadmap(assessment: Assessment) -> list[Phase]:
+    date = assessment.inventory.assessment_date
+    phases: list[Phase] = []
+    for n, spec in enumerate(PHASES):
+        scope = [c for r in assessment.risks for c in r.asset.components if spec.scope(c)]
+        ready = sum(spec.done(c) for c in scope)
+        items: list[WorkItem] = []
+        for r in assessment.risks:  # already sorted by score
+            a = r.asset
+            for c in a.components:
+                if spec.takes(c, r):
+                    items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority,
+                                          c.role.value, c.name, c.status.value, c.recommendation))
+            if spec.key == "data-and-agility" and a.crypto_agility in ("hardcoded", "low") and r.score >= 30:
+                items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority, "agility",
+                                      f"crypto_agility={a.crypto_agility}", "agility",
+                                      "Refactor so algorithms are configurable (or plan replacement with the vendor)."))
+        phases.append(Phase(
+            number=n, key=spec.key, title=spec.title, goal=spec.goal, target=spec.target(date),
+            requirements=spec.requirements, exit_criteria=spec.exit_criteria,
+            progress_pct=round(100 * ready / len(scope), 1) if scope else 100.0,
+            in_scope=len(scope), ready=ready, items=items,
+        ))
+    return phases

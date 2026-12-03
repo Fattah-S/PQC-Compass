@@ -1,0 +1,497 @@
+{
+  "summary": {
+    "organization": "Nile Example Bank",
+    "assessment_date": "2026-12-03",
+    "assets": 10,
+    "crypto_components": 36,
+    "readiness_pct": 47.2,
+    "assets_ready_pct": 0.0,
+    "risk_reduction_pct": 12.0,
+    "mosca_at_risk_assets": 4,
+    "status_counts": {
+      "broken": 4,
+      "vulnerable": 14,
+      "hybrid": 2,
+      "resistant": 15,
+      "unknown": 1
+    },
+    "priority_counts": {
+      "critical": 5,
+      "high": 3,
+      "medium": 1,
+      "low": 1,
+      "none": 0
+    },
+    "total_risk_score": 669.3
+  },
+  "config": {
+    "crqc_year": 2035,
+    "w_lifetime": 0.4,
+    "w_exposure": 0.25,
+    "w_agility": 0.2,
+    "w_criticality": 0.15,
+    "v_broken": 1.0,
+    "v_vulnerable_confidentiality": 1.0,
+    "v_vulnerable_authenticity": 0.75,
+    "v_unknown": 0.6,
+    "v_hybrid": 0.0,
+    "v_resistant": 0.0
+  },
+  "assets": [
+    {
+      "asset_id": "swift-gateway",
+      "name": "Payments messaging gateway",
+      "type": "application",
+      "owner": "Payments",
+      "exposure": "partner",
+      "data_lifetime_years": 10.0,
+      "crypto_agility": "hardcoded",
+      "criticality": "high",
+      "score": 92.5,
+      "priority": "critical",
+      "worst_status": "vulnerable",
+      "readiness_pct": 25.0,
+      "mosca_at_risk": true,
+      "migration_years_estimate": 6,
+      "factors": {
+        "vulnerability": 1.0,
+        "lifetime": 1.0,
+        "exposure": 0.7,
+        "agility": 1.0,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "swift-gateway",
+          "role": "protocol",
+          "algorithm": "TLS 1.2",
+          "status": "vulnerable",
+          "reason": "TLS 1.2 cannot negotiate the standard hybrid PQC key exchange.",
+          "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
+          "references": [
+            "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "key_exchange",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "signature",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "online-banking",
+      "name": "Online banking portal",
+      "type": "tls_endpoint",
+      "owner": "Digital Channels",
+      "exposure": "internet",
+      "data_lifetime_years": 10.0,
+      "crypto_agility": "medium",
+      "criticality": "high",
+      "score": 90.0,
+      "priority": "critical",
+      "worst_status": "vulnerable",
+      "readiness_pct": 40.0,
+      "mosca_at_risk": true,
+      "migration_years_estimate": 2,
+      "factors": {
+        "vulnerability": 1.0,
+        "lifetime": 1.0,
+        "exposure": 1.0,
+        "agility": 0.5,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "online-banking",
+          "role": "protocol",
+          "algorithm": "TLS 1.2",
+          "status": "vulnerable",
+          "reason": "TLS 1.2 cannot negotiate the standard hybrid PQC key exchange.",
+          "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
+          "references": [
+            "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
+          ]
+        },
+        {
+          "asset_id": "online-banking",
+          "role": "key_exchange",
+          "algorithm": "ECDH-P-256",
+          "status": "vulnerable",
+          "reason": "Elliptic-curve key agreement is broken by Shor's algorithm (harvest-now-decrypt-later risk).",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "online-banking",
+          "role": "signature",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "branch-vpn",
+      "name": "Branch site-to-site VPN",
+      "type": "vpn",
+      "owner": "Network Ops",
+      "exposure": "partner",
+      "data_lifetime_years": 10.0,
+      "crypto_agility": "low",
+      "criticality": "high",
+      "score": 88.5,
+      "priority": "critical",
+      "worst_status": "broken",
+      "readiness_pct": 0.0,
+      "mosca_at_risk": true,
+      "migration_years_estimate": 4,
+      "factors": {
+        "vulnerability": 1.0,
+        "lifetime": 1.0,
+        "exposure": 0.7,
+        "agility": 0.8,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "branch-vpn",
+          "role": "protocol",
+          "algorithm": "IKEv1",
+          "status": "broken",
+          "reason": "IKEv1 is deprecated (RFC 9395).",
+          "recommendation": "Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges).",
+          "references": []
+        },
+        {
+          "asset_id": "branch-vpn",
+          "role": "key_exchange",
+          "algorithm": "DH-1024",
+          "status": "broken",
+          "reason": "Finite-field Diffie-Hellman is broken by Shor's algorithm and too short today.",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "branch-vpn",
+          "role": "signature",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "branch-vpn",
+          "role": "cipher",
+          "algorithm": "3DES",
+          "status": "broken",
+          "reason": "Legacy cipher, insecure today.",
+          "recommendation": "Replace with AES-256-GCM or ChaCha20-Poly1305.",
+          "references": [
+            "NIST SP 800-131A (transitioning cryptographic algorithms and key lengths)"
+          ]
+        },
+        {
+          "asset_id": "branch-vpn",
+          "role": "hash",
+          "algorithm": "SHA-1",
+          "status": "broken",
+          "reason": "Collision attacks exist today.",
+          "recommendation": "Replace with SHA-256/384 or SHA-3.",
+          "references": [
+            "NIST SP 800-131A (transitioning cryptographic algorithms and key lengths)"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "core-banking-db",
+      "name": "Core banking database",
+      "type": "database",
+      "owner": "Core Systems",
+      "exposure": "internal",
+      "data_lifetime_years": 25.0,
+      "crypto_agility": "low",
+      "criticality": "high",
+      "score": 81.0,
+      "priority": "critical",
+      "worst_status": "vulnerable",
+      "readiness_pct": 66.7,
+      "mosca_at_risk": true,
+      "migration_years_estimate": 4,
+      "factors": {
+        "vulnerability": 1.0,
+        "lifetime": 1.0,
+        "exposure": 0.4,
+        "agility": 0.8,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "core-banking-db",
+          "role": "key_exchange",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "mobile-api",
+      "name": "Mobile app API gateway",
+      "type": "tls_endpoint",
+      "owner": "Digital Channels",
+      "exposure": "internet",
+      "data_lifetime_years": 7.0,
+      "crypto_agility": "high",
+      "criticality": "high",
+      "score": 79.6,
+      "priority": "critical",
+      "worst_status": "vulnerable",
+      "readiness_pct": 60.0,
+      "mosca_at_risk": false,
+      "migration_years_estimate": 1,
+      "factors": {
+        "vulnerability": 1.0,
+        "lifetime": 0.89,
+        "exposure": 1.0,
+        "agility": 0.2,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "mobile-api",
+          "role": "key_exchange",
+          "algorithm": "X25519",
+          "status": "vulnerable",
+          "reason": "Elliptic-curve key agreement is broken by Shor's algorithm (harvest-now-decrypt-later risk).",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "mobile-api",
+          "role": "signature",
+          "algorithm": "ECDSA-P-256",
+          "status": "vulnerable",
+          "reason": "ECDSA is broken by Shor's algorithm.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "internal-pki",
+      "name": "Internal issuing CA",
+      "type": "pki",
+      "owner": "Security Engineering",
+      "exposure": "internal",
+      "data_lifetime_years": 15.0,
+      "crypto_agility": "low",
+      "criticality": "high",
+      "score": 60.8,
+      "priority": "high",
+      "worst_status": "vulnerable",
+      "readiness_pct": 50.0,
+      "mosca_at_risk": false,
+      "migration_years_estimate": 4,
+      "factors": {
+        "vulnerability": 0.75,
+        "lifetime": 1.0,
+        "exposure": 0.4,
+        "agility": 0.8,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "internal-pki",
+          "role": "signature",
+          "algorithm": "RSA-4096",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "atm-firmware",
+      "name": "ATM firmware signing",
+      "type": "code_signing",
+      "owner": "Channels Engineering",
+      "exposure": "isolated",
+      "data_lifetime_years": 15.0,
+      "crypto_agility": "hardcoded",
+      "criticality": "high",
+      "score": 59.1,
+      "priority": "high",
+      "worst_status": "vulnerable",
+      "readiness_pct": 50.0,
+      "mosca_at_risk": false,
+      "migration_years_estimate": 6,
+      "factors": {
+        "vulnerability": 0.75,
+        "lifetime": 1.0,
+        "exposure": 0.15,
+        "agility": 1.0,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "atm-firmware",
+          "role": "signature",
+          "algorithm": "ECDSA-P-256",
+          "status": "vulnerable",
+          "reason": "ECDSA is broken by Shor's algorithm.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "hr-saas",
+      "name": "HR SaaS (email login)",
+      "type": "email",
+      "owner": "HR IT",
+      "exposure": "internet",
+      "data_lifetime_years": 5.0,
+      "crypto_agility": "medium",
+      "criticality": "low",
+      "score": 53.0,
+      "priority": "high",
+      "worst_status": "vulnerable",
+      "readiness_pct": 75.0,
+      "mosca_at_risk": false,
+      "migration_years_estimate": 2,
+      "factors": {
+        "vulnerability": 0.75,
+        "lifetime": 0.78,
+        "exposure": 1.0,
+        "agility": 0.5,
+        "criticality": 0.3
+      },
+      "findings": [
+        {
+          "asset_id": "hr-saas",
+          "role": "signature",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    },
+    {
+      "asset_id": "backup-archive",
+      "name": "Offsite backup archive",
+      "type": "storage",
+      "owner": "Infrastructure",
+      "exposure": "isolated",
+      "data_lifetime_years": 30.0,
+      "crypto_agility": "medium",
+      "criticality": "medium",
+      "score": 37.6,
+      "priority": "medium",
+      "worst_status": "unknown",
+      "readiness_pct": 50.0,
+      "mosca_at_risk": false,
+      "migration_years_estimate": 2,
+      "factors": {
+        "vulnerability": 0.6,
+        "lifetime": 1.0,
+        "exposure": 0.15,
+        "agility": 0.5,
+        "criticality": 0.6
+      },
+      "findings": [
+        {
+          "asset_id": "backup-archive",
+          "role": "key_exchange",
+          "algorithm": "Proprietary-KMS-wrap",
+          "status": "unknown",
+          "reason": "Algorithm not recognised by the rule table.",
+          "recommendation": "Review manually and add a rule (or correct the inventory entry).",
+          "references": []
+        }
+      ]
+    },
+    {
+      "asset_id": "admin-ssh",
+      "name": "Server administration (SSH)",
+      "type": "ssh",
+      "owner": "Infrastructure",
+      "exposure": "internal",
+      "data_lifetime_years": 2.0,
+      "crypto_agility": "high",
+      "criticality": "medium",
+      "score": 27.2,
+      "priority": "low",
+      "worst_status": "vulnerable",
+      "readiness_pct": 75.0,
+      "mosca_at_risk": false,
+      "migration_years_estimate": 1,
+      "factors": {
+        "vulnerability": 0.75,
+        "lifetime": 0.33,
+        "exposure": 0.4,
+        "agility": 0.2,
+        "criticality": 0.6
+      },
+      "findings": [
+        {
+          "asset_id": "admin-ssh",
+          "role": "signature",
+          "algorithm": "Ed25519",
+          "status": "vulnerable",
+          "reason": "EdDSA (elliptic curve) is broken by Shor's algorithm.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ]
+    }
+  ]
+}
