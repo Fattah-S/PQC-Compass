@@ -25,9 +25,9 @@ classifiers = [
 dependencies = ["PyYAML>=6.0", "openpyxl>=3.1"]
 
 [project.optional-dependencies]
-scan = ["cryptography>=42"]
+scan = ["cryptography>=50.0.2"]
 web = ["flask>=3.0"]
-dev = ["pytest>=8", "flask>=3.0", "cryptography>=42", "cyclonedx-python-lib[json-validation]>=11", "ruff>=0.6"]
+dev = ["pytest>=8", "flask>=3.0", "cryptography>=50.0.2", "cyclonedx-python-lib[json-validation]>=11", "ruff>=0.6"]
 
 [project.scripts]
 pqc-compass = "pqc_compass.cli:main"
