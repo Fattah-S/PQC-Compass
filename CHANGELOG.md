@@ -35,3 +35,5 @@ First public release.
 - Static HTML dashboard, Markdown and JSON reports, a static results workbook, tidy CSV tables and a read-only API
   for BI tools.
 - Docker image definition; CLI `init`, `assess`, `workbook`, `scan-certs`, `scan-tls`, `serve`.
+
+[0.1.0]: https://github.com/Fattah-S/PQC-Compass/releases/tag/v0.1.0
