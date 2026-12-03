@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:3d607a79-7829-435d-bf74-9f9fe26c29bf",
+  "serialNumber": "urn:uuid:f7751e41-e023-400c-90ce-ff361c353674",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T18:03:25Z",
+    "timestamp": "2026-12-03T18:13:41Z",
     "tools": {
       "components": [
         {
@@ -27,11 +27,11 @@
       },
       {
         "name": "pqc-compass:readiness-pct",
-        "value": "45.0"
+        "value": "44.7"
       },
       {
         "name": "pqc-compass:risk-reduction-pct",
-        "value": "11.8"
+        "value": "10.1"
       }
     ]
   },
@@ -279,6 +279,53 @@
     },
     {
       "type": "application",
+      "bom-ref": "system/dc-macsec",
+      "name": "Data-center MACsec links",
+      "properties": [
+        {
+          "name": "pqc-compass:asset-type",
+          "value": "macsec"
+        },
+        {
+          "name": "pqc-compass:exposure",
+          "value": "internal"
+        },
+        {
+          "name": "pqc-compass:data-lifetime-years",
+          "value": "10.0"
+        },
+        {
+          "name": "pqc-compass:crypto-agility",
+          "value": "medium"
+        },
+        {
+          "name": "pqc-compass:criticality",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-score",
+          "value": "75.0"
+        },
+        {
+          "name": "pqc-compass:priority",
+          "value": "critical"
+        },
+        {
+          "name": "pqc-compass:readiness-pct",
+          "value": "50.0"
+        },
+        {
+          "name": "pqc-compass:mosca-at-risk",
+          "value": "true"
+        },
+        {
+          "name": "pqc-compass:owner",
+          "value": "Network Ops"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "system/internal-pki",
       "name": "Internal issuing CA",
       "properties": [
@@ -368,6 +415,53 @@
         {
           "name": "pqc-compass:owner",
           "value": "Channels Engineering"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "system/remote-access-wg",
+      "name": "Remote admin VPN (WireGuard)",
+      "properties": [
+        {
+          "name": "pqc-compass:asset-type",
+          "value": "vpn"
+        },
+        {
+          "name": "pqc-compass:exposure",
+          "value": "internet"
+        },
+        {
+          "name": "pqc-compass:data-lifetime-years",
+          "value": "3.0"
+        },
+        {
+          "name": "pqc-compass:crypto-agility",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:criticality",
+          "value": "medium"
+        },
+        {
+          "name": "pqc-compass:risk-score",
+          "value": "55.8"
+        },
+        {
+          "name": "pqc-compass:priority",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:readiness-pct",
+          "value": "33.3"
+        },
+        {
+          "name": "pqc-compass:mosca-at-risk",
+          "value": "false"
+        },
+        {
+          "name": "pqc-compass:owner",
+          "value": "Infrastructure"
         }
       ]
     },
@@ -951,6 +1045,45 @@
     },
     {
       "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/gcm-aes-128",
+      "name": "GCM-AES-128",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "nistQuantumSecurityLevel": 1,
+          "parameterSetIdentifier": "128"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "resistant"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "AES"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "MACsec AES-128-GCM cipher suite."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Acceptable; CNSA 2.0 and long-lived data call for GCM-AES-XPN-256."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "IEEE 802.1AE"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
       "bom-ref": "crypto/algorithm/mlkem768x25519-sha256",
       "name": "mlkem768x25519-sha256",
       "cryptoProperties": {
@@ -1306,6 +1439,40 @@
     },
     {
       "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/eap-tls-1-2",
+      "name": "EAP-TLS 1.2",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other",
+          "version": "1.2"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "EAP-TLS"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "EAP-TLS over TLS 1.2 cannot negotiate hybrid ML-KEM, so MACsec/802.1X keys derived from it are exposed."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Move RADIUS and supplicants to EAP-TLS 1.3 (RFC 9190) with X25519MLKEM768."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "RFC 9190"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
       "bom-ref": "crypto/protocol/ikev1",
       "name": "IKEv1",
       "cryptoProperties": {
@@ -1330,6 +1497,39 @@
         {
           "name": "pqc-compass:recommendation",
           "value": "Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges)."
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/macsec",
+      "name": "MACsec",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "resistant"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "MACsec"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "MACsec data protection is symmetric (GCM-AES); quantum safety depends on how the CAK is obtained (static PSK vs EAP-TLS)."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Use GCM-AES-256 / GCM-AES-XPN-256; with 802.1X use EAP-TLS 1.3 + ML-KEM."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "IEEE 802.1AE"
         }
       ]
     },
@@ -1463,6 +1663,35 @@
           "value": "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
         }
       ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/wireguard",
+      "name": "WireGuard",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "other"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "WireGuard"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "WireGuard uses X25519 only; a pre-shared key is needed for quantum resistance."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Add a PQC-derived pre-shared key (e.g. Rosenpass) or move to a PQC-capable VPN."
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -1516,6 +1745,15 @@
       ]
     },
     {
+      "ref": "system/dc-macsec",
+      "dependsOn": [
+        "crypto/protocol/macsec",
+        "crypto/protocol/eap-tls-1-2",
+        "crypto/algorithm/ecdh-p-256",
+        "crypto/algorithm/gcm-aes-128"
+      ]
+    },
+    {
       "ref": "system/internal-pki",
       "dependsOn": [
         "crypto/algorithm/rsa-4096",
@@ -1527,6 +1765,14 @@
       "dependsOn": [
         "crypto/algorithm/ecdsa-p-256",
         "crypto/algorithm/sha-256"
+      ]
+    },
+    {
+      "ref": "system/remote-access-wg",
+      "dependsOn": [
+        "crypto/protocol/wireguard",
+        "crypto/algorithm/x25519",
+        "crypto/algorithm/chacha20-poly1305"
       ]
     },
     {

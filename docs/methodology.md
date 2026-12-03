@@ -204,7 +204,48 @@ unknown group name stops nginx from starting (always `nginx -t`); the larger Cli
 TLS-inspection proxies. Windows steps rely on secondary reporting of Microsoft's July 2026 release: confirm on
 Microsoft Learn before production.
 
-## 8. Limitations
+## 8. Hardware gaps, MACsec and preshared keys
+
+### Hardware PQC-support gaps (`core/hardware.py`)
+
+Some systems cannot be fixed by configuration: the firmware, hardware root of trust or crypto engine does not support
+ML-KEM / ML-DSA. Inventory fields `hardware_pqc_support` (`yes` | `update` | `no` | `unknown`), `end_of_support` and
+`replacement_cost` produce a **hardware replacement plan** (appended to `roadmap.md`, plus `hardware_plan.json`):
+
+| Situation | Status | Due |
+|---|---|---|
+| Needs a vendor update | on-track | PQC deadline |
+| Cannot do PQC, end of support before the PQC deadline | on-track | end of support (put FIPS 203/204 in the purchase spec) |
+| Cannot do PQC, end of support after the deadline (or none) | at-risk | PQC deadline: replace early or record an exception |
+| Cannot do PQC, already out of support | out-of-support | +6 months, isolate meanwhile |
+| Not known (network devices, IoT, MACsec, appliances) | ask-vendor | +3 months |
+
+The PQC deadline is 31 Dec 2029 when confidentiality crypto (key exchange, protocol, cipher) is open, and 31 Dec 2031
+when only signatures are. Costs are summed per due year. A device recorded as `no` also triggers interim protection.
+
+### MACsec and EAP-TLS
+
+MACsec (IEEE 802.1AE) encrypts links with symmetric GCM-AES, so the data path is quantum-resistant; the question is
+how the connectivity association key (CAK) is obtained. A random 256-bit static CAK is already quantum-resistant; a
+CAK derived through 802.1X EAP-TLS is only as safe as that TLS handshake. EAP-TLS 1.2 is classified quantum-vulnerable;
+EAP-TLS 1.3 (RFC 9190) can negotiate hybrid ML-KEM. Asset type `macsec` gets a playbook: GCM-AES-XPN-256, EAP-TLS 1.3
+with X25519MLKEM768 on the RADIUS server and supplicants, static CAK as an interim option for critical links.
+
+### Post-quantum preshared keys
+
+Mixing a high-entropy preshared key into a classical key exchange keeps recorded traffic confidential even if the
+classical part is broken, provided the PSK was never exposed. It is the standard interim measure for VPNs that cannot do
+ML-KEM yet:
+
+- **IKEv2/IPsec**: RFC 8784 post-quantum preshared keys (PPK), recorded as e.g. `key_exchange: ECDH-P384+PPK`;
+- **WireGuard**: the `PresharedKey` per peer (`wg genpsk`), ideally rotated by a PQ key exchange such as Rosenpass,
+  recorded as `key_exchange: X25519+PSK`.
+
+Such entries are classified **hybrid**. VPN systems with weak key exchange get the matching PSK/PPK step in their
+interim controls and playbook; a WireGuard system with a PSK is treated as quantum-ready. PSKs do not scale like public-key
+exchange and must be random, unique per peer pair and rotated, so they are a bridge to ML-KEM, not the end state.
+
+## 9. Limitations
 
 - Results are only as good as the inventory. Manual entries should be verified with scanners where possible.
 - `scan-tls` cannot test suites the local OpenSSL no longer ships, nor PQC groups with an `openssl` CLI older than 3.5;
@@ -225,4 +266,6 @@ Microsoft Learn before production.
 - OpenJDK JEP 527, *Post-Quantum Hybrid Key Exchange for TLS 1.3*: https://openjdk.org/jeps/527
 - Microsoft Tech Community, *Windows, TLS 1.3 and Post Quantum Crypto FAQ* (2026)
 - RFC 8996 (deprecating TLS 1.0/1.1), RFC 9370 (multiple key exchanges in IKEv2)
+- RFC 8784, *Mixing Preshared Keys in IKEv2 for Post-quantum Security*; RFC 9190, *EAP-TLS 1.3*; IEEE 802.1AE (MACsec)
+- L. Miller, *Post-Quantum Cryptography (PQC) For Dummies, Cisco Special Edition* (Wiley, 2026): crypto-agility steps, hardware supportability, PQ preshared keys, MACsec
 - M. Mosca, *Cybersecurity in an era with quantum computers: will we be ready?* (2018)

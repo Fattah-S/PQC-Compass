@@ -9,3 +9,5 @@ rank,asset_id,name,type,owner,priority,score,worst_status,readiness_pct,mosca_at
 8,hr-saas,HR SaaS (email login),email,HR IT,high,55.9,vulnerable,75.0,False,internet,5.0,medium,low,signature:RSA-2048 (vulnerable),"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",,,appliance,
 9,admin-ssh,Server administration (SSH),ssh,Infrastructure,low,28.5,vulnerable,75.0,False,internal,2.0,high,medium,signature:Ed25519 (vulnerable),"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",,,openssh,
 10,backup-archive,Offsite backup archive,storage,Infrastructure,none,0.0,resistant,100.0,False,isolated,30.0,medium,medium,,No action: quantum-ready,,,,
+11,dc-macsec,Data-center MACsec links,macsec,Network Ops,none,0.0,hybrid,100.0,False,internal,10.0,medium,high,,No action: quantum-ready,,,macsec,
+12,remote-access-wg,Remote admin VPN (WireGuard),vpn,Infrastructure,none,0.0,hybrid,100.0,False,internet,3.0,high,medium,,No action: quantum-ready,,,,

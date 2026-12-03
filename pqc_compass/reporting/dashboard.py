@@ -87,7 +87,8 @@ def _trend(history: list[dict]) -> str:
             '<span><i class="dot" style="background:var(--hybrid)"></i>Risk removed %</span></div>')
 
 
-def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[dict] | None = None) -> str:
+def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[dict] | None = None,
+                     hardware: list | None = None) -> str:
     inv = assessment.inventory
     s = assessment.summary()
     history = history or []
@@ -139,6 +140,7 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
 {_kpi(f'{s["risk_reduction_pct"]}%', "Quantum risk removed")}
 {_kpi(f'{s["assets_ready_pct"]}%', "Systems fully quantum-ready")}
 {_kpi(str(s["mosca_at_risk_assets"]), "Systems already at harvest-now-decrypt-later risk")}
+{_kpi(str(sum(h.support == "no" for h in hardware or [])), "Devices that need replacement for PQC") if hardware else ""}
 </div>
 <h2>Crypto status</h2><div class="card">{_status_bar(s["status_counts"])}</div>
 <h2>Roadmap progress</h2><div class="card">{phase_html}</div>
@@ -152,7 +154,8 @@ scores are a prioritisation aid, not a guarantee. See docs/methodology.md.</foot
 """
 
 
-def write_dashboard(assessment: Assessment, phases: list[Phase], out_dir: Path, history: list[dict] | None = None) -> Path:
+def write_dashboard(assessment: Assessment, phases: list[Phase], out_dir: Path, history: list[dict] | None = None,
+                    hardware: list | None = None) -> Path:
     path = out_dir / "dashboard.html"
-    path.write_text(render_dashboard(assessment, phases, history), encoding="utf-8")
+    path.write_text(render_dashboard(assessment, phases, history, hardware), encoding="utf-8")
     return path

@@ -60,6 +60,9 @@ assets:
     cipher: AES-256-GCM
     hash: SHA-384
   platform: appliance
+  hardware_pqc_support: 'no'
+  end_of_support: '2031-06-30'
+  replacement_cost: 45000
 - id: core-banking-db
   name: Core banking database
   type: database
@@ -130,6 +133,9 @@ assets:
   crypto:
     signature: ECDSA-P256
     hash: SHA-256
+  hardware_pqc_support: 'no'
+  end_of_support: '2029-03-31'
+  replacement_cost: 380000
 - id: hr-saas
   name: HR SaaS (email login)
   type: email
@@ -156,3 +162,32 @@ assets:
   crypto:
     cipher: AES-256-XTS
     key_exchange: ML-KEM-1024
+- id: dc-macsec
+  name: Data-center MACsec links
+  type: macsec
+  owner: Network Ops
+  platform: macsec
+  exposure: internal
+  data_lifetime_years: 10
+  crypto_agility: medium
+  criticality: high
+  hardware_pqc_support: update
+  end_of_support: '2032-12-31'
+  crypto:
+    protocol:
+    - MACsec
+    - EAP-TLS 1.3
+    key_exchange: X25519MLKEM768
+    cipher: GCM-AES-XPN-256
+- id: remote-access-wg
+  name: Remote admin VPN (WireGuard)
+  type: vpn
+  owner: Infrastructure
+  exposure: internet
+  data_lifetime_years: 3
+  crypto_agility: high
+  criticality: medium
+  crypto:
+    protocol: WireGuard
+    key_exchange: X25519+PSK
+    cipher: ChaCha20-Poly1305

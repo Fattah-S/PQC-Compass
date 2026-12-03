@@ -1,46 +1,46 @@
 [
   {
     "assessment_date": "2026-12-03",
-    "recorded_at": "2026-12-03T18:03:25+00:00",
-    "readiness_pct": 45.0,
+    "recorded_at": "2026-12-03T18:13:41+00:00",
+    "readiness_pct": 44.7,
     "assets_ready_pct": 0.0,
-    "risk_reduction_pct": 11.8,
-    "total_risk_score": 686.8,
+    "risk_reduction_pct": 10.1,
+    "total_risk_score": 817.6,
     "status_counts": {
       "broken": 5,
-      "vulnerable": 16,
+      "vulnerable": 20,
       "hybrid": 2,
-      "resistant": 16,
+      "resistant": 19,
       "unknown": 1
     },
     "phase_progress": {
-      "foundation": 97.5,
-      "quick-wins": 87.5,
+      "foundation": 97.9,
+      "quick-wins": 89.4,
       "interim-protection": 0.0,
-      "key-establishment": 29.4,
-      "data-and-agility": 86.7,
+      "key-establishment": 27.3,
+      "data-and-agility": 88.2,
       "signatures-pki": 0.0
     }
   },
   {
     "assessment_date": "2027-06-03",
-    "recorded_at": "2026-12-03T18:03:25+00:00",
-    "readiness_pct": 64.1,
-    "assets_ready_pct": 10.0,
-    "risk_reduction_pct": 22.4,
+    "recorded_at": "2026-12-03T18:13:41+00:00",
+    "readiness_pct": 69.6,
+    "assets_ready_pct": 25.0,
+    "risk_reduction_pct": 33.7,
     "total_risk_score": 604.7,
     "status_counts": {
       "broken": 0,
       "vulnerable": 14,
-      "hybrid": 5,
-      "resistant": 20,
+      "hybrid": 8,
+      "resistant": 24,
       "unknown": 0
     },
     "phase_progress": {
       "foundation": 100.0,
       "quick-wins": 100.0,
       "interim-protection": 33.3,
-      "key-establishment": 64.7,
+      "key-establishment": 72.7,
       "data-and-agility": 100.0,
       "signatures-pki": 0.0
     }

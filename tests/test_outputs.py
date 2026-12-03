@@ -28,7 +28,7 @@ def test_cbom_is_valid_cyclonedx_1_7(tmp_path):
     bom = json.loads(doc)
     crypto = [c for c in bom["components"] if c["type"] == "cryptographic-asset"]
     assert crypto and all("cryptoProperties" in c for c in crypto)
-    assert len(bom["dependencies"]) == 10
+    assert len(bom["dependencies"]) == 12
 
 
 def test_cli_assess_and_fail_under(tmp_path, capsys):

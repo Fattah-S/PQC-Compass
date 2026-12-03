@@ -14,9 +14,9 @@
       "Schedule re-assessment (e.g. quarterly) and keep the CycloneDX CBOM under version control."
     ],
     "exit_criteria": "Every asset has an owner and no component is UNKNOWN.",
-    "progress_pct": 97.5,
-    "in_scope": 40,
-    "ready": 39,
+    "progress_pct": 97.9,
+    "in_scope": 47,
+    "ready": 46,
     "items": [
       {
         "asset_id": "backup-archive",
@@ -45,9 +45,9 @@
       "Re-issue any RSA key below 2048 bits."
     ],
     "exit_criteria": "No component is classified BROKEN.",
-    "progress_pct": 87.5,
-    "in_scope": 40,
-    "ready": 35,
+    "progress_pct": 89.4,
+    "in_scope": 47,
+    "ready": 42,
     "items": [
       {
         "asset_id": "online-banking",
@@ -161,7 +161,7 @@
     ],
     "exit_criteria": "Every system that needs interim protection lists its applied compensating_controls in the inventory.",
     "progress_pct": 0.0,
-    "in_scope": 6,
+    "in_scope": 7,
     "ready": 0,
     "items": [
       {
@@ -198,7 +198,7 @@
         "role": "interim",
         "current": "crypto_agility=low, HNDL at risk",
         "status": "interim",
-        "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>\u2022 Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+        "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>\u2022 IKEv2/IPsec: mix a post-quantum preshared key (PPK, RFC 8784) into the key exchange if both peers support it. Use a random 256-bit PPK per peer pair, rotate it, and record it as key_exchange `<group>+PPK`.<br>\u2022 Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       },
       {
         "asset_id": "core-banking-db",
@@ -211,6 +211,18 @@
         "current": "crypto_agility=low, HNDL at risk",
         "status": "interim",
         "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      },
+      {
+        "asset_id": "dc-macsec",
+        "asset_name": "Data-center MACsec links",
+        "asset_type": "macsec",
+        "owner": "Network Ops",
+        "score": 75.0,
+        "priority": "critical",
+        "role": "interim",
+        "current": "crypto_agility=medium, HNDL at risk",
+        "status": "interim",
+        "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       },
       {
         "asset_id": "internal-pki",
@@ -254,9 +266,9 @@
       "Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive decryption with server keys already fails under forward secrecy and will not work with PQC, so move monitoring to logs at TLS termination points or endpoints."
     ],
     "exit_criteria": "Every key-exchange / protocol component is hybrid or quantum-resistant.",
-    "progress_pct": 29.4,
-    "in_scope": 17,
-    "ready": 5,
+    "progress_pct": 27.3,
+    "in_scope": 22,
+    "ready": 6,
     "items": [
       {
         "asset_id": "online-banking",
@@ -353,6 +365,54 @@
         "current": "X25519",
         "status": "vulnerable",
         "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "dc-macsec",
+        "asset_name": "Data-center MACsec links",
+        "asset_type": "macsec",
+        "owner": "Network Ops",
+        "score": 75.0,
+        "priority": "critical",
+        "role": "protocol",
+        "current": "EAP-TLS 1.2",
+        "status": "vulnerable",
+        "action": "Move RADIUS and supplicants to EAP-TLS 1.3 (RFC 9190) with X25519MLKEM768. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "dc-macsec",
+        "asset_name": "Data-center MACsec links",
+        "asset_type": "macsec",
+        "owner": "Network Ops",
+        "score": 75.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "ECDH-P-256",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "remote-access-wg",
+        "asset_name": "Remote admin VPN (WireGuard)",
+        "asset_type": "vpn",
+        "owner": "Infrastructure",
+        "score": 55.8,
+        "priority": "high",
+        "role": "protocol",
+        "current": "WireGuard",
+        "status": "vulnerable",
+        "action": "Add a PQC-derived pre-shared key (e.g. Rosenpass) or move to a PQC-capable VPN. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "remote-access-wg",
+        "asset_name": "Remote admin VPN (WireGuard)",
+        "asset_type": "vpn",
+        "owner": "Infrastructure",
+        "score": 55.8,
+        "priority": "high",
+        "role": "key_exchange",
+        "current": "X25519",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       }
     ]
   },
@@ -369,9 +429,9 @@
       "Add CBOM generation to the build pipeline so new code cannot add vulnerable crypto unnoticed."
     ],
     "exit_criteria": "All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.",
-    "progress_pct": 86.7,
-    "in_scope": 15,
-    "ready": 13,
+    "progress_pct": 88.2,
+    "in_scope": 17,
+    "ready": 15,
     "items": [
       {
         "asset_id": "swift-gateway",

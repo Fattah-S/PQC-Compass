@@ -8,6 +8,7 @@ the algorithms it uses, by role.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,17 +16,19 @@ from typing import Any
 
 import yaml
 
-from .classifier import Classification, Role, classify
+from .classifier import Classification, QuantumStatus, Role, classify
 from .tls_profile import TlsIssue, TlsProfile, parse_profile
 
 ASSET_TYPES = (
     "tls_endpoint", "vpn", "ssh", "certificate", "pki", "code_signing",
-    "database", "storage", "application", "email", "iot", "other",
+    "database", "storage", "application", "email", "iot", "macsec", "network_device", "other",
 )
 EXPOSURES = ("internet", "partner", "internal", "isolated")
 AGILITY = ("high", "medium", "low", "hardcoded")
 CRITICALITY = ("high", "medium", "low")
-PLATFORMS = ("nginx", "apache", "haproxy", "openssl", "windows", "java", "openssh", "strongswan", "appliance", "other")
+PLATFORMS = ("nginx", "apache", "haproxy", "openssl", "windows", "java", "openssh", "strongswan", "wireguard", "macsec",
+             "appliance", "other")
+HARDWARE_SUPPORT = ("yes", "update", "no", "unknown")
 
 
 class InventoryError(ValueError):
@@ -49,6 +52,9 @@ class Asset:
     platform: str | None = None
     tls: TlsProfile | None = None
     legacy_clients: list[str] = field(default_factory=list)
+    hardware_pqc_support: str | None = None   # yes | update | no | unknown
+    end_of_support: dt.date | None = None
+    replacement_cost: float | None = None
     components: list[Classification] = field(default_factory=list)
 
     def classify(self) -> list[Classification]:
@@ -56,6 +62,11 @@ class Asset:
         if self.tls:
             seen = {(c.role, c.name) for c in comps}
             comps += [c for c in self.tls.components() if (c.role, c.name) not in seen]
+        if any(c.family == "PSK-hybrid" for c in comps):
+            # WireGuard is only quantum-vulnerable because of X25519; a mixed-in PSK fixes that.
+            comps = [dataclasses.replace(c, status=QuantumStatus.HYBRID, reason="WireGuard with a preshared key mixed in.",
+                                         recommendation="Keep; rotate the PSK (e.g. Rosenpass).")
+                     if c.family == "WireGuard" else c for c in comps]
         self.components = comps
         return comps
 
@@ -150,6 +161,26 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             if platform not in PLATFORMS:
                 errors.append(f"{where}: platform '{platform}' must be one of {', '.join(PLATFORMS)}")
                 platform = None
+        hw = a.get("hardware_pqc_support")
+        if hw is not None:
+            hw = str(hw).strip().lower()
+            if hw not in HARDWARE_SUPPORT:
+                errors.append(f"{where}: hardware_pqc_support '{hw}' must be one of {', '.join(HARDWARE_SUPPORT)}")
+                hw = None
+        eos = a.get("end_of_support")
+        if eos is not None and not isinstance(eos, dt.date):
+            try:
+                eos = dt.date.fromisoformat(str(eos))
+            except ValueError:
+                errors.append(f"{where}: end_of_support '{eos}' is not YYYY-MM-DD")
+                eos = None
+        cost = a.get("replacement_cost")
+        if cost is not None:
+            try:
+                cost = float(cost)
+            except (TypeError, ValueError):
+                errors.append(f"{where}: replacement_cost must be a number")
+                cost = None
         if not crypto and not tls:
             errors.append(f"{where}: 'crypto' lists no algorithms")
 
@@ -159,6 +190,7 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             owner=a.get("owner"), crypto=crypto, notes=a.get("notes"), vendor=a.get("vendor"),
             compensating_controls=_as_list(a.get("compensating_controls")),
             platform=platform, tls=tls, legacy_clients=_as_list(a.get("legacy_clients")),
+            hardware_pqc_support=hw, end_of_support=eos, replacement_cost=cost,
         ))
 
     if errors:

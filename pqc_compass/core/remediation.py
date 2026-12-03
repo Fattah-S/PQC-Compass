@@ -247,10 +247,59 @@ def _appliance() -> tuple[list[str], list[str], list[Stage], list[str]]:
     return where, pre, stages, ["If no release is planned, apply interim protection and budget replacement."]
 
 
-_PLATFORMS = {"nginx": _nginx, "apache": _apache, "haproxy": _haproxy, "openssl": _openssl, "windows": _windows,
-              "java": _java, "openssh": _openssh, "strongswan": _strongswan, "appliance": _appliance}
+def _wireguard() -> tuple[list[str], list[str], list[Stage], list[str]]:
+    where = ["/etc/wireguard/<interface>.conf, one [Peer] section per peer (both ends)"]
+    pre = [("Any WireGuard version: the PresharedKey option is part of the protocol. For automatic post-quantum PSK "
+           "rotation, Rosenpass (Classic McEliece + ML-KEM) runs next to WireGuard.")]
+    stages = [
+        Stage("observe", "List peers and check which already use a PSK",
+              "wg show <interface> preshared-keys", "Peers showing '(none)' have no post-quantum protection", _OBSERVE_EXIT),
+        Stage("hybrid", "Add a random preshared key per peer (interim PQ protection)",
+              "wg genpsk > peerA.psk            # 256-bit random, one per peer pair\n"
+              "[Peer]\nPublicKey = <peer public key>\nPresharedKey = <contents of peerA.psk>",
+              "wg show <interface> preshared-keys   # every peer shows a key",
+              "Every peer has a unique PSK, distributed out-of-band, with a rotation owner."),
+        Stage("enforce", "Automate rotation",
+              "Run Rosenpass (or an equivalent PQ key exchange) to rotate PresharedKey automatically",
+              "Check the PSK changes on schedule", "No static PSK older than the rotation period."),
+    ]
+    notes = [("The PSK is mixed into the WireGuard handshake, so recorded traffic stays safe even if X25519 is broken, as long as the "
+             "PSK itself was never exposed. Record it in the inventory as key_exchange `X25519+PSK`.")]
+    return where, pre, stages, notes
 
-_DEFAULT_PLATFORM = {"ssh": "openssh", "vpn": "appliance", "iot": "appliance"}
+
+def _macsec() -> tuple[list[str], list[str], list[Stage], list[str]]:
+    where = ["Switch / router MACsec policy (cipher suite, MKA key source)",
+             "RADIUS server for 802.1X EAP-TLS (e.g. FreeRADIUS mods-available/eap, tls-config tls-common)",
+             "Supplicants (wpa_supplicant / OS 802.1X settings)"]
+    pre = ["Data protection is symmetric: use GCM-AES-256 or GCM-AES-XPN-256.",
+           ("Static CAK (preshared, 256-bit) is already quantum-resistant; EAP-TLS-derived keys need EAP-TLS 1.3 (RFC 9190) "
+           "with a hybrid ML-KEM group on the RADIUS server and supplicants (OpenSSL 3.5+ based, or vendor PQC release).")]
+    stages = [
+        Stage("observe", "Map how each link gets its keys",
+              "# For each MACsec link: cipher suite, key source (static CAK vs 802.1X EAP-TLS), EAP-TLS version",
+              "Switch 'show macsec' / MKA session output; RADIUS logs for TLS version", _OBSERVE_EXIT),
+        Stage("hybrid", "Strong cipher + PQ-safe key source",
+              "cipher suite: GCM-AES-XPN-256\n"
+              '# 802.1X: FreeRADIUS eap { tls-config tls-common { tls_min_version = "1.2"  tls_max_version = "1.3" } }\n'
+              "# and let OpenSSL 3.5+ offer X25519MLKEM768 (remove any ecdh_curve that lists only classical curves)\n"
+              "# Interim for critical links that cannot do EAP-TLS 1.3 + ML-KEM: random 256-bit static CAK, rotated",
+              "RADIUS debug (radiusd -X) shows TLS 1.3 and the negotiated group; MKA sessions up on GCM-AES-XPN-256",
+              _HYBRID_EXIT),
+        Stage("enforce", "EAP-TLS 1.3 only", 'tls_min_version = "1.3"   # after all supplicants support it',
+              "Re-authenticate a sample of old and new endpoints", _ENFORCE_EXIT),
+    ]
+    notes = [("Check the switch vendor's PQC roadmap for MKA / EAP-TLS 1.3 with ML-KEM (several network vendors announce it "
+             "for 2026); the exact FreeRADIUS settings depend on its version and OpenSSL build: verify on yours.")]
+    return where, pre, stages, notes
+
+
+_PLATFORMS = {"nginx": _nginx, "apache": _apache, "haproxy": _haproxy, "openssl": _openssl, "windows": _windows,
+              "java": _java, "openssh": _openssh, "strongswan": _strongswan, "appliance": _appliance,
+              "wireguard": _wireguard, "macsec": _macsec}
+
+_DEFAULT_PLATFORM = {"ssh": "openssh", "vpn": "appliance", "iot": "appliance", "macsec": "macsec",
+                     "network_device": "appliance"}
 
 
 def needs_playbook(r: AssetRisk) -> bool:
@@ -263,7 +312,8 @@ def build_playbook(r: AssetRisk) -> Playbook | None:
     a = r.asset
     if not needs_playbook(r) or a.type in ("database", "storage", "certificate", "pki", "code_signing"):
         return None
-    platform = a.platform or _DEFAULT_PLATFORM.get(a.type) or "openssl"
+    wireguard = any(c.family == "WireGuard" for c in a.components)
+    platform = a.platform or ("wireguard" if wireguard else None) or _DEFAULT_PLATFORM.get(a.type) or "openssl"
     builder = _PLATFORMS.get(platform, _appliance)
     where, pre, stages, notes = builder()
     stages = [stages[0], VISIBILITY_STAGE, *stages[1:]]
@@ -273,6 +323,11 @@ def build_playbook(r: AssetRisk) -> Playbook | None:
     for issue in a.tls_issues:
         if issue.severity == "high":
             notes.append(f"Fix first: {issue.detail} {issue.fix}")
+    if a.type == "vpn" and platform in ("strongswan", "appliance"):
+        notes.append("Interim option while ML-KEM is not available on both peers: mix a post-quantum preshared key (PPK, "
+                     "RFC 8784) into IKEv2 if the VPN supports it; record it as key_exchange `<group>+PPK`.")
+    if a.hardware_pqc_support == "no":
+        notes.append("Inventory says this hardware cannot do PQC: see the hardware replacement plan in roadmap.md.")
     if a.legacy_clients:
         notes.append("Known legacy clients to handle in the observe stage: " + "; ".join(a.legacy_clients) + ".")
     return Playbook(a.id, a.name, platform, where, pre, stages, notes, a.legacy_clients)

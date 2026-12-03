@@ -87,7 +87,17 @@ def _norm(text: str) -> str:
 # Order matters: PQC & hybrid are matched before classical families.
 # --------------------------------------------------------------------------------------
 
+REF_RFC8784 = "RFC 8784 (mixing post-quantum preshared keys into IKEv2)"
+_PSK = r"PSK|PPK|PRE-?SHARED|STATIC-?CAK"
+
+
 def _pqc(raw: str, n: str, role: Role) -> Classification | None:
+    if re.search(r"(X25519|X448|ECDHE?|DHE?|MODP|P-?256|P-?384)[-+/A-Z0-9]*(\+|-|WITH-)(" + _PSK + ")", n):
+        return Classification(raw, role, raw.strip(), "PSK-hybrid", "key-agree", QuantumStatus.HYBRID, 5,
+                              "Classical key exchange mixed with a post-quantum preshared key: stays confidential if the "
+                              "PSK is high-entropy and never recorded.",
+                              "Good interim protection. Rotate PSKs, keep them out of tickets/configs in clear, and move "
+                              "to ML-KEM key exchange when both ends support it.", (REF_RFC8784,))
     hybrid = re.search(r"(X25519|X448|P-?256|P-?384|SECP\d+R1).*(ML-?KEM|MLKEM|KYBER)|(ML-?KEM|MLKEM|KYBER).*(X25519|X448|P-?256|P-?384)", n)
     if hybrid:
         return Classification(raw, role, raw.strip(), "ML-KEM", "kem", QuantumStatus.HYBRID, 3,
@@ -130,6 +140,16 @@ def _pqc(raw: str, n: str, role: Role) -> Classification | None:
 
 
 def _protocol(raw: str, n: str, role: Role) -> Classification | None:
+    if re.search(r"EAP-?TLS", n):
+        v = "1.3" if re.search(r"1\.?3", n) else "1.2"
+        if v == "1.3":
+            return Classification(raw, role, "EAP-TLS 1.3", "EAP-TLS", "other", QuantumStatus.RESISTANT, 0,
+                                  "EAP-TLS 1.3 (RFC 9190) can negotiate hybrid ML-KEM; safety depends on the RADIUS server's groups.",
+                                  "Keep; enable X25519MLKEM768 on the RADIUS server and supplicants.", ("RFC 9190",), parameter="1.3")
+        return Classification(raw, role, "EAP-TLS 1.2", "EAP-TLS", "other", QuantumStatus.VULNERABLE, 0,
+                              "EAP-TLS over TLS 1.2 cannot negotiate hybrid ML-KEM, so MACsec/802.1X keys derived from it are exposed.",
+                              "Move RADIUS and supplicants to EAP-TLS 1.3 (RFC 9190) with X25519MLKEM768.", ("RFC 9190",),
+                              parameter="1.2")
     if re.search(r"SSL-?V?[23]|SSL[23]", n):
         return Classification(raw, role, raw.strip(), "SSL", "other", QuantumStatus.BROKEN, 0,
                               "SSL 2.0/3.0 are broken today.", "Disable immediately; move to TLS 1.3.", (REF_SP80052,))
@@ -161,6 +181,11 @@ def _protocol(raw: str, n: str, role: Role) -> Classification | None:
         return Classification(raw, role, "SSH", "SSH", "other", QuantumStatus.RESISTANT, 0,
                               "SSH protocol itself is fine; quantum safety depends on the key exchange.",
                               "Use mlkem768x25519-sha256 or sntrup761x25519-sha512 key exchange (OpenSSH 9.9+).", ())
+    if re.search(r"MACSEC|MKA", n):
+        return Classification(raw, role, "MACsec", "MACsec", "other", QuantumStatus.RESISTANT, 0,
+                              "MACsec data protection is symmetric (GCM-AES); quantum safety depends on how the CAK is "
+                              "obtained (static PSK vs EAP-TLS).",
+                              "Use GCM-AES-256 / GCM-AES-XPN-256; with 802.1X use EAP-TLS 1.3 + ML-KEM.", ("IEEE 802.1AE",))
     if re.search(r"WIREGUARD", n):
         return Classification(raw, role, "WireGuard", "WireGuard", "other", QuantumStatus.VULNERABLE, 0,
                               "WireGuard uses X25519 only; a pre-shared key is needed for quantum resistance.",
@@ -219,7 +244,28 @@ def _curve(n: str) -> str | None:
     return None
 
 
+def _psk(raw: str, n: str, role: Role) -> Classification | None:
+    if not re.search(_PSK, n):
+        return None
+    m = re.search(r"(\d{2,4})", n)
+    bits = int(m.group(1)) if m else None
+    if bits is not None and bits < 128:
+        return Classification(raw, role, raw.strip(), "PSK", "other", QuantumStatus.BROKEN, 0,
+                              "Preshared key too short.", "Use a random key of at least 256 bits.", (REF_RFC8784,))
+    return Classification(raw, role, raw.strip(), "PSK", "other", QuantumStatus.RESISTANT, 5,
+                          "Symmetric preshared key: not broken by Shor's algorithm if it is random (256-bit) and never recorded.",
+                          "Keep as interim protection; make sure it is random 256-bit, rotated, and not reused across peers.",
+                          (REF_RFC8784,), parameter=str(bits) if bits else None)
+
+
 def _symmetric(raw: str, n: str, role: Role) -> Classification | None:
+    m = re.search(r"GCM-AES-(XPN-)?(128|256)", n)
+    if m:  # MACsec cipher suites (IEEE 802.1AE)
+        bits = m.group(2)
+        return Classification(raw, role, raw.strip().upper(), "AES", "ae", QuantumStatus.RESISTANT, 5 if bits == "256" else 1,
+                              f"MACsec AES-{bits}-GCM cipher suite.",
+                              "Keep." if bits == "256" else "Acceptable; CNSA 2.0 and long-lived data call for GCM-AES-XPN-256.",
+                              ("IEEE 802.1AE",), parameter=bits)
     if re.search(r"RC4|ARCFOUR|\bDES\b|3DES|TDES|TRIPLE-?DES|DES-?EDE|RC2|BLOWFISH|\bNULL\b", n):
         return Classification(raw, role, raw.strip().upper(), "legacy-cipher", "block-cipher", QuantumStatus.BROKEN, 0,
                               "Legacy cipher, insecure today.", "Replace with AES-256-GCM or ChaCha20-Poly1305.", (REF_SP800131A,))
@@ -268,7 +314,7 @@ def _hash(raw: str, n: str, role: Role) -> Classification | None:
     return None
 
 
-_RULES = (_pqc, _protocol, _classical_public_key, _symmetric, _hash)
+_RULES = (_pqc, _protocol, _classical_public_key, _psk, _symmetric, _hash)
 
 
 def classify(algorithm: str, role: Role | str) -> Classification:

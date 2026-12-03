@@ -209,6 +209,8 @@ Move on when: Legacy share is ~0 for a full business cycle (month-end, batch job
 - If no release is planned, apply interim protection and budget replacement.
 - Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
 - The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
+- Interim option while ML-KEM is not available on both peers: mix a post-quantum preshared key (PPK, RFC 8784) into IKEv2 if the VPN supports it; record it as key_exchange `<group>+PPK`.
+- Inventory says this hardware cannot do PQC: see the hardware replacement plan in roadmap.md.
 
 ## Mobile app API gateway (`mobile-api`): haproxy
 
@@ -270,6 +272,142 @@ Move on when: Legacy share is ~0 for a full business cycle (month-end, batch job
 
 **Notes**
 
+- Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
+- The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
+
+## Data-center MACsec links (`dc-macsec`): macsec
+
+**Where to change it**
+
+- Switch / router MACsec policy (cipher suite, MKA key source)
+- RADIUS server for 802.1X EAP-TLS (e.g. FreeRADIUS mods-available/eap, tls-config tls-common)
+- Supplicants (wpa_supplicant / OS 802.1X settings)
+
+**Prerequisites**
+
+- Data protection is symmetric: use GCM-AES-256 or GCM-AES-XPN-256.
+- Static CAK (preshared, 256-bit) is already quantum-resistant; EAP-TLS-derived keys need EAP-TLS 1.3 (RFC 9190) with a hybrid ML-KEM group on the RADIUS server and supplicants (OpenSSL 3.5+ based, or vendor PQC release).
+
+**Stage 1: Map how each link gets its keys** (`observe`)
+
+```
+# For each MACsec link: cipher suite, key source (static CAK vs 802.1X EAP-TLS), EAP-TLS version
+```
+
+Verify: `Switch 'show macsec' / MKA session output; RADIUS logs for TLS version`
+
+Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
+
+**Stage 2: Security visibility review (before hybrid)** (`visibility`)
+
+```
+# Checklist - for every security tool that looks at this traffic:
+# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):
+#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC
+#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.
+# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):
+#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
+# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
+#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+```
+
+Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
+
+Move on when: Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.
+
+**Stage 3: Strong cipher + PQ-safe key source** (`hybrid`)
+
+```
+cipher suite: GCM-AES-XPN-256
+# 802.1X: FreeRADIUS eap { tls-config tls-common { tls_min_version = "1.2"  tls_max_version = "1.3" } }
+# and let OpenSSL 3.5+ offer X25519MLKEM768 (remove any ecdh_curve that lists only classical curves)
+# Interim for critical links that cannot do EAP-TLS 1.3 + ML-KEM: random 256-bit static CAK, rotated
+```
+
+Verify: `RADIUS debug (radiusd -X) shows TLS 1.3 and the negotiated group; MKA sessions up on GCM-AES-XPN-256`
+
+Move on when: Most handshakes negotiate X25519MLKEM768 and no client broke.
+
+**Stage 4: EAP-TLS 1.3 only** (`enforce`)
+
+```
+tls_min_version = "1.3"   # after all supplicants support it
+```
+
+Verify: `Re-authenticate a sample of old and new endpoints`
+
+Move on when: Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners).
+
+**Notes**
+
+- Check the switch vendor's PQC roadmap for MKA / EAP-TLS 1.3 with ML-KEM (several network vendors announce it for 2026); the exact FreeRADIUS settings depend on its version and OpenSSL build: verify on yours.
+- Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
+- The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
+
+## Remote admin VPN (WireGuard) (`remote-access-wg`): wireguard
+
+**Where to change it**
+
+- /etc/wireguard/<interface>.conf, one [Peer] section per peer (both ends)
+
+**Prerequisites**
+
+- Any WireGuard version: the PresharedKey option is part of the protocol. For automatic post-quantum PSK rotation, Rosenpass (Classic McEliece + ML-KEM) runs next to WireGuard.
+
+**Stage 1: List peers and check which already use a PSK** (`observe`)
+
+```
+wg show <interface> preshared-keys
+```
+
+Verify: `Peers showing '(none)' have no post-quantum protection`
+
+Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
+
+**Stage 2: Security visibility review (before hybrid)** (`visibility`)
+
+```
+# Checklist - for every security tool that looks at this traffic:
+# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):
+#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC
+#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.
+# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):
+#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
+# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
+#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+```
+
+Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
+
+Move on when: Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.
+
+**Stage 3: Add a random preshared key per peer (interim PQ protection)** (`hybrid`)
+
+```
+wg genpsk > peerA.psk            # 256-bit random, one per peer pair
+[Peer]
+PublicKey = <peer public key>
+PresharedKey = <contents of peerA.psk>
+```
+
+Verify: `wg show <interface> preshared-keys   # every peer shows a key`
+
+Move on when: Every peer has a unique PSK, distributed out-of-band, with a rotation owner.
+
+**Stage 4: Automate rotation** (`enforce`)
+
+```
+Run Rosenpass (or an equivalent PQ key exchange) to rotate PresharedKey automatically
+```
+
+Verify: `Check the PSK changes on schedule`
+
+Move on when: No static PSK older than the rotation period.
+
+**Notes**
+
+- No `platform` set for this system: showing wireguard. Add `platform:` to the inventory for exact steps.
+- The PSK is mixed into the WireGuard handshake, so recorded traffic stays safe even if X25519 is broken, as long as the PSK itself was never exposed. Record it in the inventory as key_exchange `X25519+PSK`.
 - Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
 - The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
 

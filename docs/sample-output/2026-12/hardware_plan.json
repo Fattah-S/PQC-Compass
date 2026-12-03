@@ -1,0 +1,63 @@
+{
+  "items": [
+    {
+      "asset_id": "branch-vpn",
+      "asset_name": "Branch site-to-site VPN",
+      "owner": "Network Ops",
+      "support": "no",
+      "end_of_support": "2031-06-30",
+      "needed_by": "2029-12-31",
+      "due": "2029-12-31",
+      "action": "Replace early (before the PQC deadline) or record a risk exception with interim protection; budget it now.",
+      "status": "at-risk",
+      "reason": "End of support 2031-06-30 is after the PQC deadline 2029-12-31.",
+      "cost": 45000.0,
+      "score": 88.5
+    },
+    {
+      "asset_id": "hr-saas",
+      "asset_name": "HR SaaS (email login)",
+      "owner": "HR IT",
+      "support": "unknown",
+      "end_of_support": null,
+      "needed_by": "2031-12-31",
+      "due": "2027-03-03",
+      "action": "Ask the vendor for a written PQC support statement (ML-KEM / ML-DSA, version, date).",
+      "status": "ask-vendor",
+      "reason": "PQC capability of this hardware is not known.",
+      "cost": null,
+      "score": 53.0
+    },
+    {
+      "asset_id": "atm-firmware",
+      "asset_name": "ATM firmware signing",
+      "owner": "Channels Engineering",
+      "support": "no",
+      "end_of_support": "2029-03-31",
+      "needed_by": "2031-12-31",
+      "due": "2029-03-31",
+      "action": "Replace at the normal end-of-support refresh; write FIPS 203/204 (ML-KEM/ML-DSA) support into the purchase specification.",
+      "status": "on-track",
+      "reason": "End of support 2029-03-31 comes before the PQC deadline 2031-12-31.",
+      "cost": 380000.0,
+      "score": 59.1
+    },
+    {
+      "asset_id": "dc-macsec",
+      "asset_name": "Data-center MACsec links",
+      "owner": "Network Ops",
+      "support": "update",
+      "end_of_support": "2032-12-31",
+      "needed_by": "2029-12-31",
+      "due": "2029-12-31",
+      "action": "Schedule the vendor's PQC-capable firmware/software update, then enable it.",
+      "status": "on-track",
+      "reason": "Hardware can support PQC after a vendor release.",
+      "cost": null,
+      "score": 75.0
+    }
+  ],
+  "budget_by_year": {
+    "2029": 425000.0
+  }
+}

@@ -15,8 +15,8 @@
     ],
     "exit_criteria": "Every asset has an owner and no component is UNKNOWN.",
     "progress_pct": 100.0,
-    "in_scope": 39,
-    "ready": 39,
+    "in_scope": 46,
+    "ready": 46,
     "items": []
   },
   {
@@ -33,8 +33,8 @@
     ],
     "exit_criteria": "No component is classified BROKEN.",
     "progress_pct": 100.0,
-    "in_scope": 39,
-    "ready": 39,
+    "in_scope": 46,
+    "ready": 46,
     "items": []
   },
   {
@@ -120,9 +120,9 @@
       "Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive decryption with server keys already fails under forward secrecy and will not work with PQC, so move monitoring to logs at TLS termination points or endpoints."
     ],
     "exit_criteria": "Every key-exchange / protocol component is hybrid or quantum-resistant.",
-    "progress_pct": 64.7,
-    "in_scope": 17,
-    "ready": 11,
+    "progress_pct": 72.7,
+    "in_scope": 22,
+    "ready": 16,
     "items": [
       {
         "asset_id": "swift-gateway",
@@ -212,8 +212,8 @@
     ],
     "exit_criteria": "All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.",
     "progress_pct": 100.0,
-    "in_scope": 14,
-    "ready": 14,
+    "in_scope": 16,
+    "ready": 16,
     "items": [
       {
         "asset_id": "swift-gateway",

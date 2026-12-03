@@ -32,7 +32,7 @@ pqc-compass assess examples/nile_bank.yaml         -o out/2026-12 --history out/
 pqc-compass assess examples/nile_bank_2027-06.yaml -o out/2027-06 --history out/history.json
 ```
 
-The second run shows readiness rising from **45.0% to 64.1%** after the bank moves its web, API and VPN key
+The second run shows readiness rising from **44.7% to 69.6%** after the bank moves its web, API and VPN key
 exchange to hybrid ML-KEM. Sample outputs are in [`docs/sample-output/`](docs/sample-output/).
 
 ## The inventory
@@ -128,6 +128,16 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 | 4 | Data at rest, applications, crypto-agility | end of 2030 |
 | 5 | Signatures and PKI: ML-DSA, SLH-DSA, LMS/XMSS | end of 2031 (all by 2035) |
 
+### Hardware, MACsec and VPN preshared keys
+
+- **Hardware gaps:** record `hardware_pqc_support` (yes / update / no / unknown), `end_of_support` and
+  `replacement_cost` per device. The roadmap gets a replacement plan: replace at the normal refresh when end of support
+  comes before the PQC deadline, flag devices that will still be in service after it, and sum the budget per year.
+- **MACsec / EAP-TLS:** asset type `macsec`. The data path (GCM-AES) is symmetric; the playbook covers GCM-AES-XPN-256 and
+  EAP-TLS 1.3 with ML-KEM for 802.1X-derived keys.
+- **Post-quantum preshared keys:** `X25519+PSK` (WireGuard `PresharedKey`) or `ECDH-P384+PPK` (IKEv2, RFC 8784) count as
+  hybrid, and VPNs that can't do ML-KEM yet get this as their interim step.
+
 ## Outputs
 
 | File | What it is |
@@ -135,7 +145,8 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 | `cbom.cdx.json` | CycloneDX 1.7 CBOM: systems, crypto assets, dependencies, quantum status as properties |
 | `risk_register.csv` / `.json` | Ranked systems with score, priority, findings and top action |
 | `roadmap.md` / `.json` | Phases, requirements checklist, work items by risk, progress % |
-| `remediation.md` / `.json` | Per-system playbook: where to change it, prerequisites, observe / hybrid / enforce config |
+| `remediation.md` / `.json` | Per-system playbook: where to change it, prerequisites, observe / visibility / hybrid / enforce config |
+| `hardware_plan.json` | Devices that need a PQC update or replacement, due dates aligned to end of support, budget per year (also in `roadmap.md`) |
 | `dashboard.html` | Self-contained visual report (no internet needed) |
 | `summary.md` | Executive summary |
 | `history.json` | Run history for trend tracking (with `--history`) |

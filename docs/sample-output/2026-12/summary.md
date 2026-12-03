@@ -4,18 +4,20 @@ Assessment date: 2026-12-03
 
 | Metric | Value |
 |---|---|
-| Quantum readiness (components) | **45.0%** |
-| Quantum risk removed | 11.8% |
+| Quantum readiness (components) | **44.7%** |
+| Quantum risk removed | 10.1% |
 | Systems fully quantum-ready | 0.0% |
-| Systems at harvest-now-decrypt-later risk | 4 |
+| Systems at harvest-now-decrypt-later risk | 5 |
 | Systems without forward secrecy | 2 |
-| Total risk score | 686.8 |
+| Hardware to replace / update / ask vendor | 2 / 1 / 1 |
+| Replacement budget (recorded costs) | 425,000 |
+| Total risk score | 817.6 |
 
 ## Executive summary
 
 _Deterministic summary._
 
-Nile Example Bank is 45.0% quantum-ready across 40 crypto components in 10 systems, with 11.8% of the quantum risk already removed. 4 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 2 system(s) have no forward secrecy (Online banking portal, Payments messaging gateway): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 6 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Payments messaging gateway, Branch site-to-site VPN, Core banking database. Highest-priority systems: Online banking portal (critical, 100.0), Payments messaging gateway (critical, 100.0), Branch site-to-site VPN (critical, 88.5). Next milestone: "Foundation: inventory, ownership and governance", currently 97.5% done, target 2027-03-03.
+Nile Example Bank is 44.7% quantum-ready across 47 crypto components in 12 systems, with 10.1% of the quantum risk already removed. 5 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 2 system(s) have no forward secrecy (Online banking portal, Payments messaging gateway): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 7 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Payments messaging gateway, Branch site-to-site VPN, Core banking database. Highest-priority systems: Online banking portal (critical, 100.0), Payments messaging gateway (critical, 100.0), Branch site-to-site VPN (critical, 88.5). Next milestone: "Foundation: inventory, ownership and governance", currently 97.9% done, target 2027-03-03.
 
 ## Forward secrecy vs harvest-now-decrypt-later
 
@@ -31,9 +33,9 @@ Nile Example Bank is 45.0% quantum-ready across 40 crypto components in 10 syste
 | Status | Components |
 |---|---|
 | broken | 5 |
-| vulnerable | 16 |
+| vulnerable | 20 |
 | hybrid | 2 |
-| resistant | 16 |
+| resistant | 19 |
 | unknown | 1 |
 
 See `roadmap.md` for the phased plan, `remediation.md` for where to change each system, and `dashboard.html` for the visual report.

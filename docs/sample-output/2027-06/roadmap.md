@@ -1,14 +1,14 @@
 # PQC migration roadmap: Nile Example Bank
 
-Assessment date: 2027-06-03 · Overall readiness: **64.1%** · Risk removed: **22.4%**
+Assessment date: 2027-06-03 · Overall readiness: **69.6%** · Risk removed: **33.7%**
 
 | Phase | Target | Progress | Open items |
 |---|---|---|---|
-| 0. Foundation: inventory, ownership and governance | 2027-09-03 | 100.0% (39/39) | 0 |
-| 1. Quick wins: remove crypto that is broken today | 2027-12-03 | 100.0% (39/39) | 0 |
+| 0. Foundation: inventory, ownership and governance | 2027-09-03 | 100.0% (46/46) | 0 |
+| 1. Quick wins: remove crypto that is broken today | 2027-12-03 | 100.0% (46/46) | 0 |
 | 2. Interim protection until migration | 2027-12-03 | 33.3% (2/6) | 4 |
-| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 64.7% (11/17) | 6 |
-| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 100.0% (14/14) | 5 |
+| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 72.7% (16/22) | 6 |
+| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 100.0% (16/16) | 5 |
 | 5. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
 
 ## Phase 0: Foundation: inventory, ownership and governance
@@ -69,7 +69,7 @@ _No open work items in this phase._
 
 **Goal:** Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.
 
-**Target:** 2029-12-31 · **Progress:** 64.7% · **Exit criteria:** Every key-exchange / protocol component is hybrid or quantum-resistant.
+**Target:** 2029-12-31 · **Progress:** 72.7% · **Exit criteria:** Every key-exchange / protocol component is hybrid or quantum-resistant.
 
 **Requirements**
 
@@ -140,3 +140,13 @@ _No open work items in this phase._
 | 6 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 7 | HR SaaS (email login) (`hr-saas`) | HR IT | high (55.9) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 8 | Server administration (SSH) (`admin-ssh`) | Infrastructure | low (28.5) | signature: Ed25519 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+
+## Hardware PQC-support gaps and replacement plan
+
+| Status | System | Owner | PQC support | End of support | Needed by | Due | Action | Cost |
+|---|---|---|---|---|---|---|---|---|
+| ask-vendor | HR SaaS (email login) (`hr-saas`) | HR IT | unknown | — | 2031-12-31 | 2027-09-03 | Ask the vendor for a written PQC support statement (ML-KEM / ML-DSA, version, date). | — |
+| on-track | ATM firmware signing (`atm-firmware`) | Channels Engineering | no | 2029-03-31 | 2031-12-31 | 2029-03-31 | Replace at the normal end-of-support refresh; write FIPS 203/204 (ML-KEM/ML-DSA) support into the purchase specification. | 380,000 |
+| on-track | Branch site-to-site VPN (`branch-vpn`) | Network Ops | no | 2031-06-30 | 2031-12-31 | 2031-06-30 | Replace at the normal end-of-support refresh; write FIPS 203/204 (ML-KEM/ML-DSA) support into the purchase specification. | 45,000 |
+
+**Replacement budget by year:** 2029: 380,000, 2031: 45,000

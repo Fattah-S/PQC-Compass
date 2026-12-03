@@ -40,6 +40,15 @@ from pqc_compass.core.classifier import Role, classify
     ("IKEv1", "protocol", Q.BROKEN),
     ("IKEv2", "protocol", Q.RESISTANT),
     ("totally-made-up", "cipher", Q.UNKNOWN),
+    ("X25519+PSK", "key_exchange", Q.HYBRID),
+    ("ECDH-P384+PPK", "key_exchange", Q.HYBRID),
+    ("PSK-256", "key_exchange", Q.RESISTANT),
+    ("PSK-64", "key_exchange", Q.BROKEN),
+    ("EAP-TLS 1.2", "protocol", Q.VULNERABLE),
+    ("EAP-TLS 1.3", "protocol", Q.RESISTANT),
+    ("MACsec", "protocol", Q.RESISTANT),
+    ("GCM-AES-XPN-256", "cipher", Q.RESISTANT),
+    ("WireGuard", "protocol", Q.VULNERABLE),
 ])
 def test_classification(alg, role, status):
     assert classify(alg, role).status == status

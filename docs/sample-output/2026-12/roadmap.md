@@ -1,21 +1,21 @@
 # PQC migration roadmap: Nile Example Bank
 
-Assessment date: 2026-12-03 · Overall readiness: **45.0%** · Risk removed: **11.8%**
+Assessment date: 2026-12-03 · Overall readiness: **44.7%** · Risk removed: **10.1%**
 
 | Phase | Target | Progress | Open items |
 |---|---|---|---|
-| 0. Foundation: inventory, ownership and governance | 2027-03-03 | 97.5% (39/40) | 1 |
-| 1. Quick wins: remove crypto that is broken today | 2027-06-03 | 87.5% (35/40) | 8 |
-| 2. Interim protection until migration | 2027-06-03 | 0.0% (0/6) | 6 |
-| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 29.4% (5/17) | 8 |
-| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 86.7% (13/15) | 5 |
+| 0. Foundation: inventory, ownership and governance | 2027-03-03 | 97.9% (46/47) | 1 |
+| 1. Quick wins: remove crypto that is broken today | 2027-06-03 | 89.4% (42/47) | 8 |
+| 2. Interim protection until migration | 2027-06-03 | 0.0% (0/7) | 7 |
+| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 27.3% (6/22) | 12 |
+| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 88.2% (15/17) | 5 |
 | 5. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
 
 ## Phase 0: Foundation: inventory, ownership and governance
 
 **Goal:** Know every place cryptography is used, who owns it, and resolve anything the rules could not classify.
 
-**Target:** 2027-03-03 · **Progress:** 97.5% · **Exit criteria:** Every asset has an owner and no component is UNKNOWN.
+**Target:** 2027-03-03 · **Progress:** 97.9% · **Exit criteria:** Every asset has an owner and no component is UNKNOWN.
 
 **Requirements**
 
@@ -36,7 +36,7 @@ Assessment date: 2026-12-03 · Overall readiness: **45.0%** · Risk removed: **1
 
 **Goal:** Eliminate classically broken algorithms and protocols (TLS 1.0/1.1, SHA-1, 3DES, RC4, RSA-1024, ...).
 
-**Target:** 2027-06-03 · **Progress:** 87.5% · **Exit criteria:** No component is classified BROKEN.
+**Target:** 2027-06-03 · **Progress:** 89.4% · **Exit criteria:** No component is classified BROKEN.
 
 **Requirements**
 
@@ -77,16 +77,17 @@ Assessment date: 2026-12-03 · Overall readiness: **45.0%** · Risk removed: **1
 |---|---|---|---|---|---|
 | 1 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | interim: crypto_agility=medium, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
 | 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | interim: crypto_agility=hardcoded, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
-| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | interim: crypto_agility=low, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | interim: crypto_agility=low, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• IKEv2/IPsec: mix a post-quantum preshared key (PPK, RFC 8784) into the key exchange if both peers support it. Use a random 256-bit PPK per peer pair, rotate it, and record it as key_exchange `<group>+PPK`.<br>• Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
 | 4 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | interim: crypto_agility=low, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
-| 5 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
-| 6 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | interim: crypto_agility=hardcoded | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 5 | Data-center MACsec links (`dc-macsec`) | Network Ops | critical (75.0) | interim: crypto_agility=medium, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 6 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 7 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | interim: crypto_agility=hardcoded | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
 
 ## Phase 3: Key establishment: stop harvest-now-decrypt-later
 
 **Goal:** Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.
 
-**Target:** 2029-12-31 · **Progress:** 29.4% · **Exit criteria:** Every key-exchange / protocol component is hybrid or quantum-resistant.
+**Target:** 2029-12-31 · **Progress:** 27.3% · **Exit criteria:** Every key-exchange / protocol component is hybrid or quantum-resistant.
 
 **Requirements**
 
@@ -110,12 +111,16 @@ Assessment date: 2026-12-03 · Overall readiness: **45.0%** · Risk removed: **1
 | 6 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 7 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 8 | Mobile app API gateway (`mobile-api`) | Digital Channels | critical (79.6) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 9 | Data-center MACsec links (`dc-macsec`) | Network Ops | critical (75.0) | protocol: EAP-TLS 1.2 | Move RADIUS and supplicants to EAP-TLS 1.3 (RFC 9190) with X25519MLKEM768. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 10 | Data-center MACsec links (`dc-macsec`) | Network Ops | critical (75.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 11 | Remote admin VPN (WireGuard) (`remote-access-wg`) | Infrastructure | high (55.8) | protocol: WireGuard | Add a PQC-derived pre-shared key (e.g. Rosenpass) or move to a PQC-capable VPN. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 12 | Remote admin VPN (WireGuard) (`remote-access-wg`) | Infrastructure | high (55.8) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 
 ## Phase 4: Data at rest, applications and crypto-agility
 
 **Goal:** Make stored data and application crypto quantum-resistant and easy to change.
 
-**Target:** 2030-12-31 · **Progress:** 86.7% · **Exit criteria:** All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.
+**Target:** 2030-12-31 · **Progress:** 88.2% · **Exit criteria:** All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.
 
 **Requirements**
 
@@ -159,3 +164,14 @@ Assessment date: 2026-12-03 · Overall readiness: **45.0%** · Risk removed: **1
 | 6 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 7 | HR SaaS (email login) (`hr-saas`) | HR IT | high (53.0) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 8 | Server administration (SSH) (`admin-ssh`) | Infrastructure | low (27.2) | signature: Ed25519 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+
+## Hardware PQC-support gaps and replacement plan
+
+| Status | System | Owner | PQC support | End of support | Needed by | Due | Action | Cost |
+|---|---|---|---|---|---|---|---|---|
+| at-risk | Branch site-to-site VPN (`branch-vpn`) | Network Ops | no | 2031-06-30 | 2029-12-31 | 2029-12-31 | Replace early (before the PQC deadline) or record a risk exception with interim protection; budget it now. | 45,000 |
+| ask-vendor | HR SaaS (email login) (`hr-saas`) | HR IT | unknown | — | 2031-12-31 | 2027-03-03 | Ask the vendor for a written PQC support statement (ML-KEM / ML-DSA, version, date). | — |
+| on-track | ATM firmware signing (`atm-firmware`) | Channels Engineering | no | 2029-03-31 | 2031-12-31 | 2029-03-31 | Replace at the normal end-of-support refresh; write FIPS 203/204 (ML-KEM/ML-DSA) support into the purchase specification. | 380,000 |
+| on-track | Data-center MACsec links (`dc-macsec`) | Network Ops | update | 2032-12-31 | 2029-12-31 | 2029-12-31 | Schedule the vendor's PQC-capable firmware/software update, then enable it. | — |
+
+**Replacement budget by year:** 2029: 425,000

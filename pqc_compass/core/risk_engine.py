@@ -244,7 +244,8 @@ def interim_controls(r: AssetRisk, year: int, config: RiskConfig) -> list[str]:
     not make the crypto quantum-safe, so the system stays in the register until it is migrated.
     """
     a = r.asset
-    if r.score < 30 or not (a.crypto_agility in ("low", "hardcoded") or r.mosca_at_risk):
+    hard_to_fix = a.crypto_agility in ("low", "hardcoded") or a.hardware_pqc_support == "no"
+    if r.score < 30 or not (hard_to_fix or r.mosca_at_risk):
         return []
     comps = a.components
     weak_conf = any(c.role in CONFIDENTIALITY_ROLES and not c.status.is_ready for c in comps)
@@ -253,6 +254,14 @@ def interim_controls(r: AssetRisk, year: int, config: RiskConfig) -> list[str]:
     if a.exposure in ("internet", "partner") and weak_conf:
         out.append("Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy "
                    "(TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.")
+    wireguard = any(c.family == "WireGuard" for c in comps)
+    if weak_conf and wireguard:
+        out.append("WireGuard: set a random PresharedKey for every peer (`wg genpsk`), ideally rotated automatically by a "
+                   "post-quantum key exchange such as Rosenpass. The PSK is mixed into the handshake, so recorded traffic "
+                   "stays confidential even if X25519 is broken.")
+    elif weak_conf and a.type in ("vpn", "network_device"):
+        out.append("IKEv2/IPsec: mix a post-quantum preshared key (PPK, RFC 8784) into the key exchange if both peers support "
+                   "it. Use a random 256-bit PPK per peer pair, rotate it, and record it as key_exchange `<group>+PPK`.")
     if weak_conf and a.type in ("vpn", "database", "storage", "application", "iot", "other"):
         out.append("Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM "
                    "additional key exchange, RFC 9370) until the system itself is upgraded.")
