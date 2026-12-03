@@ -59,4 +59,8 @@ def test_tls_probe_against_local_server(tmp_path):
     assert "TLS 1.2" in tls["versions"] and "TLS 1.3" in tls["versions"]
     assert "AES128-SHA" in tls["cipher_suites"]
     inv = parse_inventory({"organization": "T", "assets": [asset]})
-    assert any(i.code == "weak-suite" for i in inv.assets[0].tls_issues)
+    codes = {i.code for i in inv.assets[0].tls_issues}
+    assert "weak-suite" in codes
+    assert tls["hsts"] == "" and "no-hsts" in codes   # s_server -www answers HTTP without HSTS
+    assert tls["ct_scts"] == 0 and "no-ct" in codes   # self-signed lab certificate
+    assert "caa" not in tls                            # IP address: CAA not applicable

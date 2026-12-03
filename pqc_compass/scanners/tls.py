@@ -12,12 +12,18 @@ enumerates instead of recording one handshake:
   X25519MLKEM768. Needs the ``openssl`` CLI; PQC groups need OpenSSL 3.5+. Groups the
   local CLI cannot test are reported as untested, never guessed.
 
+* **web PKI**: HSTS / HPKP response headers (one HTTPS GET of /), Certificate
+  Transparency SCTs embedded in the certificate, and CAA DNS records (needs ``dig``;
+  skipped for IP addresses). Missing ones become findings.
+
 Only scan systems you are authorised to test. The output is an inventory entry with a
 ``tls:`` block, so the findings flow into classification, risk and the roadmap.
 """
 
 from __future__ import annotations
 
+import http.client
+import ipaddress
 import shutil
 import socket
 import ssl
@@ -107,8 +113,68 @@ def probe_groups(host: str, port: int, timeout: float = 8.0, openssl: str | None
     return accepted, untested
 
 
+def _is_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
+def probe_headers(host: str, port: int, timeout: float = 5.0) -> tuple[str | None, bool]:
+    """Return (HSTS header value or "" if absent, HPKP header present). (None, False) if not HTTP."""
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE  # we only read headers; certificate trust is out of scope here
+    conn = http.client.HTTPSConnection(host, port, timeout=timeout, context=ctx)
+    try:
+        conn.request("GET", "/", headers={"User-Agent": "pqc-compass-scanner"})
+        resp = conn.getresponse()
+        resp.read(65536)
+        return resp.getheader("Strict-Transport-Security") or "", bool(resp.getheader("Public-Key-Pins"))
+    except (OSError, http.client.HTTPException, ssl.SSLError):
+        return None, False
+    finally:
+        conn.close()
+
+
+def count_scts(der: bytes) -> int | None:
+    try:
+        from cryptography import x509
+    except ImportError:
+        return None
+    cert = x509.load_der_x509_certificate(der)
+    try:
+        return len(cert.extensions.get_extension_for_class(x509.PrecertificateSignedCertificateTimestamps).value)
+    except x509.ExtensionNotFound:
+        return 0
+
+
+def lookup_caa(host: str, timeout: float = 5.0, dig: str | None = None) -> list[str] | None:
+    """CAA records that apply to ``host`` (closest ancestor with records wins, RFC 8659). None = could not check."""
+    if _is_ip(host):
+        return None
+    dig = dig or shutil.which("dig")
+    if not dig:
+        return None
+    labels = host.rstrip(".").split(".")
+    for i in range(len(labels) - 1):
+        name = ".".join(labels[i:])
+        try:
+            out = subprocess.run([dig, "+short", "+time=3", "CAA", name], capture_output=True, text=True,
+                                 timeout=timeout, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if out.returncode != 0:
+            return None
+        records = [line.strip() for line in out.stdout.splitlines() if line.strip() and " issue" in f" {line}"]
+        if records:
+            return records
+    return []
+
+
 def probe(host: str, port: int = 443, timeout: float = 5.0, enumerate_suites: bool = True,
-          groups: bool = True) -> dict:
+          groups: bool = True, web_pki: bool = True) -> dict:
     version, cipher, der = _handshake(host, port, _ctx(ciphers=None), timeout)
     versions = probe_versions(host, port, timeout)
     suites = probe_tls12_suites(host, port, versions, timeout) if enumerate_suites else []
@@ -129,9 +195,23 @@ def probe(host: str, port: int = 443, timeout: float = 5.0, enumerate_suites: bo
     if untested:
         notes.append("Groups not testable with the local openssl CLI: " + ", ".join(untested)
                      + " (PQC groups need OpenSSL 3.5+).")
-    tls = {"source": "probe", "versions": versions, "cipher_suites": suites}
+    tls: dict = {"source": "probe", "versions": versions, "cipher_suites": suites}
     if accepted:
         tls["groups"] = accepted
+    if web_pki:
+        hsts, hpkp = probe_headers(host, port, timeout)
+        if hsts is not None:
+            tls["hsts"], tls["hpkp"] = hsts, hpkp
+        scts = count_scts(der) if der else None
+        if scts is not None:
+            tls["ct_scts"] = scts
+            if scts == 0:
+                notes.append("No SCTs embedded in the certificate (SCTs sent via the TLS extension or OCSP were not checked).")
+        caa = lookup_caa(host)
+        if caa is not None:
+            tls["caa"] = caa
+        elif not _is_ip(host):
+            notes.append("CAA not checked (needs the dig command).")
     return {
         "id": f"tls-{host}-{port}".replace(".", "-"),
         "name": f"{host}:{port}",

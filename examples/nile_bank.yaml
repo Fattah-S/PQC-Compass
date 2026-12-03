@@ -27,6 +27,13 @@ assets:
     groups:
     - prime256v1
     - X25519
+    hsts: false
+    caa: []
+    ct_scts: 2
+  tls_inspection:
+    mode: inline
+    pqc_support: unknown
+    decrypt_mirror: false
   legacy_clients:
   - Branch kiosks on Windows Embedded (TLS 1.1)
 - id: mobile-api

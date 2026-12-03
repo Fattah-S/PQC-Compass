@@ -5,9 +5,9 @@ Assessment date: 2026-12-03 · Overall readiness: **44.7%** · Risk removed: **1
 | Phase | Target | Progress | Open items |
 |---|---|---|---|
 | 0. Foundation: inventory, ownership and governance | 2027-03-03 | 97.9% (46/47) | 1 |
-| 1. Quick wins: remove crypto that is broken today | 2027-06-03 | 89.4% (42/47) | 8 |
+| 1. Quick wins: remove crypto that is broken today | 2027-06-03 | 89.4% (42/47) | 10 |
 | 2. Interim protection until migration | 2027-06-03 | 0.0% (0/7) | 7 |
-| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 27.3% (6/22) | 12 |
+| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 27.3% (6/22) | 13 |
 | 4. Data at rest, applications and crypto-agility | 2030-12-31 | 88.2% (15/17) | 5 |
 | 5. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
 
@@ -44,6 +44,8 @@ Assessment date: 2026-12-03 · Overall readiness: **44.7%** · Risk removed: **1
 - [ ] Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.
 - [ ] Replace 3DES/RC4/DES/ECB with AES-256-GCM or ChaCha20-Poly1305.
 - [ ] Re-issue any RSA key below 2048 bits.
+- [ ] Web PKI hardening on public HTTPS sites: HSTS (max-age >= 1 year, includeSubDomains), CAA records naming only your CAs, certificates logged to Certificate Transparency with CT monitoring. Remove HPKP (obsolete).
+- [ ] Stop protocol downgrade: disable TLS 1.0/1.1 and honour TLS_FALLBACK_SCSV until they are gone.
 
 **Work items (highest risk first)**
 
@@ -53,10 +55,12 @@ Assessment date: 2026-12-03 · Overall readiness: **44.7%** · Risk removed: **1
 | 2 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | tls-config: ECDHE-RSA-AES128-SHA: CBC mode with HMAC-SHA1. | Remove it from the cipher-suite list. |
 | 3 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | tls-config: AES128-SHA: no forward secrecy. | Remove it from the cipher-suite list. |
 | 4 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | tls-config: AES128-SHA: CBC mode with HMAC-SHA1. | Remove it from the cipher-suite list. |
-| 5 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | protocol: IKEv1 | Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges). |
-| 6 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | key_exchange: DH-1024 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
-| 7 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | cipher: 3DES | Replace with AES-256-GCM or ChaCha20-Poly1305. |
-| 8 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | hash: SHA-1 | Replace with SHA-256/384 or SHA-3. |
+| 5 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | tls-config: No HSTS header: a first visit over http:// can be downgraded or stripped to plain HTTP. | Send Strict-Transport-Security: max-age=31536000; includeSubDomains (add preload once every subdomain is HTTPS). |
+| 6 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | tls-config: No CAA DNS record: any public CA may issue certificates for this domain. | Publish CAA records naming only your CAs, e.g. `0 issue "your-ca.example"` and `0 iodef "mailto:security@your-domain"`. |
+| 7 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | protocol: IKEv1 | Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges). |
+| 8 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | key_exchange: DH-1024 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
+| 9 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | cipher: 3DES | Replace with AES-256-GCM or ChaCha20-Poly1305. |
+| 10 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | hash: SHA-1 | Replace with SHA-256/384 or SHA-3. |
 
 ## Phase 2: Interim protection until migration
 
@@ -97,7 +101,8 @@ Assessment date: 2026-12-03 · Overall readiness: **44.7%** · Risk removed: **1
 - [ ] SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).
 - [ ] Test middleboxes and load balancers for the larger ClientHello before rollout.
 - [ ] Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> visibility -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md).
-- [ ] Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive decryption with server keys already fails under forward secrecy and will not work with PQC, so move monitoring to logs at TLS termination points or endpoints.
+- [ ] Security visibility review: record TLS inspection per system (none / inline / passive). Inline inspection (NGFW, proxies, WAF) must negotiate ML-KEM on both sides or it strips PQC; feed IDS/NDR from its decrypt mirror port. Passive decryption with server keys already fails under forward secrecy and will not work with PQC. Where nothing is inspected, the firewall's IPS/AV features miss that traffic: inspect where policy allows, or log at TLS termination points and endpoints.
+- [ ] After hybrid is stable, remove classical fallback groups where clients allow: once a quantum computer can forge RSA/ECDSA certificate signatures, an accepted classical group enables an active downgrade.
 
 **Work items (highest risk first)**
 
@@ -107,14 +112,15 @@ Assessment date: 2026-12-03 · Overall readiness: **44.7%** · Risk removed: **1
 | 2 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 3 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 4 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 5 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 6 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 7 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 8 | Mobile app API gateway (`mobile-api`) | Digital Channels | critical (79.6) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 9 | Data-center MACsec links (`dc-macsec`) | Network Ops | critical (75.0) | protocol: EAP-TLS 1.2 | Move RADIUS and supplicants to EAP-TLS 1.3 (RFC 9190) with X25519MLKEM768. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 10 | Data-center MACsec links (`dc-macsec`) | Network Ops | critical (75.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 11 | Remote admin VPN (WireGuard) (`remote-access-wg`) | Infrastructure | high (55.8) | protocol: WireGuard | Add a PQC-derived pre-shared key (e.g. Rosenpass) or move to a PQC-capable VPN. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 12 | Remote admin VPN (WireGuard) (`remote-access-wg`) | Infrastructure | high (55.8) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 5 | Online banking portal (`online-banking`) | Digital Channels | critical (100.0) | tls-inspection: ML-KEM support of the inline TLS inspection device is unknown. | Ask the vendor and test a hybrid handshake through it in staging. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 6 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 7 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 8 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 9 | Mobile app API gateway (`mobile-api`) | Digital Channels | critical (79.6) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 10 | Data-center MACsec links (`dc-macsec`) | Network Ops | critical (75.0) | protocol: EAP-TLS 1.2 | Move RADIUS and supplicants to EAP-TLS 1.3 (RFC 9190) with X25519MLKEM768. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 11 | Data-center MACsec links (`dc-macsec`) | Network Ops | critical (75.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 12 | Remote admin VPN (WireGuard) (`remote-access-wg`) | Infrastructure | high (55.8) | protocol: WireGuard | Add a PQC-derived pre-shared key (e.g. Rosenpass) or move to a PQC-capable VPN. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 13 | Remote admin VPN (WireGuard) (`remote-access-wg`) | Infrastructure | high (55.8) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 
 ## Phase 4: Data at rest, applications and crypto-agility
 

@@ -88,6 +88,7 @@ def get_agility(ctx) -> dict:
     a = ctx.agility
     return {"score": a.score, "level": a.level, "level_name": a.level_name, "meaning": a.level_meaning,
             "next_level_needs": a.next_level, "process": a.process, "top_blockers": a.top_blockers,
+            "pqc_families_by_hard_problem": a.pqc_bases, "notes": a.notes,
             "least_agile_systems": [{"asset_id": x.asset_id, "score": x.score, "blockers": x.blockers[:3]}
                                     for x in a.assets[:5]]}
 

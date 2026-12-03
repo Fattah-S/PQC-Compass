@@ -186,6 +186,30 @@
           "code": "no-pqc-group",
           "detail": "No hybrid ML-KEM key-exchange group is offered.",
           "fix": "Offer X25519MLKEM768 first, with X25519 as fallback (see remediation playbook)."
+        },
+        {
+          "severity": "medium",
+          "code": "no-hsts",
+          "detail": "No HSTS header: a first visit over http:// can be downgraded or stripped to plain HTTP.",
+          "fix": "Send Strict-Transport-Security: max-age=31536000; includeSubDomains (add preload once every subdomain is HTTPS)."
+        },
+        {
+          "severity": "medium",
+          "code": "no-caa",
+          "detail": "No CAA DNS record: any public CA may issue certificates for this domain.",
+          "fix": "Publish CAA records naming only your CAs, e.g. `0 issue \"your-ca.example\"` and `0 iodef \"mailto:security@your-domain\"`."
+        },
+        {
+          "severity": "medium",
+          "code": "inspection-pqc-unknown",
+          "detail": "ML-KEM support of the inline TLS inspection device is unknown.",
+          "fix": "Ask the vendor and test a hybrid handshake through it in staging."
+        },
+        {
+          "severity": "info",
+          "code": "no-decrypt-mirror",
+          "detail": "Decrypted traffic is not mirrored to IDS/NDR tools.",
+          "fix": "If passive security tools need cleartext, enable the inspection device's decrypt mirror port instead of giving them server private keys."
         }
       ]
     },

@@ -41,6 +41,12 @@ class TlsProfile:
     cipher_suites: list[str] = field(default_factory=list)
     groups: list[str] = field(default_factory=list)   # in server preference order when known
     source: str = "manual"
+    # Web PKI hardening (None = not checked). HSTS header value ("" = header missing),
+    # CAA records ([] = none published), number of Certificate Transparency SCTs, HPKP header seen.
+    hsts: str | None = None
+    caa: list[str] | None = None
+    ct_scts: int | None = None
+    hpkp: bool = False
 
     @property
     def suites(self) -> list[Suite]:
@@ -99,7 +105,99 @@ class TlsProfile:
             if hybrid and len(hybrid) == len(groups):
                 issues.append(TlsIssue("info", "pqc-only", "Only ML-KEM groups are offered (enforced).",
                                        "Confirm no legacy clients still need classical X25519 / P-256."))
+            elif hybrid:
+                classical = [g for g in self.groups if g.upper().replace("_", "") not in hybrid]
+                issues.append(TlsIssue(
+                    "info", "classical-fallback",
+                    f"Classical groups are still accepted ({', '.join(classical)}): clients that do not offer ML-KEM "
+                    "get a classical-only key exchange (exposed to harvest-now-decrypt-later). TLS 1.3 signs the "
+                    "handshake, so an attacker cannot force this downgrade today; once a quantum computer can forge the "
+                    "certificate's RSA/ECDSA signature, accepting classical groups allows an active downgrade.",
+                    "After the hybrid stage, when the observe logs show no legacy clients, remove classical groups "
+                    "(enforce stage) and move the certificate to ML-DSA."))
+        if norm_versions & {"TLS 1.0", "TLS 1.1", "SSLv3"} and "TLS 1.3" in norm_versions:
+            issues.append(TlsIssue("medium", "version-downgrade",
+                                   "Old protocol versions are accepted next to TLS 1.3, so clients can be pushed down "
+                                   "to weak versions by failed-handshake fallback.",
+                                   "Disable TLS 1.0/1.1; until then make sure TLS_FALLBACK_SCSV (RFC 7507) is honoured."))
+        issues += self.web_pki_issues()
         return issues
+
+    def web_pki_issues(self) -> list[TlsIssue]:
+        """HSTS, CAA, Certificate Transparency: prevention and detection around the certificate and protocol."""
+        out: list[TlsIssue] = []
+        if self.hsts is not None:
+            h = self.hsts.lower()
+            m = re.search(r"max-age\s*=\s*\"?(\d+)", h)
+            if not h.strip():
+                out.append(TlsIssue("medium", "no-hsts", "No HSTS header: a first visit over http:// can be "
+                                    "downgraded or stripped to plain HTTP.",
+                                    "Send Strict-Transport-Security: max-age=31536000; includeSubDomains "
+                                    "(add preload once every subdomain is HTTPS)."))
+            elif not m or int(m.group(1)) < 15552000:
+                out.append(TlsIssue("medium", "hsts-weak", f"HSTS max-age is too short ({self.hsts}).",
+                                    "Use max-age of at least 6 months, ideally 31536000 (1 year)."))
+            elif "includesubdomains" not in h:
+                out.append(TlsIssue("info", "hsts-no-subdomains", "HSTS does not cover subdomains.",
+                                    "Add includeSubDomains once all subdomains serve HTTPS; then consider preload."))
+        if self.caa is not None and not self.caa:
+            out.append(TlsIssue("medium", "no-caa", "No CAA DNS record: any public CA may issue certificates for "
+                                "this domain.",
+                                'Publish CAA records naming only your CAs, e.g. `0 issue "your-ca.example"` and '
+                                '`0 iodef "mailto:security@your-domain"`.'))
+        if self.ct_scts == 0:
+            out.append(TlsIssue("medium", "no-ct", "The certificate carries no Certificate Transparency SCTs: browsers "
+                                "may reject it and mis-issuance is harder to detect.",
+                                "Use a publicly trusted CA that logs to CT, and monitor CT logs (e.g. crt.sh) for your "
+                                "domains."))
+        if self.hpkp:
+            out.append(TlsIssue("medium", "hpkp-obsolete", "HPKP (Public-Key-Pins) header is sent. HPKP is deprecated "
+                                "and removed from browsers; pins can lock users out during a certificate or PQC "
+                                "algorithm change.",
+                                "Remove the Public-Key-Pins header; rely on CAA + Certificate Transparency monitoring."))
+        return out
+
+
+INSPECTION_MODES = ("none", "inline", "passive")
+
+
+def inspection_issues(insp: dict | None) -> list[TlsIssue]:
+    """TLS inspection in front of a system: does it see the traffic, and will it survive (not strip) ML-KEM?
+
+    ``tls_inspection: {mode: none|inline|passive, pqc_support: yes|update|no|unknown, decrypt_mirror: bool}``
+    """
+    if not insp:
+        return []
+    mode = insp.get("mode", "none")
+    pqc = insp.get("pqc_support", "unknown")
+    mirror = bool(insp.get("decrypt_mirror"))
+    out: list[TlsIssue] = []
+    if mode == "none":
+        out.append(TlsIssue("info", "no-inspection", "No TLS inspection: the IPS, antivirus and application-control "
+                            "features of the firewall do not see this encrypted traffic.",
+                            "Where policy and law allow, inspect with an inline device that supports ML-KEM, or log at "
+                            "the TLS termination point and on endpoints (EDR) instead."))
+    elif mode == "passive":
+        out.append(TlsIssue("medium", "passive-decryption", "Inspection relies on passive decryption with the server "
+                            "key: it already fails with ECDHE (forward secrecy) and cannot work with ML-KEM.",
+                            "Move to an inline inspection device that supports ML-KEM and, if IDS/NDR tools need the "
+                            "cleartext, feed them through its decrypt mirror port."))
+    elif mode == "inline":
+        if pqc in ("no", "update"):
+            out.append(TlsIssue("high" if pqc == "no" else "medium", "inspection-strips-pqc",
+                                "The inline TLS inspection device does not negotiate ML-KEM"
+                                + (" without a firmware update" if pqc == "update" else "")
+                                + ": it will downgrade connections to classical key exchange (or break hybrid handshakes).",
+                                "Get the vendor's ML-KEM release (both client and server side) before the hybrid stage; "
+                                "until then, bypass inspection for PQC-enabled destinations only with SOC sign-off."))
+        elif pqc == "unknown":
+            out.append(TlsIssue("medium", "inspection-pqc-unknown", "ML-KEM support of the inline TLS inspection "
+                                "device is unknown.", "Ask the vendor and test a hybrid handshake through it in staging."))
+        if not mirror:
+            out.append(TlsIssue("info", "no-decrypt-mirror", "Decrypted traffic is not mirrored to IDS/NDR tools.",
+                                "If passive security tools need cleartext, enable the inspection device's decrypt "
+                                "mirror port instead of giving them server private keys."))
+    return out
 
 
 def _norm_version(v: str) -> str:
@@ -175,8 +273,13 @@ def parse_profile(data: dict | None) -> TlsProfile | None:
         v = data.get(key) or []
         return [str(x) for x in (v if isinstance(v, list) else [v])]
 
+    caa = data.get("caa")
+    ct = data.get("ct_scts")
     return TlsProfile(versions=lst("versions"), cipher_suites=lst("cipher_suites"), groups=lst("groups"),
-                      source=str(data.get("source", "manual")))
+                      source=str(data.get("source", "manual")),
+                      hsts=None if data.get("hsts") is None else ("" if data["hsts"] is False else str(data["hsts"])),
+                      caa=None if caa is None else lst("caa"), ct_scts=None if ct is None else int(ct),
+                      hpkp=bool(data.get("hpkp", False)))
 
 
 def ready_share(profile: TlsProfile) -> float:

@@ -17,7 +17,7 @@ from typing import Any
 import yaml
 
 from .classifier import Classification, QuantumStatus, Role, classify
-from .tls_profile import TlsIssue, TlsProfile, parse_profile
+from .tls_profile import INSPECTION_MODES, TlsIssue, TlsProfile, inspection_issues, parse_profile
 
 ASSET_TYPES = (
     "tls_endpoint", "vpn", "ssh", "certificate", "pki", "code_signing",
@@ -53,6 +53,7 @@ class Asset:
     tls: TlsProfile | None = None
     legacy_clients: list[str] = field(default_factory=list)
     hardware_pqc_support: str | None = None   # yes | update | no | unknown
+    tls_inspection: dict | None = None        # {mode: none|inline|passive, pqc_support, decrypt_mirror}
     end_of_support: dt.date | None = None
     replacement_cost: float | None = None
     components: list[Classification] = field(default_factory=list)
@@ -72,7 +73,7 @@ class Asset:
 
     @property
     def tls_issues(self) -> list[TlsIssue]:
-        return self.tls.issues() if self.tls else []
+        return (self.tls.issues() if self.tls else []) + inspection_issues(self.tls_inspection)
 
 
 @dataclass
@@ -82,6 +83,13 @@ class Inventory:
     assessment_date: dt.date
     assets: list[Asset]
     source: str | None = None
+
+
+def _yes_no(value: Any) -> str:
+    """YAML reads bare yes/no as booleans; map them back."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value).strip().lower()
 
 
 def _as_list(value: Any) -> list[str]:
@@ -163,10 +171,23 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
                 platform = None
         hw = a.get("hardware_pqc_support")
         if hw is not None:
-            hw = str(hw).strip().lower()
+            hw = _yes_no(hw)
             if hw not in HARDWARE_SUPPORT:
                 errors.append(f"{where}: hardware_pqc_support '{hw}' must be one of {', '.join(HARDWARE_SUPPORT)}")
                 hw = None
+        insp = a.get("tls_inspection")
+        if insp is not None:
+            if not isinstance(insp, dict):
+                errors.append(f"{where}: tls_inspection must be a mapping with mode / pqc_support / decrypt_mirror")
+                insp = None
+            else:
+                insp = {"mode": str(insp.get("mode", "none")).lower(),
+                        "pqc_support": _yes_no(insp.get("pqc_support", "unknown")),
+                        "decrypt_mirror": bool(insp.get("decrypt_mirror", False))}
+                if insp["mode"] not in INSPECTION_MODES:
+                    errors.append(f"{where}: tls_inspection.mode must be one of {', '.join(INSPECTION_MODES)}")
+                if insp["pqc_support"] not in HARDWARE_SUPPORT:
+                    errors.append(f"{where}: tls_inspection.pqc_support must be one of {', '.join(HARDWARE_SUPPORT)}")
         eos = a.get("end_of_support")
         if eos is not None and not isinstance(eos, dt.date):
             try:
@@ -190,7 +211,7 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             owner=a.get("owner"), crypto=crypto, notes=a.get("notes"), vendor=a.get("vendor"),
             compensating_controls=_as_list(a.get("compensating_controls")),
             platform=platform, tls=tls, legacy_clients=_as_list(a.get("legacy_clients")),
-            hardware_pqc_support=hw, end_of_support=eos, replacement_cost=cost,
+            hardware_pqc_support=hw, end_of_support=eos, replacement_cost=cost, tls_inspection=insp,
         ))
 
     if errors:

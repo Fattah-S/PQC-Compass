@@ -42,7 +42,9 @@
       "Disable SSL/TLS < 1.2 and IKEv1 on every endpoint.",
       "Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.",
       "Replace 3DES/RC4/DES/ECB with AES-256-GCM or ChaCha20-Poly1305.",
-      "Re-issue any RSA key below 2048 bits."
+      "Re-issue any RSA key below 2048 bits.",
+      "Web PKI hardening on public HTTPS sites: HSTS (max-age >= 1 year, includeSubDomains), CAA records naming only your CAs, certificates logged to Certificate Transparency with CT monitoring. Remove HPKP (obsolete).",
+      "Stop protocol downgrade: disable TLS 1.0/1.1 and honour TLS_FALLBACK_SCSV until they are gone."
     ],
     "exit_criteria": "No component is classified BROKEN.",
     "progress_pct": 89.4,
@@ -70,7 +72,7 @@
         "priority": "critical",
         "role": "tls-config",
         "current": "ECDHE-RSA-AES128-SHA: CBC mode with HMAC-SHA1.",
-        "status": "weak",
+        "status": "medium",
         "action": "Remove it from the cipher-suite list."
       },
       {
@@ -82,7 +84,7 @@
         "priority": "critical",
         "role": "tls-config",
         "current": "AES128-SHA: no forward secrecy.",
-        "status": "weak",
+        "status": "medium",
         "action": "Remove it from the cipher-suite list."
       },
       {
@@ -94,8 +96,32 @@
         "priority": "critical",
         "role": "tls-config",
         "current": "AES128-SHA: CBC mode with HMAC-SHA1.",
-        "status": "weak",
+        "status": "medium",
         "action": "Remove it from the cipher-suite list."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 100.0,
+        "priority": "critical",
+        "role": "tls-config",
+        "current": "No HSTS header: a first visit over http:// can be downgraded or stripped to plain HTTP.",
+        "status": "medium",
+        "action": "Send Strict-Transport-Security: max-age=31536000; includeSubDomains (add preload once every subdomain is HTTPS)."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 100.0,
+        "priority": "critical",
+        "role": "tls-config",
+        "current": "No CAA DNS record: any public CA may issue certificates for this domain.",
+        "status": "medium",
+        "action": "Publish CAA records naming only your CAs, e.g. `0 issue \"your-ca.example\"` and `0 iodef \"mailto:security@your-domain\"`."
       },
       {
         "asset_id": "branch-vpn",
@@ -263,7 +289,8 @@
       "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
       "Test middleboxes and load balancers for the larger ClientHello before rollout.",
       "Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> visibility -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md).",
-      "Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive decryption with server keys already fails under forward secrecy and will not work with PQC, so move monitoring to logs at TLS termination points or endpoints."
+      "Security visibility review: record TLS inspection per system (none / inline / passive). Inline inspection (NGFW, proxies, WAF) must negotiate ML-KEM on both sides or it strips PQC; feed IDS/NDR from its decrypt mirror port. Passive decryption with server keys already fails under forward secrecy and will not work with PQC. Where nothing is inspected, the firewall's IPS/AV features miss that traffic: inspect where policy allows, or log at TLS termination points and endpoints.",
+      "After hybrid is stable, remove classical fallback groups where clients allow: once a quantum computer can forge RSA/ECDSA certificate signatures, an accepted classical group enables an active downgrade."
     ],
     "exit_criteria": "Every key-exchange / protocol component is hybrid or quantum-resistant.",
     "progress_pct": 27.3,
@@ -317,6 +344,18 @@
         "current": "RSA-2048",
         "status": "vulnerable",
         "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 100.0,
+        "priority": "critical",
+        "role": "tls-inspection",
+        "current": "ML-KEM support of the inline TLS inspection device is unknown.",
+        "status": "medium",
+        "action": "Ask the vendor and test a hybrid handshake through it in staging. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "swift-gateway",

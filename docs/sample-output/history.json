@@ -1,7 +1,7 @@
 [
   {
     "assessment_date": "2026-12-03",
-    "recorded_at": "2026-12-03T18:35:52+00:00",
+    "recorded_at": "2026-12-03T18:48:46+00:00",
     "readiness_pct": 44.7,
     "assets_ready_pct": 0.0,
     "risk_reduction_pct": 10.1,
@@ -26,7 +26,7 @@
   },
   {
     "assessment_date": "2027-06-03",
-    "recorded_at": "2026-12-03T18:35:53+00:00",
+    "recorded_at": "2026-12-03T18:48:47+00:00",
     "readiness_pct": 69.6,
     "assets_ready_pct": 25.0,
     "risk_reduction_pct": 33.7,

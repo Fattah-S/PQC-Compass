@@ -139,8 +139,12 @@ pqc-compass scan-tls example.com:443 vpn.example.com:443 -o tls.yaml   # version
 
 Scanner output is inventory YAML: review it, set exposure, data lifetime and `platform`, and merge it into your file.
 `scan-tls` enumerates what each endpoint **accepts** (TLS versions, cipher suites, key-exchange groups including
-X25519MLKEM768) and flags weak settings: TLS 1.0/1.1, RC4, 3DES, export, no forward secrecy, CBC-SHA1, and no
-hybrid ML-KEM group. Only scan systems you are authorised to test.
+X25519MLKEM768) and flags weak settings: TLS 1.0/1.1, RC4, 3DES, export, no forward secrecy, CBC-SHA1, no
+hybrid ML-KEM group, and classical fallback still accepted (a future downgrade path). It also checks web PKI
+hardening: HSTS, CAA records, Certificate Transparency SCTs, and flags the obsolete HPKP header.
+For each system you can record how TLS inspection sees the traffic (`tls_inspection`: none / inline / passive,
+ML-KEM support of the inspection device, decrypt mirroring); an inspection device without ML-KEM is flagged
+because it would strip PQC. Only scan systems you are authorised to test.
 
 ### Where to change it
 

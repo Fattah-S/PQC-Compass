@@ -48,6 +48,7 @@ footer{margin-top:40px;color:var(--muted);font-size:12px}
 .big small{font-size:16px;color:var(--muted);font-weight:500}
 .ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 .lvl{padding:6px 8px;border-radius:6px;background:var(--line);font-size:12px;color:var(--muted)}
+.note{border-left:3px solid var(--medium);padding:6px 10px;background:var(--bg);margin:10px 0}
 .lvl b{display:block;font-size:15px}.lvl.on{background:var(--accent);color:#fff}.lvl.cur{outline:2px solid var(--ink)}
 """
 
@@ -106,7 +107,11 @@ def _agility(ag) -> str:
     return (f'<h2>Crypto-agility: the end goal</h2><div class="card"><div class="agl"><div><div class="big">{ag.score}'
             f'<small>/100</small></div><div class="sub">Level {ag.level}: {escape(ag.level_name)}</div></div>'
             f'<div style="flex:1"><div class="ladder">{ladder}</div><p class="sub">{escape(ag.level_meaning)}</p>{nxt}</div></div>'
-            f'{"<p><strong>Top blockers</strong></p><ul>" + blockers + "</ul>" if blockers else ""}</div>')
+            f'{"<p><strong>Top blockers</strong></p><ul>" + blockers + "</ul>" if blockers else ""}'
+            + "".join(f'<p class="note">{escape(n)}</p>' for n in getattr(ag, "notes", []))
+            + (f'<p class="sub">PQC families in use by hard problem: '
+               f'{escape(", ".join(f"{k} {v}" for k, v in ag.pqc_bases.items()))}</p>' if getattr(ag, "pqc_bases", None) else "")
+            + '</div>')
 
 
 def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[dict] | None = None,

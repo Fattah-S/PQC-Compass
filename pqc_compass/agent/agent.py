@@ -141,6 +141,7 @@ class AssistantAgent:
             lines = [f"Crypto-agility **{a['score']}/100**, level {a['level']} **{a['level_name']}**: {a['meaning']}"]
             if a["next_level_needs"]:
                 lines += ["", f"To reach the next level: {a['next_level_needs']}"]
+            lines += ["", *a["notes"]] if a["notes"] else []
             lines += ["", "Least agile systems:"] + [f"- {x['asset_id']} ({x['score']}): {'; '.join(x['blockers']) or '-'}"
                                                       for x in a["least_agile_systems"]]
             return Reply("\n".join(lines), calls)

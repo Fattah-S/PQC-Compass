@@ -36,6 +36,15 @@
 #   Weak versions/suites (TLS 1.0/1.1, RC4, 3DES, export, no forward secrecy, CBC-SHA1)
 #   and missing hybrid ML-KEM groups are flagged and scored.
 #
+#   Web PKI hardening (public HTTPS sites; scan-tls fills these):
+#     hsts: "max-age=31536000; includeSubDomains"   (false = header missing)
+#     caa: ['0 issue "your-ca.example"']             ([] = no CAA records)
+#     ct_scts: 2                                     (SCTs in the certificate; 0 = not logged)
+#     hpkp: false                                    (true = obsolete Public-Key-Pins header is sent)
+# tls_inspection (optional): how security tools see this traffic.
+#   mode: none | inline | passive    (inline = NGFW/proxy decrypts; passive = IDS with the server key)
+#   pqc_support: yes | update | no | unknown   (can the inline device negotiate ML-KEM?)
+#   decrypt_mirror: true | false     (decrypted copy sent to IDS/NDR)
 # legacy_clients (optional): clients known to need old TLS (e.g. "Partner Java 8 batch job").
 #   Listed in the compatibility (observe) stage before PQC is enforced.
 #
@@ -77,6 +86,9 @@ assets:
       versions: [TLS 1.2, TLS 1.3]
       cipher_suites: [ECDHE-RSA-AES128-GCM-SHA256, TLS_AES_128_GCM_SHA256]
       groups: [X25519, prime256v1]
+      hsts: "max-age=31536000; includeSubDomains"
+      caa: []
+    tls_inspection: {mode: inline, pqc_support: unknown, decrypt_mirror: false}
     legacy_clients: []
     hardware_pqc_support: unknown
     end_of_support: null

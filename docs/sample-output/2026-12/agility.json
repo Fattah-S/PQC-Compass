@@ -216,5 +216,11 @@
       "Unclassified crypto",
       1
     ]
+  ],
+  "pqc_bases": {
+    "lattice": 2
+  },
+  "notes": [
+    "All public-key post-quantum crypto in use relies on one hard problem (lattices: ML-KEM / ML-DSA). If a lattice attack appears, everything has to move at once. Keep a tested backup from another family: HQC or Classic McEliece for key establishment, SLH-DSA or LMS/XMSS for signatures, and make sure systems can switch by configuration."
   ]
 }

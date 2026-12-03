@@ -7,7 +7,7 @@ Assessment date: 2027-06-03 · Overall readiness: **69.6%** · Risk removed: **3
 | 0. Foundation: inventory, ownership and governance | 2027-09-03 | 100.0% (46/46) | 0 |
 | 1. Quick wins: remove crypto that is broken today | 2027-12-03 | 100.0% (46/46) | 0 |
 | 2. Interim protection until migration | 2027-12-03 | 33.3% (2/6) | 4 |
-| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 72.7% (16/22) | 6 |
+| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 72.7% (16/22) | 7 |
 | 4. Data at rest, applications and crypto-agility | 2030-12-31 | 100.0% (16/16) | 5 |
 | 5. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
 
@@ -40,6 +40,8 @@ _No open work items in this phase._
 - [ ] Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.
 - [ ] Replace 3DES/RC4/DES/ECB with AES-256-GCM or ChaCha20-Poly1305.
 - [ ] Re-issue any RSA key below 2048 bits.
+- [ ] Web PKI hardening on public HTTPS sites: HSTS (max-age >= 1 year, includeSubDomains), CAA records naming only your CAs, certificates logged to Certificate Transparency with CT monitoring. Remove HPKP (obsolete).
+- [ ] Stop protocol downgrade: disable TLS 1.0/1.1 and honour TLS_FALLBACK_SCSV until they are gone.
 
 _No open work items in this phase._
 
@@ -79,7 +81,8 @@ _No open work items in this phase._
 - [ ] SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).
 - [ ] Test middleboxes and load balancers for the larger ClientHello before rollout.
 - [ ] Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> visibility -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md).
-- [ ] Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive decryption with server keys already fails under forward secrecy and will not work with PQC, so move monitoring to logs at TLS termination points or endpoints.
+- [ ] Security visibility review: record TLS inspection per system (none / inline / passive). Inline inspection (NGFW, proxies, WAF) must negotiate ML-KEM on both sides or it strips PQC; feed IDS/NDR from its decrypt mirror port. Passive decryption with server keys already fails under forward secrecy and will not work with PQC. Where nothing is inspected, the firewall's IPS/AV features miss that traffic: inspect where policy allows, or log at TLS termination points and endpoints.
+- [ ] After hybrid is stable, remove classical fallback groups where clients allow: once a quantum computer can forge RSA/ECDSA certificate signatures, an accepted classical group enables an active downgrade.
 
 **Work items (highest risk first)**
 
@@ -90,7 +93,8 @@ _No open work items in this phase._
 | 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 5 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 6 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 6 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | tls-config: Classical groups are still accepted (X25519, prime256v1): clients that do not offer ML-KEM get a classical-only key exchange (exposed to harvest-now-decrypt-later). TLS 1.3 signs the handshake, so an attacker cannot force this downgrade today; once a quantum computer can forge the certificate's RSA/ECDSA signature, accepting classical groups allows an active downgrade. | After the hybrid stage, when the observe logs show no legacy clients, remove classical groups (enforce stage) and move the certificate to ML-DSA. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 7 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 
 ## Phase 4: Data at rest, applications and crypto-agility
 

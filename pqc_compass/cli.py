@@ -100,7 +100,8 @@ def cmd_scan_tls(args: argparse.Namespace) -> int:
     for target in args.targets:
         host, _, port = target.partition(":")
         try:
-            assets.append(probe(host, int(port or 443), enumerate_suites=not args.no_suites, groups=not args.no_groups))
+            assets.append(probe(host, int(port or 443), enumerate_suites=not args.no_suites, groups=not args.no_groups,
+                                web_pki=not args.no_web_pki))
         except OSError as exc:
             print(f"  {target}: {exc}", file=sys.stderr)
     _dump_assets(assets, args.out)
@@ -137,6 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("targets", nargs="+")
     t.add_argument("--no-suites", action="store_true", help="skip per-suite enumeration (faster)")
     t.add_argument("--no-groups", action="store_true", help="skip key-exchange group probing (needs openssl CLI)")
+    t.add_argument("--no-web-pki", action="store_true", help="skip HSTS/HPKP headers, CT SCTs and CAA DNS checks")
     t.add_argument("-o", "--out")
     t.set_defaults(func=cmd_scan_tls)
 

@@ -102,6 +102,9 @@ PHASES: list[_PhaseSpec] = [
             "Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.",
             "Replace 3DES/RC4/DES/ECB with AES-256-GCM or ChaCha20-Poly1305.",
             "Re-issue any RSA key below 2048 bits.",
+            ("Web PKI hardening on public HTTPS sites: HSTS (max-age >= 1 year, includeSubDomains), CAA records naming "
+             "only your CAs, certificates logged to Certificate Transparency with CT monitoring. Remove HPKP (obsolete)."),
+            "Stop protocol downgrade: disable TLS 1.0/1.1 and honour TLS_FALLBACK_SCSV until they are gone.",
         ],
         "No component is classified BROKEN.",
         scope=lambda c: True,
@@ -121,9 +124,13 @@ PHASES: list[_PhaseSpec] = [
             ("Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, "
             "then roll out in stages: observe -> visibility -> hybrid (PQC first, classical fallback) -> enforce "
             "(see remediation.md)."),
-            ("Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive "
-             "decryption with server keys already fails under forward secrecy and will not work with PQC, so move "
-             "monitoring to logs at TLS termination points or endpoints."),
+            ("Security visibility review: record TLS inspection per system (none / inline / passive). Inline inspection "
+             "(NGFW, proxies, WAF) must negotiate ML-KEM on both sides or it strips PQC; feed IDS/NDR from its decrypt "
+             "mirror port. Passive decryption with server keys already fails under forward secrecy and will not work "
+             "with PQC. Where nothing is inspected, the firewall's IPS/AV features miss that traffic: inspect where "
+             "policy allows, or log at TLS termination points and endpoints."),
+            ("After hybrid is stable, remove classical fallback groups where clients allow: once a quantum computer can "
+             "forge RSA/ECDSA certificate signatures, an accepted classical group enables an active downgrade."),
         ],
         "Every key-exchange / protocol component is hybrid or quantum-resistant.",
         scope=_is_kex,
@@ -163,6 +170,15 @@ PHASES: list[_PhaseSpec] = [
 ]
 
 
+# TLS / web-PKI / inspection findings that become work items, and in which phase.
+_ISSUE_PHASE = {
+    "weak-suite": "quick-wins", "version-downgrade": "quick-wins", "no-hsts": "quick-wins", "hsts-weak": "quick-wins",
+    "no-caa": "quick-wins", "no-ct": "quick-wins", "hpkp-obsolete": "quick-wins",
+    "inspection-strips-pqc": "key-establishment", "inspection-pqc-unknown": "key-establishment",
+    "passive-decryption": "key-establishment", "classical-fallback": "key-establishment",
+}
+
+
 def build_roadmap(assessment: Assessment) -> list[Phase]:
     date = assessment.inventory.assessment_date
     phases: list[Phase] = []
@@ -176,11 +192,14 @@ def build_roadmap(assessment: Assessment) -> list[Phase]:
                 if spec.takes(c, r):
                     items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority,
                                           c.role.value, c.name, c.status.value, c.recommendation))
-            if spec.key == "quick-wins":
-                for issue in a.tls_issues:
-                    if issue.code == "weak-suite" and issue.severity == "medium":
-                        items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority, "tls-config",
-                                              issue.detail, "weak", issue.fix))
+            for issue in a.tls_issues:
+                phase = _ISSUE_PHASE.get(issue.code)
+                if issue.code == "weak-suite" and issue.severity != "medium":
+                    phase = None  # high-severity suites are already work items through their components
+                if phase == spec.key:
+                    items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority,
+                                          "tls-inspection" if "inspection" in issue.code or "decrypt" in issue.code
+                                          else "tls-config", issue.detail, issue.severity, issue.fix))
             if spec.key == "data-and-agility" and a.crypto_agility in ("hardcoded", "low") and r.score >= 30:
                 items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority, "agility",
                                       f"crypto_agility={a.crypto_agility}", "agility",

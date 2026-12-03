@@ -88,6 +88,8 @@ def _agility_md(ag: OrgAgility | None) -> str:
         lines += [f"Next level: {ag.next_level}", ""]
     if ag.top_blockers:
         lines += ["Top blockers:", ""] + [f"- {b} ({c} system(s))" for b, c in ag.top_blockers] + [""]
+    for n in ag.notes:
+        lines += [f"> {n}", ""]
     return "\n".join(lines)
 
 

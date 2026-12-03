@@ -98,6 +98,36 @@ def _pqc(raw: str, n: str, role: Role) -> Classification | None:
                               "PSK is high-entropy and never recorded.",
                               "Good interim protection. Rotate PSKs, keep them out of tickets/configs in clear, and move "
                               "to ML-KEM key exchange when both ends support it.", (REF_RFC8784,))
+    if re.search(r"\bSIKE|\bSIDH|SIKEP\d+", n):
+        return Classification(raw, role, raw.strip(), "SIKE", "kem", QuantumStatus.BROKEN, 0,
+                              "Isogeny-based PQC candidate broken in 2022 by a classical key-recovery attack "
+                              "(Castryck-Decru): a laptop recovers the key in hours.",
+                              "Remove now. Use ML-KEM-768 (FIPS 203), hybrid X25519MLKEM768 during transition.",
+                              (REF_FIPS203, "Castryck & Decru, An efficient key recovery attack on SIDH, 2022"))
+    if re.search(r"RAINBOW", n):
+        return Classification(raw, role, raw.strip(), "Rainbow", "signature", QuantumStatus.BROKEN, 0,
+                              "Multivariate PQC signature broken in 2022 (Beullens): keys recovered in a weekend on a laptop.",
+                              "Remove now. Use ML-DSA-65 (FIPS 204) or SLH-DSA (FIPS 205).",
+                              (REF_FIPS204, "Beullens, Breaking Rainbow takes a weekend on a laptop, 2022"))
+    if re.search(r"SNTRUP\d*.*X25519|X25519.*SNTRUP", n):
+        return Classification(raw, role, raw.strip(), "NTRU Prime", "kem", QuantumStatus.HYBRID, 1,
+                              "Hybrid Streamlined NTRU Prime + X25519 (OpenSSH default 9.0-9.8): stays secure if either part "
+                              "holds. NTRU Prime is not a NIST standard.",
+                              "Keep for now; prefer mlkem768x25519-sha256 (OpenSSH 9.9+, NIST-standardised ML-KEM).",
+                              ("OpenSSH 9.0 / 9.9 release notes",))
+    m = re.search(r"(CLASSIC-?)?MCELIECE-?(\d{6,7})?", n)
+    if m:
+        p = m.group(2) or "6688128"
+        lvl = 1 if p.startswith("348") else 3 if p.startswith("460") else 5
+        return Classification(raw, role, f"Classic-McEliece-{p}", "Classic McEliece", "kem", QuantumStatus.RESISTANT, lvl,
+                              "Code-based KEM with decades of cryptanalysis; not a NIST FIPS (ISO standardisation in "
+                              "progress); very large public keys (hundreds of KB to ~1 MB).",
+                              "Acceptable where key size is not a problem (static keys, backups); ML-KEM remains the default.",
+                              (REF_IR8547,), parameter=p)
+    if re.search(r"FRODO", n):
+        return Classification(raw, role, raw.strip(), "FrodoKEM", "kem", QuantumStatus.RESISTANT, 3,
+                              "Conservative unstructured-lattice KEM; not a NIST FIPS (ISO standardisation in progress).",
+                              "Acceptable where policy requires it; ML-KEM remains the default.", (REF_IR8547,))
     hybrid = re.search(r"(X25519|X448|P-?256|P-?384|SECP\d+R1).*(ML-?KEM|MLKEM|KYBER)|(ML-?KEM|MLKEM|KYBER).*(X25519|X448|P-?256|P-?384)", n)
     if hybrid:
         return Classification(raw, role, raw.strip(), "ML-KEM", "kem", QuantumStatus.HYBRID, 3,

@@ -35,6 +35,8 @@ Top blockers:
 - Hardware cannot do PQC (replacement needed) (2 system(s))
 - Unclassified crypto (1 system(s))
 
+> All public-key post-quantum crypto in use relies on one hard problem (lattices: ML-KEM / ML-DSA). If a lattice attack appears, everything has to move at once. Keep a tested backup from another family: HQC or Classic McEliece for key establishment, SLH-DSA or LMS/XMSS for signatures, and make sure systems can switch by configuration.
+
 ## Forward secrecy vs harvest-now-decrypt-later
 
 - **No forward secrecy** (static RSA key exchange): anyone who records the traffic and later gets the server's private

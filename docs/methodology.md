@@ -23,10 +23,10 @@ Each algorithm is classified in the *role* it plays (protocol, key_exchange, sig
 
 | Status | Meaning | Examples |
 |---|---|---|
-| `broken` | Insecure today, quantum or not | MD5, SHA-1, RC4, 3DES, AES-ECB, RSA < 2048, DH < 2048, TLS 1.0/1.1, IKEv1 |
+| `broken` | Insecure today, quantum or not | MD5, SHA-1, RC4, 3DES, AES-ECB, RSA < 2048, DH < 2048, TLS 1.0/1.1, IKEv1, SIKE/SIDH, Rainbow |
 | `vulnerable` | Secure today, broken by Shor's algorithm on a CRQC | RSA, ECDSA, EdDSA, ECDH/X25519, FFDH, TLS 1.2 (cannot negotiate hybrid groups) |
-| `hybrid` | Classical + PQC combined; safe if either holds | X25519MLKEM768, mlkem768x25519-sha256 |
-| `resistant` | Quantum-resistant | ML-KEM, ML-DSA, SLH-DSA, LMS/XMSS, AES-128/192/256, ChaCha20, SHA-2, SHA-3, TLS 1.3, IKEv2 |
+| `hybrid` | Classical + PQC combined; safe if either holds | X25519MLKEM768, mlkem768x25519-sha256, sntrup761x25519-sha512 |
+| `resistant` | Quantum-resistant | ML-KEM, ML-DSA, SLH-DSA, LMS/XMSS, FN-DSA, HQC, Classic McEliece, FrodoKEM, AES-128/192/256, ChaCha20, SHA-2, SHA-3, TLS 1.3, IKEv2 |
 | `unknown` | Not recognised | proprietary or misspelled entries |
 
 Basis:
@@ -45,6 +45,14 @@ Basis:
 
 AES-128 is `resistant`: Grover's algorithm gives at most a square-root speed-up that NIST does not consider a
 reason to migrate. The tool still recommends AES-256 for data with 10+ years of confidentiality.
+
+**PQC families.** Post-quantum algorithms rest on different hard problems, and early candidates have failed:
+SIKE/SIDH (isogenies) and Rainbow (multivariate) were broken in 2022 by *classical* attacks, so they are `broken`.
+The tool recognises lattice schemes (ML-KEM, ML-DSA, FN-DSA, NTRU Prime as used in OpenSSH's sntrup761x25519 hybrid,
+FrodoKEM), code-based schemes (HQC, Classic McEliece; McEliece and FrodoKEM are not NIST FIPS, ISO standardisation
+is in progress) and hash-based signatures (SLH-DSA, LMS/XMSS). If every public-key PQC algorithm in use is
+lattice-based, the crypto-agility section adds a note: keep a tested backup from another family and make sure systems
+can switch by configuration (section 9).
 
 CycloneDX `nistQuantumSecurityLevel` is set from the parameter set (ML-KEM-512/768/1024 = 1/3/5,
 ML-DSA-44/65/87 = 2/3/5, AES-128/192/256 = 1/3/5). Quantum-vulnerable algorithms get 0.
@@ -166,7 +174,40 @@ Cipher-suite hygiene issues are reported separately:
 | No hybrid ML-KEM group offered | high | Key establishment |
 | Hybrid offered but a classical group preferred | medium | Key establishment |
 | Only ML-KEM groups offered (enforced) | info | check legacy clients |
+| Hybrid offered but classical groups still accepted (`classical-fallback`) | info | Key establishment, enforce stage |
+| TLS 1.0/1.1 accepted next to TLS 1.3 (`version-downgrade`) | medium | Quick wins |
 
+**Downgrade.** TLS 1.3 signs the whole handshake, so an active attacker cannot make two hybrid-capable peers fall
+back to a classical group today. That protection rests on the certificate signature (RSA/ECDSA): once a quantum
+computer can forge it, any classical group the server still accepts becomes a downgrade path. Hence the roadmap:
+offer hybrid with a fallback first (compatibility), then remove classical groups and move the certificate to ML-DSA
+when the observe logs show no legacy clients. Old protocol versions accepted next to TLS 1.3 are flagged separately
+(disable them; honour TLS_FALLBACK_SCSV, RFC 7507, until then).
+
+**Web PKI hardening** (public HTTPS sites; `scan-tls` fills these fields, or set them under `tls:`):
+
+| Field | Finding when | Fix |
+|---|---|---|
+| `hsts` | header missing, or max-age under 6 months; info if no includeSubDomains | `Strict-Transport-Security: max-age=31536000; includeSubDomains` |
+| `caa` | no CAA record for the name or its parents | CAA records naming only your CAs, plus `iodef` |
+| `ct_scts` | certificate has no embedded Certificate Transparency SCTs | publicly trusted CA that logs to CT; monitor CT logs |
+| `hpkp` | the Public-Key-Pins header is sent | remove it: HPKP is obsolete and pins can lock users out during a certificate or PQC algorithm change |
+
+These are prevention and detection controls around the certificate and protocol (stripping to HTTP, rogue
+issuance); they go to the quick-wins phase. HPKP is deliberately *not* recommended.
+
+**TLS inspection** (`tls_inspection: {mode, pqc_support, decrypt_mirror}` per system). Encrypted traffic that nothing
+inspects is invisible to the IPS/antivirus/application-control features of the firewall, so the tool records it:
+
+| Situation | Severity | Why |
+|---|---|---|
+| inline device that cannot negotiate ML-KEM (`pqc_support: no` / `update`) | high / medium | it strips PQC (downgrades to classical) or breaks hybrid handshakes |
+| inline, PQC support unknown | medium | test a hybrid handshake through it before the hybrid stage |
+| passive decryption with the server key | medium | already fails with ECDHE and cannot work with ML-KEM |
+| inline without decrypt mirroring | info | feed IDS/NDR from the device's decrypt mirror port, never with server keys |
+| no inspection | info | decide with legal/privacy: PQC-capable inline inspection, or logs at termination points and endpoints |
+
+Inspection findings are work items in the key-establishment phase and appear in the visibility stage of each playbook.
 `scan-tls` enumerates versions (one handshake each), TLS 1.0-1.2 suites (one handshake per suite the local
 OpenSSL knows) and groups (`openssl s_client -groups`, one per group). Legacy suites missing from the local
 OpenSSL (3DES, RC4, export on OpenSSL 3.x) and PQC groups on an `openssl` CLI older than 3.5 are reported as
@@ -276,7 +317,10 @@ actually deployed; level 5 needs 2+ assessment runs and no hard-coded crypto on 
 | 4 | Migrating | Hybrid PQC is deployed on priority systems and crypto is changed by configuration |
 | 5 | Agile | Algorithms can be swapped by configuration across critical systems, verified by continuous re-assessment |
 
-The report lists what is missing for the next level and the most common blockers. The weights are a
+The report lists what is missing for the next level and the most common blockers. It also counts the PQC
+algorithms in use by hard problem (lattice, code, hash, symmetric PSK) and warns when all public-key PQC is
+lattice-based, or when a broken PQC candidate (SIKE, Rainbow) is still in use: one PQC migration is not the end,
+being able to switch again is. The weights are a
 transparent starting point, not a standard; adjust them to your policy.
 
 ## 10. Web app, CBOM import and the assistant agent

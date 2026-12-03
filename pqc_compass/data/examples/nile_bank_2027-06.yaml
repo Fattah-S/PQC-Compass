@@ -27,6 +27,14 @@ assets:
     - X25519MLKEM768
     - X25519
     - prime256v1
+    hsts: max-age=31536000; includeSubDomains
+    caa:
+    - 0 issue "digicert.com"
+    ct_scts: 2
+  tls_inspection:
+    mode: inline
+    pqc_support: yes
+    decrypt_mirror: true
   legacy_clients:
   - Branch kiosks replaced 2027-04
 - id: mobile-api

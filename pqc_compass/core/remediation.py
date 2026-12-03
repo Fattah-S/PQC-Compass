@@ -63,7 +63,12 @@ VISIBILITY_STAGE = Stage(
     "# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):\n"
     "#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.\n"
     "# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs\n"
-    "#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.",
+    "#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.\n"
+    "# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt\n"
+    "#    mirror port (never by handing them server private keys).\n"
+    "# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy\n"
+    "#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.\n"
+    "# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}",
     "Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.",
     "Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.",
 )

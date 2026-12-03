@@ -34,6 +34,10 @@ from .risk_engine import CRITICALITY_FACTOR, Assessment, AssetRisk
 CONFIGURABILITY = {"high": 1.0, "medium": 0.6, "low": 0.3, "hardcoded": 0.0}
 HW_CAPABILITY = {"yes": 1.0, "update": 0.6, "unknown": 0.3, "no": 0.0}
 NEGOTIATING_PROTOCOLS = {"TLS", "IKE", "SSH", "EAP-TLS", "MACsec"}
+# Hard problem behind each PQC family. Relying on one problem for everything is itself an agility risk.
+PQC_BASIS = {"ML-KEM": "lattice", "ML-DSA": "lattice", "FN-DSA": "lattice", "NTRU Prime": "lattice", "FrodoKEM": "lattice",
+             "HQC": "code", "Classic McEliece": "code", "SLH-DSA": "hash", "LMS/XMSS": "hash",
+             "PSK-hybrid": "symmetric"}
 
 LEVELS = {
     1: ("Initial", "Crypto use is not fully known; changes are ad hoc."),
@@ -63,6 +67,8 @@ class OrgAgility:
     process: dict[str, float]
     assets: list[AssetAgility]
     top_blockers: list[tuple[str, int]]
+    pqc_bases: dict[str, int] = field(default_factory=dict)
+    notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         d = self.__dict__.copy()
@@ -148,7 +154,8 @@ def org_agility(assessment: Assessment, history: list[dict] | None = None) -> Or
 
     owners = sum(bool(r.asset.owner) for r in assessment.risks) / len(assessment.risks) if assessment.risks else 0
     hybrid_deployed = any(c.status == QuantumStatus.HYBRID or (c.role == Role.KEY_EXCHANGE and c.status == QuantumStatus.RESISTANT
-                                                               and c.family in ("ML-KEM", "HQC"))
+                                                               and c.family in ("ML-KEM", "HQC", "Classic McEliece",
+                                                                                "FrodoKEM"))
                           for c in comps)
     critical_hardcoded = any(r.asset.criticality == "high" and r.asset.crypto_agility == "hardcoded" for r in assessment.risks)
 
@@ -185,5 +192,20 @@ def org_agility(assessment: Assessment, history: list[dict] | None = None) -> Or
             key = b.split(":")[0]
             counts[key] = counts.get(key, 0) + 1
     top = sorted(counts.items(), key=lambda kv: -kv[1])[:6]
+    bases: dict[str, int] = {}
+    for c in comps:
+        if c.status.is_ready and c.family in PQC_BASIS:
+            bases[PQC_BASIS[c.family]] = bases.get(PQC_BASIS[c.family], 0) + 1
+    notes: list[str] = []
+    if set(bases) - {"symmetric"} == {"lattice"}:
+        notes.append("All public-key post-quantum crypto in use relies on one hard problem (lattices: ML-KEM / ML-DSA). If a lattice "
+                     "attack appears, everything has to move at once. Keep a tested backup from another family: HQC or "
+                     "Classic McEliece for key establishment, SLH-DSA or LMS/XMSS for signatures, and make sure systems "
+                     "can switch by configuration.")
+    broken_pqc = sorted({c.name for c in comps if c.family in ("SIKE", "Rainbow")})
+    if broken_pqc:
+        notes.append("Broken PQC candidates are in use (" + ", ".join(broken_pqc) + "): early PQC choices can fail too, "
+                     "which is why the goal is agility, not one migration.")
     name, meaning = LEVELS[level]
-    return OrgAgility(score, level, name, meaning, next_hint, process, sorted(per_asset, key=lambda a: a.score), top)
+    return OrgAgility(score, level, name, meaning, next_hint, process, sorted(per_asset, key=lambda a: a.score), top,
+                      bases, notes)

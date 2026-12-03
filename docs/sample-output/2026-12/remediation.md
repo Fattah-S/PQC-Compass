@@ -36,6 +36,11 @@ Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an
 #    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
 # 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
 #    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
+#    mirror port (never by handing them server private keys).
+# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
+#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
+# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
 ```
 
 Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
@@ -115,6 +120,11 @@ Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an
 #    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
 # 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
 #    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
+#    mirror port (never by handing them server private keys).
+# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
+#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
+# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
 ```
 
 Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
@@ -178,6 +188,11 @@ Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an
 #    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
 # 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
 #    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
+#    mirror port (never by handing them server private keys).
+# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
+#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
+# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
 ```
 
 Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
@@ -244,6 +259,11 @@ Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an
 #    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
 # 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
 #    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
+#    mirror port (never by handing them server private keys).
+# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
+#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
+# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
 ```
 
 Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
@@ -309,6 +329,11 @@ Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an
 #    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
 # 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
 #    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
+#    mirror port (never by handing them server private keys).
+# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
+#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
+# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
 ```
 
 Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
@@ -375,6 +400,11 @@ Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an
 #    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
 # 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
 #    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
+#    mirror port (never by handing them server private keys).
+# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
+#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
+# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
 ```
 
 Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
