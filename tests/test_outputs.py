@@ -47,3 +47,8 @@ def test_cli_init(tmp_path):
 def test_template_copies_are_identical():
     assert (ROOT / "templates" / "manual_input.yaml").read_text() == \
         (ROOT / "pqc_compass" / "data" / "manual_input.yaml").read_text()
+
+
+def test_bundled_examples_match_repo_examples():
+    for name in ("nile_bank.yaml", "nile_bank_2027-06.yaml"):
+        assert (ROOT / "examples" / name).read_text() == (ROOT / "pqc_compass" / "data" / "examples" / name).read_text()

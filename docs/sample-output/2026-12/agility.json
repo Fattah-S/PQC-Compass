@@ -1,0 +1,220 @@
+{
+  "score": 49.5,
+  "level": 3,
+  "level_name": "Evaluated",
+  "level_meaning": "Risk is scored and prioritised; remediation is planned per system.",
+  "next_level": "Deploy hybrid ML-KEM on at least one priority system and reach a score of 60+.",
+  "process": {
+    "reassessment_cadence": 0.3,
+    "automated_discovery": 0.0,
+    "unknowns_resolved": 0.98
+  },
+  "assets": [
+    {
+      "asset_id": "branch-vpn",
+      "asset_name": "Branch site-to-site VPN",
+      "score": 17.5,
+      "factors": {
+        "configurability": 0.3,
+        "pqc_capability": 0.0,
+        "negotiation": 0.0,
+        "hygiene": 0.0,
+        "visibility": 0.7
+      },
+      "blockers": [
+        "Changing crypto needs code changes or new hardware",
+        "Hardware cannot do PQC (replacement needed)",
+        "Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)",
+        "Uses algorithms already broken today: 3DES, DH-1024, IKEv1, SHA-1"
+      ]
+    },
+    {
+      "asset_id": "atm-firmware",
+      "asset_name": "ATM firmware signing",
+      "score": 29.5,
+      "factors": {
+        "configurability": 0.0,
+        "pqc_capability": 0.0,
+        "negotiation": 0.5,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": [
+        "Crypto is hard-coded (firmware/code/protocol)",
+        "Hardware cannot do PQC (replacement needed)"
+      ]
+    },
+    {
+      "asset_id": "swift-gateway",
+      "asset_name": "Payments messaging gateway",
+      "score": 34.5,
+      "factors": {
+        "configurability": 0.0,
+        "pqc_capability": 0.5,
+        "negotiation": 0.0,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": [
+        "Crypto is hard-coded (firmware/code/protocol)",
+        "Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)"
+      ]
+    },
+    {
+      "asset_id": "online-banking",
+      "asset_name": "Online banking portal",
+      "score": 40.5,
+      "factors": {
+        "configurability": 0.6,
+        "pqc_capability": 0.5,
+        "negotiation": 0.0,
+        "hygiene": 0.0,
+        "visibility": 0.7
+      },
+      "blockers": [
+        "Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)",
+        "Uses algorithms already broken today: TLS 1.1"
+      ]
+    },
+    {
+      "asset_id": "core-banking-db",
+      "asset_name": "Core banking database",
+      "score": 52.5,
+      "factors": {
+        "configurability": 0.3,
+        "pqc_capability": 0.5,
+        "negotiation": 0.5,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": [
+        "Changing crypto needs code changes or new hardware"
+      ]
+    },
+    {
+      "asset_id": "internal-pki",
+      "asset_name": "Internal issuing CA",
+      "score": 52.5,
+      "factors": {
+        "configurability": 0.3,
+        "pqc_capability": 0.5,
+        "negotiation": 0.5,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": [
+        "Changing crypto needs code changes or new hardware"
+      ]
+    },
+    {
+      "asset_id": "backup-archive",
+      "asset_name": "Offsite backup archive",
+      "score": 59.5,
+      "factors": {
+        "configurability": 0.6,
+        "pqc_capability": 0.5,
+        "negotiation": 0.5,
+        "hygiene": 1.0,
+        "visibility": 0.35
+      },
+      "blockers": [
+        "Unclassified crypto: Proprietary-KMS-wrap"
+      ]
+    },
+    {
+      "asset_id": "dc-macsec",
+      "asset_name": "Data-center MACsec links",
+      "score": 65.5,
+      "factors": {
+        "configurability": 0.6,
+        "pqc_capability": 0.6,
+        "negotiation": 0.5,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": [
+        "Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)"
+      ]
+    },
+    {
+      "asset_id": "remote-access-wg",
+      "asset_name": "Remote admin VPN (WireGuard)",
+      "score": 66.5,
+      "factors": {
+        "configurability": 1.0,
+        "pqc_capability": 0.5,
+        "negotiation": 0.0,
+        "hygiene": 1.0,
+        "visibility": 0.4
+      },
+      "blockers": [
+        "Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)"
+      ]
+    },
+    {
+      "asset_id": "hr-saas",
+      "asset_name": "HR SaaS (email login)",
+      "score": 83.0,
+      "factors": {
+        "configurability": 0.6,
+        "pqc_capability": 1.0,
+        "negotiation": 1.0,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": []
+    },
+    {
+      "asset_id": "mobile-api",
+      "asset_name": "Mobile app API gateway",
+      "score": 84.5,
+      "factors": {
+        "configurability": 1.0,
+        "pqc_capability": 0.5,
+        "negotiation": 1.0,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": []
+    },
+    {
+      "asset_id": "admin-ssh",
+      "asset_name": "Server administration (SSH)",
+      "score": 97.0,
+      "factors": {
+        "configurability": 1.0,
+        "pqc_capability": 1.0,
+        "negotiation": 1.0,
+        "hygiene": 1.0,
+        "visibility": 0.7
+      },
+      "blockers": []
+    }
+  ],
+  "top_blockers": [
+    [
+      "Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)",
+      5
+    ],
+    [
+      "Changing crypto needs code changes or new hardware",
+      3
+    ],
+    [
+      "Uses algorithms already broken today",
+      2
+    ],
+    [
+      "Crypto is hard-coded (firmware/code/protocol)",
+      2
+    ],
+    [
+      "Hardware cannot do PQC (replacement needed)",
+      2
+    ],
+    [
+      "Unclassified crypto",
+      1
+    ]
+  ]
+}

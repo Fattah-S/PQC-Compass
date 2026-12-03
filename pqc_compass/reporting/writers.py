@@ -81,7 +81,7 @@ def write_roadmap(assessment: Assessment, phases: list[Phase], out_dir: Path) ->
     return md, js
 
 
-def update_history(assessment: Assessment, phases: list[Phase], history_path: Path) -> list[dict]:
+def update_history(assessment: Assessment, phases: list[Phase], history_path: Path, agility=None) -> list[dict]:
     """Append this run to the history file so progress can be tracked over re-runs.
 
     A re-run on the same assessment date replaces that date's entry.
@@ -103,6 +103,9 @@ def update_history(assessment: Assessment, phases: list[Phase], history_path: Pa
         "status_counts": s["status_counts"],
         "phase_progress": {p.key: p.progress_pct for p in phases},
     }
+    if agility is not None:
+        entry["agility_score"] = agility.score
+        entry["agility_level"] = agility.level
     history = [h for h in history if h.get("assessment_date") != entry["assessment_date"]]
     history.append(entry)
     history.sort(key=lambda h: h["assessment_date"])

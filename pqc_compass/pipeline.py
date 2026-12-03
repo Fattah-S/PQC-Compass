@@ -6,8 +6,10 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from .core.agility import OrgAgility, org_agility
+from .core.cbom_import import load_any
 from .core.hardware import HardwareItem, budget_by_year, build_hardware_plan, hardware_markdown
-from .core.inventory import Inventory, load_inventory
+from .core.inventory import Inventory
 from .core.remediation import Playbook, build_playbooks, playbooks_markdown
 from .core.risk_engine import Assessment, RiskConfig, assess
 from .core.roadmap_gen import Phase, build_roadmap
@@ -23,12 +25,13 @@ class RunResult:
     phases: list[Phase]
     playbooks: list[Playbook]
     hardware: list[HardwareItem]
+    agility: OrgAgility
     summary_text: str
     files: dict[str, Path]
 
 
 def summary_markdown(assessment: Assessment, phases: list[Phase], text: str, advisor: str,
-                     hardware: list[HardwareItem] | None = None) -> str:
+                     hardware: list[HardwareItem] | None = None, agility: OrgAgility | None = None) -> str:
     s = assessment.summary()
     hardware = hardware or []
     replace = [h for h in hardware if h.support == "no"]
@@ -42,6 +45,7 @@ Assessment date: {s['assessment_date']}
 | Metric | Value |
 |---|---|
 | Quantum readiness (components) | **{s['readiness_pct']}%** |
+| Crypto-agility (end goal) | {f"**{agility.score}/100**, level {agility.level} {agility.level_name}" if agility else "n/a"} |
 | Quantum risk removed | {s['risk_reduction_pct']}% |
 | Systems fully quantum-ready | {s['assets_ready_pct']}% |
 | Systems at harvest-now-decrypt-later risk | {s['mosca_at_risk_assets']} |
@@ -56,6 +60,7 @@ _{label}._
 
 {text}
 
+{_agility_md(agility)}
 ## Forward secrecy vs harvest-now-decrypt-later
 
 - **No forward secrecy** (static RSA key exchange): anyone who records the traffic and later gets the server's private
@@ -75,9 +80,27 @@ See `roadmap.md` for the phased plan, `remediation.md` for where to change each 
 """
 
 
+def _agility_md(ag: OrgAgility | None) -> str:
+    if ag is None:
+        return ""
+    lines = ["## Crypto-agility", "", f"Level {ag.level} of 5, **{ag.level_name}**: {ag.level_meaning}", ""]
+    if ag.next_level:
+        lines += [f"Next level: {ag.next_level}", ""]
+    if ag.top_blockers:
+        lines += ["Top blockers:", ""] + [f"- {b} ({c} system(s))" for b, c in ag.top_blockers] + [""]
+    return "\n".join(lines)
+
+
+def _read_history(path: Path) -> list[dict]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    except json.JSONDecodeError:
+        return []
+
+
 def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConfig | None = None,
         history_path: str | Path | None = None, advisor: Advisor | None = None) -> RunResult:
-    inv = inventory if isinstance(inventory, Inventory) else load_inventory(inventory)
+    inv = inventory if isinstance(inventory, Inventory) else load_any(inventory)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     assessment = assess(inv, config)
@@ -102,10 +125,15 @@ def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConf
     files["remediation_md"].write_text(playbooks_markdown(playbooks, inv.organization), encoding="utf-8")
     files["remediation_json"] = out / "remediation.json"
     files["remediation_json"].write_text(json.dumps([p.to_dict() for p in playbooks], indent=2), encoding="utf-8")
-    history = update_history(assessment, phases, Path(history_path)) if history_path else []
-    files["dashboard"] = write_dashboard(assessment, phases, out, history, hardware)
+    prev = [h for h in _read_history(Path(history_path)) if h.get("assessment_date") != inv.assessment_date.isoformat()] \
+        if history_path else []
+    agility = org_agility(assessment, prev + [{"assessment_date": inv.assessment_date.isoformat()}])
+    files["agility_json"] = out / "agility.json"
+    files["agility_json"].write_text(json.dumps(agility.to_dict(), indent=2), encoding="utf-8")
+    history = update_history(assessment, phases, Path(history_path), agility) if history_path else []
+    files["dashboard"] = write_dashboard(assessment, phases, out, history, hardware, agility)
     files["summary"] = out / "summary.md"
-    files["summary"].write_text(summary_markdown(assessment, phases, text, advisor.name, hardware), encoding="utf-8")
+    files["summary"].write_text(summary_markdown(assessment, phases, text, advisor.name, hardware, agility), encoding="utf-8")
     if history_path:
         files["history"] = Path(history_path)
-    return RunResult(assessment, phases, playbooks, hardware, text, files)
+    return RunResult(assessment, phases, playbooks, hardware, agility, text, files)

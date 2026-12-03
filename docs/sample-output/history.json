@@ -1,7 +1,7 @@
 [
   {
     "assessment_date": "2026-12-03",
-    "recorded_at": "2026-12-03T18:13:41+00:00",
+    "recorded_at": "2026-12-03T18:35:52+00:00",
     "readiness_pct": 44.7,
     "assets_ready_pct": 0.0,
     "risk_reduction_pct": 10.1,
@@ -20,11 +20,13 @@
       "key-establishment": 27.3,
       "data-and-agility": 88.2,
       "signatures-pki": 0.0
-    }
+    },
+    "agility_score": 49.5,
+    "agility_level": 3
   },
   {
     "assessment_date": "2027-06-03",
-    "recorded_at": "2026-12-03T18:13:41+00:00",
+    "recorded_at": "2026-12-03T18:35:53+00:00",
     "readiness_pct": 69.6,
     "assets_ready_pct": 25.0,
     "risk_reduction_pct": 33.7,
@@ -43,6 +45,8 @@
       "key-establishment": 72.7,
       "data-and-agility": 100.0,
       "signatures-pki": 0.0
-    }
+    },
+    "agility_score": 67.6,
+    "agility_level": 4
   }
 ]

@@ -35,8 +35,9 @@ def _slug(text: str) -> str:
 
 
 def _crypto_ref(c: Classification) -> str:
-    kind = "protocol" if c.role == Role.PROTOCOL else "algorithm"
-    return f"crypto/{kind}/{_slug(c.name)}"
+    if c.role == Role.PROTOCOL:
+        return f"crypto/protocol/{_slug(c.name)}"
+    return f"crypto/algorithm/{c.role.value}/{_slug(c.name)}"
 
 
 def _crypto_component(c: Classification) -> dict:
@@ -54,8 +55,9 @@ def _crypto_component(c: Classification) -> dict:
     if c.role == Role.PROTOCOL:
         crypto: dict = {"assetType": "protocol", "protocolProperties": {
             "type": _PROTOCOL_TYPES.get(c.family.upper(), "other")}}
-        if c.parameter:
-            crypto["protocolProperties"]["version"] = c.parameter
+        version = c.parameter or ({"IKEv1": "1", "IKEv2": "2"}.get(c.name))
+        if version:
+            crypto["protocolProperties"]["version"] = version
     else:
         algo: dict = {
             "primitive": c.primitive if c.primitive != "other" else "unknown",
@@ -101,6 +103,10 @@ def build_cbom(assessment: Assessment, serial: str | None = None) -> dict:
         ]
         if a.owner:
             props.append({"name": f"{NS}:owner", "value": str(a.owner)})
+        for key, val in (("platform", a.platform), ("hardware-pqc-support", a.hardware_pqc_support),
+                         ("end-of-support", a.end_of_support.isoformat() if a.end_of_support else None)):
+            if val:
+                props.append({"name": f"{NS}:{key}", "value": str(val)})
         comp = {"type": "application", "bom-ref": sys_ref, "name": a.name, "properties": props}
         if a.vendor:
             comp["supplier"] = {"name": str(a.vendor)}

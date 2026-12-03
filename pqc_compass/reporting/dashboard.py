@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 
 from .. import __version__
+from ..core.agility import LEVELS
 from ..core.risk_engine import Assessment
 from ..core.roadmap_gen import Phase
 
@@ -43,6 +44,11 @@ td.n{font-variant-numeric:tabular-nums;text-align:right}
 .chip{display:inline-block;margin:2px 4px 2px 0;padding:0 6px;border-radius:4px;font-size:12px;border:1px solid}
 svg text{fill:var(--muted);font-size:11px}
 footer{margin-top:40px;color:var(--muted);font-size:12px}
+.agl{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}.big{font-size:44px;font-weight:700;line-height:1}
+.big small{font-size:16px;color:var(--muted);font-weight:500}
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.lvl{padding:6px 8px;border-radius:6px;background:var(--line);font-size:12px;color:var(--muted)}
+.lvl b{display:block;font-size:15px}.lvl.on{background:var(--accent);color:#fff}.lvl.cur{outline:2px solid var(--ink)}
 """
 
 
@@ -82,13 +88,29 @@ def _trend(history: list[dict]) -> str:
     labels = "".join(f'<text x="{x - 8 if a == "end" else x:.1f}" y="{h - 8}" text-anchor="{a}">{escape(e["assessment_date"])}</text>'
                      for x, e, a in zip(xs, history, anchors))
     return (f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="Readiness trend">{grid}{labels}'
-            f'{line("risk_reduction_pct", "var(--hybrid)")}{line("readiness_pct", "var(--accent)")}</svg>'
+            f'{line("risk_reduction_pct", "var(--hybrid)")}{line("readiness_pct", "var(--accent)")}'
+            f'{line("agility_score", "var(--medium)") if all("agility_score" in e for e in history) else ""}</svg>'
             '<div class="legend"><span><i class="dot" style="background:var(--accent)"></i>Readiness %</span>'
-            '<span><i class="dot" style="background:var(--hybrid)"></i>Risk removed %</span></div>')
+            '<span><i class="dot" style="background:var(--hybrid)"></i>Risk removed %</span>'
+            '<span><i class="dot" style="background:var(--medium)"></i>Crypto-agility score</span></div>')
+
+
+def _agility(ag) -> str:
+    if ag is None:
+        return ""
+    ladder = "".join(
+        f'<div class="lvl{" on" if n <= ag.level else ""}{" cur" if n == ag.level else ""}" title="{escape(m)}">'
+        f'<b>{n}</b><span>{escape(nm)}</span></div>' for n, (nm, m) in LEVELS.items())
+    blockers = "".join(f"<li>{escape(b)} <span class=\"sub\">({c} system(s))</span></li>" for b, c in ag.top_blockers[:5])
+    nxt = f'<p><strong>Next level:</strong> {escape(ag.next_level)}</p>' if ag.next_level else "<p>Highest level reached.</p>"
+    return (f'<h2>Crypto-agility: the end goal</h2><div class="card"><div class="agl"><div><div class="big">{ag.score}'
+            f'<small>/100</small></div><div class="sub">Level {ag.level}: {escape(ag.level_name)}</div></div>'
+            f'<div style="flex:1"><div class="ladder">{ladder}</div><p class="sub">{escape(ag.level_meaning)}</p>{nxt}</div></div>'
+            f'{"<p><strong>Top blockers</strong></p><ul>" + blockers + "</ul>" if blockers else ""}</div>')
 
 
 def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[dict] | None = None,
-                     hardware: list | None = None) -> str:
+                     hardware: list | None = None, agility=None, header_html: str = "", extra_html: str = "") -> str:
     inv = assessment.inventory
     s = assessment.summary()
     history = history or []
@@ -131,23 +153,26 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PQC Readiness: {escape(inv.organization)}</title><style>{CSS}</style></head>
-<body><main>
+<body>{header_html}<main>
 <h1>PQC readiness: {escape(inv.organization)}</h1>
 <p class="sub">Assessment date {escape(s["assessment_date"])} · {s["assets"]} systems · {s["crypto_components"]} crypto components
 · CRQC planning horizon {assessment.config.crqc_year}</p>
 <div class="grid">
 {_kpi(f'{s["readiness_pct"]}%', "Quantum readiness (components)" + delta)}
+{_kpi(f'{agility.score}', f"Crypto-agility score · level {agility.level} {agility.level_name}") if agility else ""}
 {_kpi(f'{s["risk_reduction_pct"]}%', "Quantum risk removed")}
 {_kpi(f'{s["assets_ready_pct"]}%', "Systems fully quantum-ready")}
 {_kpi(str(s["mosca_at_risk_assets"]), "Systems already at harvest-now-decrypt-later risk")}
 {_kpi(str(sum(h.support == "no" for h in hardware or [])), "Devices that need replacement for PQC") if hardware else ""}
 </div>
+{_agility(agility)}
 <h2>Crypto status</h2><div class="card">{_status_bar(s["status_counts"])}</div>
 <h2>Roadmap progress</h2><div class="card">{phase_html}</div>
 <h2>Trend</h2><div class="card">{_trend(history)}</div>
 <h2>Risk register</h2><div class="card tw"><table>
 <thead><tr><th>#</th><th>System</th><th>Priority</th><th>Score</th><th>Ready</th><th>HNDL risk</th><th>Crypto</th><th>Top action</th></tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
+{extra_html}
 <footer>Generated by PQC-Compass {__version__}. Classification is rule-based (NIST IR 8547, FIPS 203/204/205);
 scores are a prioritisation aid, not a guarantee. See docs/methodology.md.</footer>
 </main></body></html>
@@ -155,7 +180,7 @@ scores are a prioritisation aid, not a guarantee. See docs/methodology.md.</foot
 
 
 def write_dashboard(assessment: Assessment, phases: list[Phase], out_dir: Path, history: list[dict] | None = None,
-                    hardware: list | None = None) -> Path:
+                    hardware: list | None = None, agility=None) -> Path:
     path = out_dir / "dashboard.html"
-    path.write_text(render_dashboard(assessment, phases, history, hardware), encoding="utf-8")
+    path.write_text(render_dashboard(assessment, phases, history, hardware, agility), encoding="utf-8")
     return path

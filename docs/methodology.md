@@ -245,12 +245,68 @@ Such entries are classified **hybrid**. VPN systems with weak key exchange get t
 interim controls and playbook; a WireGuard system with a PSK is treated as quantum-ready. PSKs do not scale like public-key
 exchange and must be random, unique per peer pair and rotated, so they are a bridge to ML-KEM, not the end state.
 
-## 9. Limitations
+## 9. Crypto-agility: the end goal (`core/agility.py`)
+
+PQC readiness says where you are; crypto-agility says how easily you can move again when an algorithm weakens,
+including a PQC one. It is recomputed on every assessment cycle (Discover, CBOM, Evaluate, Prioritize, Remediate,
+re-assess), so the trend shows whether the organisation is becoming agile and not only "migrated once".
+
+**Per system (0-100):**
+
+| Factor | Weight | Source in the inventory |
+|---|---|---|
+| Configurability | 35% | `crypto_agility`: high 1.0, medium 0.6, low 0.3, hardcoded 0 |
+| PQC capability | 25% | hybrid/PQC already in use = 1.0, else `hardware_pqc_support` (yes 1, update 0.6, unknown 0.3, no 0), else 0.5 |
+| Negotiation | 15% | share of protocols that can negotiate new algorithms (TLS 1.3, IKEv2, SSH, EAP-TLS 1.3, MACsec) |
+| Hygiene | 15% | 0 if any algorithm is already broken, 0.5 with high-severity TLS configuration issues |
+| Visibility | 10% | owner (0.4), platform known (0.3), measured by the scanner (0.3); halved if algorithms are unclassified |
+
+**Organisation score** = 70% criticality-weighted average of system scores + 30% process (re-assessment cadence
+40%, automated discovery of TLS-type systems 30%, unknown algorithms resolved 30%).
+
+**Maturity levels.** The score sets a candidate level (<20, <40, <60, <80, 80+) and gates stop averages from
+hiding gaps: level 2 needs owners for 80% of systems and 90% of algorithms classified; level 4 needs hybrid ML-KEM
+actually deployed; level 5 needs 2+ assessment runs and no hard-coded crypto on critical systems.
+
+| Level | Name | Meaning |
+|---|---|---|
+| 1 | Initial | Crypto use is not fully known; changes are ad hoc |
+| 2 | Discovered | A CBOM exists with owners; vulnerable crypto is known |
+| 3 | Evaluated | Risk is scored and prioritised; remediation is planned per system |
+| 4 | Migrating | Hybrid PQC is deployed on priority systems and crypto is changed by configuration |
+| 5 | Agile | Algorithms can be swapped by configuration across critical systems, verified by continuous re-assessment |
+
+The report lists what is missing for the next level and the most common blockers. The weights are a
+transparent starting point, not a standard; adjust them to your policy.
+
+## 10. Web app, CBOM import and the assistant agent
+
+**CBOM import (`core/cbom_import.py`).** Any CycloneDX 1.6/1.7 JSON with `cryptographic-asset` components is
+accepted. Roles come from `assetType`, `primitive`, `cryptoFunctions`, protocol type/version and certificate
+algorithm references; systems are the components whose `dependencies` point at crypto assets, and unreferenced
+crypto assets are grouped together. Business context (exposure, data lifetime, agility, criticality, owner) is read
+from `pqc-compass:*` properties; when missing, defaults are used and the system is flagged for review. A CBOM
+exported by PQC-Compass re-imports with identical scores (tested).
+
+**Web app (`web/`).** Each upload is stored with its inventory text, summary and agility in SQLite; report files go
+under `<data>/runs/<org>/<run>/`. History is one entry per assessment date, latest upload wins. Security defaults:
+binds to localhost, optional basic login, 5 MB upload limit, whitelisted download names, cross-origin POSTs refused,
+strict Content-Security-Policy.
+
+**Assistant agent (`agent/`).** The model gets a system prompt that limits it to tool results, and nine read-only
+tools: `get_summary`, `list_top_risks`, `get_system`, `get_remediation`, `get_roadmap`, `get_agility`,
+`get_hardware_plan`, `explain_algorithm`, `what_if`. `what_if` re-scores a copy of one system with different
+algorithms and never changes the stored assessment. Providers: Ollama `/api/chat` or any OpenAI-compatible
+`/chat/completions` endpoint. Without a provider (or if it fails) questions are routed by keywords to the same tools,
+so answers stay deterministic and offline.
+
+## 11. Limitations
 
 - Results are only as good as the inventory. Manual entries should be verified with scanners where possible.
 - `scan-tls` cannot test suites the local OpenSSL no longer ships, nor PQC groups with an `openssl` CLI older than 3.5;
   these are listed as untested. Use testssl.sh for a complete sweep.
 - The score is a prioritisation aid, not a probability of compromise.
+- An LLM may still phrase things wrongly; check the tool names shown under each answer and the report itself.
 
 ## References
 

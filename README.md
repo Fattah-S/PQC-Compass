@@ -1,27 +1,86 @@
 # PQC-Compass
 
-**Find your quantum-vulnerable crypto, see what to fix first, and track your progress to post-quantum cryptography.**
+**A self-hosted assessment tool that takes your crypto inventory or CBOM, tells you what is quantum-vulnerable and
+what to fix first, gives the remediation per system, and measures your journey to the end goal: crypto-agility.**
 
-PQC-Compass takes a simple inventory of the systems an organisation runs (TLS endpoints, VPNs, certificates,
-databases, apps) and produces:
+Crypto-agility means you can swap an algorithm by configuration, quickly and verifiably, whenever one weakens
+(including a PQC algorithm). Moving to PQC once is a milestone; being agile is the goal. PQC-Compass measures both:
 
-1. a **CycloneDX 1.7 CBOM** (Cryptography Bill of Materials), schema-valid;
+- **PQC readiness**: how much of your crypto is quantum-safe today;
+- **Crypto-agility score (0-100) and maturity level (1 Initial ... 5 Agile)**: how easily you can move again.
+
+It is built around the assessment cycle, repeated until you are agile:
+
+```
+Discover -> CBOM -> Evaluate -> Prioritize -> Remediate -> Re-assess (upload again) -> ...
+```
+
+Your crypto, risk or security team runs it on-prem, uploads the inventory, and every upload is stored, so the
+dashboard shows the whole journey: readiness, risk removed and agility per cycle.
+
+For each upload it produces:
+
+1. a **CycloneDX 1.7 CBOM** (schema-valid), and it also **imports CBOMs** from other tools (1.6 / 1.7 JSON);
 2. a **risk register** ranked by a transparent quantum-risk score (harvest-now-decrypt-later aware);
-3. a **phased migration roadmap** with requirements, owners and target dates aligned to NIST IR 8547;
-4. a **readiness dashboard** with metrics you can track across re-assessments.
+3. a **phased roadmap** aligned to NIST IR 8547, with requirements, owners and dates;
+4. **remediation per system**: where to change it and observe / visibility / hybrid / enforce configuration;
+5. a **hardware plan** for devices that cannot do PQC;
+6. the **crypto-agility score, level, next-level requirements and top blockers**;
+7. an **assistant agent** that answers questions about the results.
 
-Classification is **rule-based** (NIST IR 8547 final, FIPS 203/204/205). An optional LLM, local by default,
-only writes the executive summary. It never decides what is vulnerable. Everything runs **offline**.
+Classification and scoring are **rule-based** (NIST IR 8547 final, FIPS 203/204/205). The assistant only explains:
+it answers by calling the engine as tools and never decides what is vulnerable. Everything can run **offline**.
 
-![Dashboard](docs/dashboard.png)
+![Web report](docs/web-report.png)
 
-## Quick start
+## Quick start: web app
 
 ```bash
-pip install -e .            # Python 3.10+
+pip install -e '.[web]'          # Python 3.10+
+pqc-compass serve                 # http://127.0.0.1:8080, data in ./data
+```
+
+Open the page, upload your inventory YAML or a CBOM JSON (or click *Load the example bank*), and you get the report.
+Upload the updated inventory after each round of fixes to see progress.
+
+With Docker:
+
+```bash
+docker build -t pqc-compass .
+docker run -p 127.0.0.1:8080:8080 -v pqc-data:/data pqc-compass
+```
+
+**Storage.** Inventories, every run and the report files are kept on the server in `<data>/pqc-compass.db`
+(SQLite) and `<data>/runs/<organisation>/<run>/`. Nothing is sent anywhere.
+
+**Access.** The server binds to 127.0.0.1 by default. For team use, put it behind your SSO / reverse proxy with TLS,
+or set `PQC_COMPASS_USERS=alice:pass1,bob:pass2` for a basic login (uploads record who made them).
+
+**API.** `POST /api/assess` (multipart `file`, optional `organization`) returns summary, agility and the report URL,
+so a pipeline can push a fresh CBOM after every build. `GET /api/org/<org>/history` returns the trend.
+
+### The assistant agent
+
+Every report has an *Assistant* panel: "What should we fix first?", "How do I fix online-banking?", "What if
+branch-vpn used X25519MLKEM768?", "What blocks our crypto-agility?". The agent has read-only tools over the
+assessment (summary, top risks, system detail, remediation playbook, roadmap, agility, hardware plan, algorithm
+classification, what-if re-scoring). Numbers in its answers come from those tools.
+
+| Mode | Set | Data leaves the server? |
+|---|---|---|
+| Rule-based (default) | nothing | no |
+| Local model via Ollama | `PQC_LLM_PROVIDER=ollama`, `PQC_LLM_MODEL=llama3.1` (needs a tool-calling model) | no |
+| OpenAI-compatible endpoint (vLLM, LM Studio, llama.cpp server, or a cloud API) | `PQC_LLM_PROVIDER=openai`, `PQC_LLM_BASE_URL`, `PQC_LLM_MODEL`, `PQC_LLM_API_KEY` | only if the endpoint is external |
+
+If the model is unreachable, the agent falls back to the rule-based answer.
+
+## Quick start: command line
+
+```bash
+pip install -e .
 pqc-compass init my_org.yaml           # writes a commented template
 # ...fill in your systems...
-pqc-compass assess my_org.yaml -o output --history history.json
+pqc-compass assess my_org.yaml -o output --history history.json     # also accepts a CBOM .json
 open output/dashboard.html
 ```
 
@@ -32,8 +91,10 @@ pqc-compass assess examples/nile_bank.yaml         -o out/2026-12 --history out/
 pqc-compass assess examples/nile_bank_2027-06.yaml -o out/2027-06 --history out/history.json
 ```
 
-The second run shows readiness rising from **44.7% to 69.6%** after the bank moves its web, API and VPN key
-exchange to hybrid ML-KEM. Sample outputs are in [`docs/sample-output/`](docs/sample-output/).
+The second run shows readiness rising from **44.7% to 69.6%** and crypto-agility from **49.5 (level 3, Evaluated) to 67.6 (level 4, Migrating)** after the
+bank moves its web, API and VPN key exchange to hybrid ML-KEM. Sample outputs are in [`docs/sample-output/`](docs/sample-output/).
+
+![Static dashboard](docs/dashboard.png)
 
 ## The inventory
 
@@ -146,6 +207,7 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 | `risk_register.csv` / `.json` | Ranked systems with score, priority, findings and top action |
 | `roadmap.md` / `.json` | Phases, requirements checklist, work items by risk, progress % |
 | `remediation.md` / `.json` | Per-system playbook: where to change it, prerequisites, observe / visibility / hybrid / enforce config |
+| `agility.json` | Crypto-agility score, maturity level, next-level requirements, per-system factors and blockers |
 | `hardware_plan.json` | Devices that need a PQC update or replacement, due dates aligned to end of support, budget per year (also in `roadmap.md`) |
 | `dashboard.html` | Self-contained visual report (no internet needed) |
 | `summary.md` | Executive summary |
@@ -166,13 +228,13 @@ The model sees only the computed results and is told not to change them. Invento
 
 MVP (v0.1): manual inventory, rule-based classifier, risk engine, roadmap, CBOM, dashboard, history,
 certificate scanner, TLS scanner (versions, suites, groups), cipher-suite hygiene, per-platform remediation
-playbook with client-compatibility rollout, local LLM summary.
+playbook with client-compatibility rollout, local LLM summary, CBOM import, crypto-agility score and maturity
+level, self-hosted web app with stored runs, assistant agent.
 
 Planned:
 - testssl.sh JSON import (complete legacy cipher sweep)
 - crt.sh / Certificate Transparency discovery
 - SSH and IKE probing, source-code crypto detection (import existing CBOM tools' output)
-- Import of existing CycloneDX CBOMs from build pipelines
 - Configurable weights via YAML; more report languages
 
 ## Development

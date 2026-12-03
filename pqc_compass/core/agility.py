@@ -1,0 +1,189 @@
+"""Crypto-agility: the end goal.
+
+PQC readiness measures *where you are* (how much crypto is quantum-safe today).
+Crypto-agility measures *how easily you can move again*: when an algorithm weakens
+(including a PQC algorithm), can you discover it, change it by configuration and
+verify the change, quickly and without breaking things?
+
+The score is built from facts already in the inventory, so it can be re-measured on
+every assessment cycle: Discover -> CBOM -> Evaluate -> Prioritize -> Remediate -> repeat.
+
+Per system (0-100), weighted:
+
+* configurability (35%): crypto_agility field (config change ... hard-coded)
+* PQC capability (25%): hybrid/PQC already in use, or hardware/platform able to do it
+* negotiation (15%): protocols that can negotiate new algorithms (TLS 1.3, IKEv2, SSH, EAP-TLS 1.3)
+* hygiene (15%): no algorithms that are already broken
+* visibility (10%): owner and platform known, crypto measured by a scanner
+
+Organisation score = 70% criticality-weighted system average + 30% process
+(re-assessment cadence, automated discovery, unknowns resolved).
+
+Maturity level combines the score with gates, so a level cannot be reached by
+averages alone (e.g. level 4 needs hybrid PQC actually deployed).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from dataclasses import dataclass, field
+
+from .classifier import QuantumStatus, Role
+from .risk_engine import CRITICALITY_FACTOR, Assessment, AssetRisk
+
+CONFIGURABILITY = {"high": 1.0, "medium": 0.6, "low": 0.3, "hardcoded": 0.0}
+HW_CAPABILITY = {"yes": 1.0, "update": 0.6, "unknown": 0.3, "no": 0.0}
+NEGOTIATING_PROTOCOLS = {"TLS", "IKE", "SSH", "EAP-TLS", "MACsec"}
+
+LEVELS = {
+    1: ("Initial", "Crypto use is not fully known; changes are ad hoc."),
+    2: ("Discovered", "A CBOM exists with owners; vulnerable crypto is known."),
+    3: ("Evaluated", "Risk is scored and prioritised; remediation is planned per system."),
+    4: ("Migrating", "Hybrid PQC is deployed on priority systems and crypto is changed by configuration."),
+    5: ("Agile", "Algorithms can be swapped by configuration across critical systems, verified by continuous re-assessment."),
+}
+
+
+@dataclass
+class AssetAgility:
+    asset_id: str
+    asset_name: str
+    score: float
+    factors: dict[str, float]
+    blockers: list[str] = field(default_factory=list)
+
+
+@dataclass
+class OrgAgility:
+    score: float
+    level: int
+    level_name: str
+    level_meaning: str
+    next_level: str | None
+    process: dict[str, float]
+    assets: list[AssetAgility]
+    top_blockers: list[tuple[str, int]]
+
+    def to_dict(self) -> dict:
+        d = self.__dict__.copy()
+        d["assets"] = [a.__dict__ for a in self.assets]
+        return d
+
+
+def asset_agility(r: AssetRisk) -> AssetAgility:
+    a = r.asset
+    comps = a.components
+    blockers: list[str] = []
+
+    configurability = CONFIGURABILITY[a.crypto_agility]
+    if a.crypto_agility == "hardcoded":
+        blockers.append("Crypto is hard-coded (firmware/code/protocol)")
+    elif a.crypto_agility == "low":
+        blockers.append("Changing crypto needs code changes or new hardware")
+
+    pqc_in_use = any(c.role in (Role.KEY_EXCHANGE, Role.SIGNATURE) and c.status.is_ready
+                     and c.status != QuantumStatus.UNKNOWN for c in comps)
+    if pqc_in_use:
+        capability = 1.0
+    elif a.hardware_pqc_support:
+        capability = HW_CAPABILITY[a.hardware_pqc_support]
+    else:
+        capability = 0.5
+    if a.hardware_pqc_support == "no":
+        blockers.append("Hardware cannot do PQC (replacement needed)")
+    elif a.hardware_pqc_support == "unknown":
+        blockers.append("PQC support of the hardware is unknown")
+
+    protocols = [c for c in comps if c.role == Role.PROTOCOL]
+    if protocols:
+        good = [c for c in protocols if c.family in NEGOTIATING_PROTOCOLS and c.status.is_ready]
+        negotiation = len(good) / len(protocols)
+        if negotiation < 1:
+            blockers.append("Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)")
+    else:
+        negotiation = 0.5  # not a network protocol (data at rest, signing): neutral
+
+    broken = [c for c in comps if c.status == QuantumStatus.BROKEN]
+    hygiene = 0.0 if broken else 1.0
+    if broken:
+        blockers.append("Uses algorithms already broken today: " + ", ".join(sorted({c.name for c in broken})))
+    if any(i.severity == "high" for i in a.tls_issues):
+        hygiene = min(hygiene, 0.5)
+
+    unknown = [c for c in comps if c.status == QuantumStatus.UNKNOWN]
+    visibility = (0.4 * bool(a.owner) + 0.3 * bool(a.platform or a.type in ("database", "storage", "pki", "code_signing"))
+                  + 0.3 * bool(a.tls and a.tls.source == "probe"))
+    if unknown:
+        visibility *= 0.5
+        blockers.append("Unclassified crypto: " + ", ".join(c.name for c in unknown))
+    if not a.owner:
+        blockers.append("No owner")
+
+    factors = {"configurability": configurability, "pqc_capability": capability, "negotiation": round(negotiation, 2),
+               "hygiene": hygiene, "visibility": round(visibility, 2)}
+    score = 100 * (0.35 * configurability + 0.25 * capability + 0.15 * negotiation + 0.15 * hygiene + 0.10 * visibility)
+    return AssetAgility(a.id, a.name, round(score, 1), factors, blockers)
+
+
+def org_agility(assessment: Assessment, history: list[dict] | None = None) -> OrgAgility:
+    history = history or []
+    per_asset = [asset_agility(r) for r in assessment.risks]
+    weights = [CRITICALITY_FACTOR[r.asset.criticality] for r in assessment.risks]
+    systems = sum(a.score * w for a, w in zip(per_asset, weights)) / sum(weights) if weights else 0.0
+
+    today = assessment.inventory.assessment_date
+    runs = len(history)
+    prev_dates = sorted(dt.date.fromisoformat(h["assessment_date"]) for h in history
+                        if h.get("assessment_date") and h["assessment_date"] != today.isoformat())
+    gap = (today - prev_dates[-1]).days if prev_dates else None
+    cadence = 1.0 if gap is not None and gap <= 200 else 0.5 if gap is not None else (0.3 if runs else 0.0)
+    probed = [r for r in assessment.risks if r.asset.tls and r.asset.tls.source == "probe"]
+    tls_like = [r for r in assessment.risks if r.asset.type in ("tls_endpoint", "vpn", "email", "application")]
+    discovery = len(probed) / len(tls_like) if tls_like else 0.5
+    comps = [c for r in assessment.risks for c in r.asset.components]
+    known = 1 - (sum(c.status == QuantumStatus.UNKNOWN for c in comps) / len(comps)) if comps else 0.0
+    process = {"reassessment_cadence": cadence, "automated_discovery": round(discovery, 2), "unknowns_resolved": round(known, 2)}
+    proc_score = 100 * (0.4 * cadence + 0.3 * discovery + 0.3 * known)
+    score = round(0.7 * systems + 0.3 * proc_score, 1)
+
+    owners = sum(bool(r.asset.owner) for r in assessment.risks) / len(assessment.risks) if assessment.risks else 0
+    hybrid_deployed = any(c.status == QuantumStatus.HYBRID or (c.role == Role.KEY_EXCHANGE and c.status == QuantumStatus.RESISTANT
+                                                               and c.family in ("ML-KEM", "HQC"))
+                          for c in comps)
+    critical_hardcoded = any(r.asset.criticality == "high" and r.asset.crypto_agility == "hardcoded" for r in assessment.risks)
+
+    by_score = 1 if score < 20 else 2 if score < 40 else 3 if score < 60 else 4 if score < 80 else 5
+    gates = {2: owners >= 0.8 and known >= 0.9, 3: True, 4: hybrid_deployed, 5: runs >= 2 and not critical_hardcoded}
+    level = 1
+    for lvl in (2, 3, 4, 5):
+        if by_score >= lvl and gates[lvl] and level == lvl - 1:
+            level = lvl
+    next_hint = None
+    if level < 5:
+        needs = {
+            2: "Give every system an owner and resolve unknown algorithms.",
+            3: "Raise the agility score to 40+ (fix broken algorithms, document platforms).",
+            4: "Deploy hybrid ML-KEM on at least one priority system and reach a score of 60+.",
+            5: "Re-assess regularly (2+ runs), remove hard-coded crypto from critical systems, reach 80+.",
+        }
+        next_hint = needs[level + 1]
+        if level == 4:
+            todo = []
+            if runs < 2:
+                todo.append("re-assess at least twice")
+            if critical_hardcoded:
+                todo.append("remove hard-coded crypto from critical systems ("
+                            + ", ".join(r.asset.id for r in assessment.risks
+                                        if r.asset.criticality == "high" and r.asset.crypto_agility == "hardcoded") + ")")
+            if score < 80:
+                todo.append(f"raise the score from {score} to 80+")
+            next_hint = "To become Agile: " + "; ".join(todo) + "."
+
+    counts: dict[str, int] = {}
+    for a in per_asset:
+        for b in a.blockers:
+            key = b.split(":")[0]
+            counts[key] = counts.get(key, 0) + 1
+    top = sorted(counts.items(), key=lambda kv: -kv[1])[:6]
+    name, meaning = LEVELS[level]
+    return OrgAgility(score, level, name, meaning, next_hint, process, sorted(per_asset, key=lambda a: a.score), top)

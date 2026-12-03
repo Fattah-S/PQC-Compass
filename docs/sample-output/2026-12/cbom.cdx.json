@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:f7751e41-e023-400c-90ce-ff361c353674",
+  "serialNumber": "urn:uuid:65ab2235-6c9c-4880-8bc4-e5b8368c4638",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T18:13:41Z",
+    "timestamp": "2026-12-03T18:35:52Z",
     "tools": {
       "components": [
         {
@@ -80,6 +80,10 @@
         {
           "name": "pqc-compass:owner",
           "value": "Digital Channels"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "nginx"
         }
       ]
     },
@@ -127,6 +131,10 @@
         {
           "name": "pqc-compass:owner",
           "value": "Payments"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "java"
         }
       ],
       "supplier": {
@@ -177,6 +185,18 @@
         {
           "name": "pqc-compass:owner",
           "value": "Network Ops"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "appliance"
+        },
+        {
+          "name": "pqc-compass:hardware-pqc-support",
+          "value": "no"
+        },
+        {
+          "name": "pqc-compass:end-of-support",
+          "value": "2031-06-30"
         }
       ],
       "supplier": {
@@ -274,6 +294,10 @@
         {
           "name": "pqc-compass:owner",
           "value": "Digital Channels"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "haproxy"
         }
       ]
     },
@@ -321,6 +345,18 @@
         {
           "name": "pqc-compass:owner",
           "value": "Network Ops"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "macsec"
+        },
+        {
+          "name": "pqc-compass:hardware-pqc-support",
+          "value": "update"
+        },
+        {
+          "name": "pqc-compass:end-of-support",
+          "value": "2032-12-31"
         }
       ]
     },
@@ -415,6 +451,14 @@
         {
           "name": "pqc-compass:owner",
           "value": "Channels Engineering"
+        },
+        {
+          "name": "pqc-compass:hardware-pqc-support",
+          "value": "no"
+        },
+        {
+          "name": "pqc-compass:end-of-support",
+          "value": "2029-03-31"
         }
       ]
     },
@@ -509,6 +553,10 @@
         {
           "name": "pqc-compass:owner",
           "value": "HR IT"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "appliance"
         }
       ],
       "supplier": {
@@ -606,12 +654,16 @@
         {
           "name": "pqc-compass:owner",
           "value": "Infrastructure"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "openssh"
         }
       ]
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/3des",
+      "bom-ref": "crypto/algorithm/cipher/3des",
       "name": "3DES",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -649,7 +701,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/aes-128-cbc",
+      "bom-ref": "crypto/algorithm/cipher/aes-128-cbc",
       "name": "AES-128-CBC",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -688,7 +740,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/aes-128-gcm",
+      "bom-ref": "crypto/algorithm/cipher/aes-128-gcm",
       "name": "AES-128-GCM",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -727,7 +779,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/aes-256-cbc",
+      "bom-ref": "crypto/algorithm/cipher/aes-256-cbc",
       "name": "AES-256-CBC",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -766,7 +818,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/aes-256-gcm",
+      "bom-ref": "crypto/algorithm/cipher/aes-256-gcm",
       "name": "AES-256-GCM",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -805,7 +857,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/aes-256-xts",
+      "bom-ref": "crypto/algorithm/cipher/aes-256-xts",
       "name": "AES-256-XTS",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -844,7 +896,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/chacha20-poly1305",
+      "bom-ref": "crypto/algorithm/cipher/chacha20-poly1305",
       "name": "ChaCha20-Poly1305",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -878,7 +930,159 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/dh-1024",
+      "bom-ref": "crypto/algorithm/cipher/gcm-aes-128",
+      "name": "GCM-AES-128",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "ae",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "nistQuantumSecurityLevel": 1,
+          "parameterSetIdentifier": "128"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "resistant"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "AES"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "MACsec AES-128-GCM cipher suite."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Acceptable; CNSA 2.0 and long-lived data call for GCM-AES-XPN-256."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "IEEE 802.1AE"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/hash/sha-1",
+      "name": "SHA-1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "broken"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "legacy-hash"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "Collision attacks exist today."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Replace with SHA-256/384 or SHA-3."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST SP 800-131A (transitioning cryptographic algorithms and key lengths)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/hash/sha-256",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "nistQuantumSecurityLevel": 2,
+          "parameterSetIdentifier": "256"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "resistant"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "SHA-2/3"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "Hash functions are not materially weakened by quantum computers."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Keep."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/hash/sha-384",
+      "name": "SHA-384",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "nistQuantumSecurityLevel": 4,
+          "parameterSetIdentifier": "384"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "resistant"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "SHA-2/3"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "Hash functions are not materially weakened by quantum computers."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Keep."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/key_exchange/dh-1024",
       "name": "DH-1024",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -918,7 +1122,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/ecdh-p-256",
+      "bom-ref": "crypto/algorithm/key_exchange/ecdh-p-256",
       "name": "ECDH-P-256",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -961,130 +1165,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/ecdsa-p-256",
-      "name": "ECDSA-P-256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "signature",
-          "cryptoFunctions": [
-            "sign",
-            "verify"
-          ],
-          "nistQuantumSecurityLevel": 0
-        }
-      },
-      "properties": [
-        {
-          "name": "pqc-compass:quantum-status",
-          "value": "vulnerable"
-        },
-        {
-          "name": "pqc-compass:family",
-          "value": "ECDSA"
-        },
-        {
-          "name": "pqc-compass:reason",
-          "value": "ECDSA is broken by Shor's algorithm."
-        },
-        {
-          "name": "pqc-compass:recommendation",
-          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
-        },
-        {
-          "name": "pqc-compass:curve",
-          "value": "P-256"
-        },
-        {
-          "name": "pqc-compass:reference",
-          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/ed25519",
-      "name": "Ed25519",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "signature",
-          "cryptoFunctions": [
-            "sign",
-            "verify"
-          ],
-          "nistQuantumSecurityLevel": 0
-        }
-      },
-      "properties": [
-        {
-          "name": "pqc-compass:quantum-status",
-          "value": "vulnerable"
-        },
-        {
-          "name": "pqc-compass:family",
-          "value": "EdDSA"
-        },
-        {
-          "name": "pqc-compass:reason",
-          "value": "EdDSA (elliptic curve) is broken by Shor's algorithm."
-        },
-        {
-          "name": "pqc-compass:recommendation",
-          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
-        },
-        {
-          "name": "pqc-compass:curve",
-          "value": "Ed25519"
-        },
-        {
-          "name": "pqc-compass:reference",
-          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/gcm-aes-128",
-      "name": "GCM-AES-128",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "ae",
-          "cryptoFunctions": [
-            "encrypt",
-            "decrypt"
-          ],
-          "nistQuantumSecurityLevel": 1,
-          "parameterSetIdentifier": "128"
-        }
-      },
-      "properties": [
-        {
-          "name": "pqc-compass:quantum-status",
-          "value": "resistant"
-        },
-        {
-          "name": "pqc-compass:family",
-          "value": "AES"
-        },
-        {
-          "name": "pqc-compass:reason",
-          "value": "MACsec AES-128-GCM cipher suite."
-        },
-        {
-          "name": "pqc-compass:recommendation",
-          "value": "Acceptable; CNSA 2.0 and long-lived data call for GCM-AES-XPN-256."
-        },
-        {
-          "name": "pqc-compass:reference",
-          "value": "IEEE 802.1AE"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/mlkem768x25519-sha256",
+      "bom-ref": "crypto/algorithm/key_exchange/mlkem768x25519-sha256",
       "name": "mlkem768x25519-sha256",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -1127,7 +1208,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/proprietary-kms-wrap",
+      "bom-ref": "crypto/algorithm/key_exchange/proprietary-kms-wrap",
       "name": "Proprietary-KMS-wrap",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -1162,15 +1243,16 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/rsa-2048",
+      "bom-ref": "crypto/algorithm/key_exchange/rsa-2048",
       "name": "RSA-2048",
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
-          "primitive": "signature",
+          "primitive": "pke",
           "cryptoFunctions": [
-            "sign",
-            "verify"
+            "keygen",
+            "encapsulate",
+            "decapsulate"
           ],
           "nistQuantumSecurityLevel": 0,
           "parameterSetIdentifier": "2048"
@@ -1191,7 +1273,7 @@
         },
         {
           "name": "pqc-compass:recommendation",
-          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+          "value": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
         },
         {
           "name": "pqc-compass:reference",
@@ -1201,159 +1283,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/rsa-4096",
-      "name": "RSA-4096",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "signature",
-          "cryptoFunctions": [
-            "sign",
-            "verify"
-          ],
-          "nistQuantumSecurityLevel": 0,
-          "parameterSetIdentifier": "4096"
-        }
-      },
-      "properties": [
-        {
-          "name": "pqc-compass:quantum-status",
-          "value": "vulnerable"
-        },
-        {
-          "name": "pqc-compass:family",
-          "value": "RSA"
-        },
-        {
-          "name": "pqc-compass:reason",
-          "value": "RSA is broken by Shor's algorithm at any key size."
-        },
-        {
-          "name": "pqc-compass:recommendation",
-          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
-        },
-        {
-          "name": "pqc-compass:reference",
-          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/sha-1",
-      "name": "SHA-1",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "hash",
-          "cryptoFunctions": [
-            "digest"
-          ],
-          "nistQuantumSecurityLevel": 0
-        }
-      },
-      "properties": [
-        {
-          "name": "pqc-compass:quantum-status",
-          "value": "broken"
-        },
-        {
-          "name": "pqc-compass:family",
-          "value": "legacy-hash"
-        },
-        {
-          "name": "pqc-compass:reason",
-          "value": "Collision attacks exist today."
-        },
-        {
-          "name": "pqc-compass:recommendation",
-          "value": "Replace with SHA-256/384 or SHA-3."
-        },
-        {
-          "name": "pqc-compass:reference",
-          "value": "NIST SP 800-131A (transitioning cryptographic algorithms and key lengths)"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/sha-256",
-      "name": "SHA-256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "hash",
-          "cryptoFunctions": [
-            "digest"
-          ],
-          "nistQuantumSecurityLevel": 2,
-          "parameterSetIdentifier": "256"
-        }
-      },
-      "properties": [
-        {
-          "name": "pqc-compass:quantum-status",
-          "value": "resistant"
-        },
-        {
-          "name": "pqc-compass:family",
-          "value": "SHA-2/3"
-        },
-        {
-          "name": "pqc-compass:reason",
-          "value": "Hash functions are not materially weakened by quantum computers."
-        },
-        {
-          "name": "pqc-compass:recommendation",
-          "value": "Keep."
-        },
-        {
-          "name": "pqc-compass:reference",
-          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/sha-384",
-      "name": "SHA-384",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "hash",
-          "cryptoFunctions": [
-            "digest"
-          ],
-          "nistQuantumSecurityLevel": 4,
-          "parameterSetIdentifier": "384"
-        }
-      },
-      "properties": [
-        {
-          "name": "pqc-compass:quantum-status",
-          "value": "resistant"
-        },
-        {
-          "name": "pqc-compass:family",
-          "value": "SHA-2/3"
-        },
-        {
-          "name": "pqc-compass:reason",
-          "value": "Hash functions are not materially weakened by quantum computers."
-        },
-        {
-          "name": "pqc-compass:recommendation",
-          "value": "Keep."
-        },
-        {
-          "name": "pqc-compass:reference",
-          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/x25519",
+      "bom-ref": "crypto/algorithm/key_exchange/x25519",
       "name": "X25519",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -1396,7 +1326,7 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/algorithm/x25519mlkem768",
+      "bom-ref": "crypto/algorithm/key_exchange/x25519mlkem768",
       "name": "X25519MLKEM768",
       "cryptoProperties": {
         "assetType": "algorithm",
@@ -1434,6 +1364,168 @@
         {
           "name": "pqc-compass:reference",
           "value": "IETF draft-ietf-tls-ecdhe-mlkem"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/signature/ecdsa-p-256",
+      "name": "ECDSA-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "ECDSA"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "ECDSA is broken by Shor's algorithm."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+        },
+        {
+          "name": "pqc-compass:curve",
+          "value": "P-256"
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/signature/ed25519",
+      "name": "Ed25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "EdDSA"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "EdDSA (elliptic curve) is broken by Shor's algorithm."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+        },
+        {
+          "name": "pqc-compass:curve",
+          "value": "Ed25519"
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/signature/rsa-2048",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "RSA"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "RSA is broken by Shor's algorithm at any key size."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/signature/rsa-4096",
+      "name": "RSA-4096",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "cryptoFunctions": [
+            "sign",
+            "verify"
+          ],
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "4096"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "vulnerable"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "RSA"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "RSA is broken by Shor's algorithm at any key size."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
         }
       ]
     },
@@ -1478,7 +1570,8 @@
       "cryptoProperties": {
         "assetType": "protocol",
         "protocolProperties": {
-          "type": "ike"
+          "type": "ike",
+          "version": "1"
         }
       },
       "properties": [
@@ -1698,50 +1791,52 @@
     {
       "ref": "system/online-banking",
       "dependsOn": [
-        "crypto/algorithm/rsa-2048",
-        "crypto/algorithm/sha-256",
+        "crypto/algorithm/signature/rsa-2048",
+        "crypto/algorithm/hash/sha-256",
         "crypto/protocol/tls-1-1",
         "crypto/protocol/tls-1-2",
-        "crypto/algorithm/ecdh-p-256",
-        "crypto/algorithm/x25519",
-        "crypto/algorithm/aes-128-gcm",
-        "crypto/algorithm/aes-128-cbc"
+        "crypto/algorithm/key_exchange/ecdh-p-256",
+        "crypto/algorithm/key_exchange/x25519",
+        "crypto/algorithm/cipher/aes-128-gcm",
+        "crypto/algorithm/cipher/aes-128-cbc",
+        "crypto/algorithm/key_exchange/rsa-2048"
       ]
     },
     {
       "ref": "system/swift-gateway",
       "dependsOn": [
         "crypto/protocol/tls-1-2",
-        "crypto/algorithm/rsa-2048",
-        "crypto/algorithm/aes-256-gcm"
+        "crypto/algorithm/key_exchange/rsa-2048",
+        "crypto/algorithm/signature/rsa-2048",
+        "crypto/algorithm/cipher/aes-256-gcm"
       ]
     },
     {
       "ref": "system/branch-vpn",
       "dependsOn": [
         "crypto/protocol/ikev1",
-        "crypto/algorithm/dh-1024",
-        "crypto/algorithm/rsa-2048",
-        "crypto/algorithm/3des",
-        "crypto/algorithm/sha-1"
+        "crypto/algorithm/key_exchange/dh-1024",
+        "crypto/algorithm/signature/rsa-2048",
+        "crypto/algorithm/cipher/3des",
+        "crypto/algorithm/hash/sha-1"
       ]
     },
     {
       "ref": "system/core-banking-db",
       "dependsOn": [
-        "crypto/algorithm/rsa-2048",
-        "crypto/algorithm/aes-256-cbc",
-        "crypto/algorithm/sha-256"
+        "crypto/algorithm/key_exchange/rsa-2048",
+        "crypto/algorithm/cipher/aes-256-cbc",
+        "crypto/algorithm/hash/sha-256"
       ]
     },
     {
       "ref": "system/mobile-api",
       "dependsOn": [
         "crypto/protocol/tls-1-3",
-        "crypto/algorithm/x25519",
-        "crypto/algorithm/ecdsa-p-256",
-        "crypto/algorithm/aes-256-gcm",
-        "crypto/algorithm/sha-384"
+        "crypto/algorithm/key_exchange/x25519",
+        "crypto/algorithm/signature/ecdsa-p-256",
+        "crypto/algorithm/cipher/aes-256-gcm",
+        "crypto/algorithm/hash/sha-384"
       ]
     },
     {
@@ -1749,55 +1844,55 @@
       "dependsOn": [
         "crypto/protocol/macsec",
         "crypto/protocol/eap-tls-1-2",
-        "crypto/algorithm/ecdh-p-256",
-        "crypto/algorithm/gcm-aes-128"
+        "crypto/algorithm/key_exchange/ecdh-p-256",
+        "crypto/algorithm/cipher/gcm-aes-128"
       ]
     },
     {
       "ref": "system/internal-pki",
       "dependsOn": [
-        "crypto/algorithm/rsa-4096",
-        "crypto/algorithm/sha-256"
+        "crypto/algorithm/signature/rsa-4096",
+        "crypto/algorithm/hash/sha-256"
       ]
     },
     {
       "ref": "system/atm-firmware",
       "dependsOn": [
-        "crypto/algorithm/ecdsa-p-256",
-        "crypto/algorithm/sha-256"
+        "crypto/algorithm/signature/ecdsa-p-256",
+        "crypto/algorithm/hash/sha-256"
       ]
     },
     {
       "ref": "system/remote-access-wg",
       "dependsOn": [
         "crypto/protocol/wireguard",
-        "crypto/algorithm/x25519",
-        "crypto/algorithm/chacha20-poly1305"
+        "crypto/algorithm/key_exchange/x25519",
+        "crypto/algorithm/cipher/chacha20-poly1305"
       ]
     },
     {
       "ref": "system/hr-saas",
       "dependsOn": [
         "crypto/protocol/tls-1-3",
-        "crypto/algorithm/x25519mlkem768",
-        "crypto/algorithm/rsa-2048",
-        "crypto/algorithm/aes-128-gcm"
+        "crypto/algorithm/key_exchange/x25519mlkem768",
+        "crypto/algorithm/signature/rsa-2048",
+        "crypto/algorithm/cipher/aes-128-gcm"
       ]
     },
     {
       "ref": "system/backup-archive",
       "dependsOn": [
-        "crypto/algorithm/aes-256-xts",
-        "crypto/algorithm/proprietary-kms-wrap"
+        "crypto/algorithm/cipher/aes-256-xts",
+        "crypto/algorithm/key_exchange/proprietary-kms-wrap"
       ]
     },
     {
       "ref": "system/admin-ssh",
       "dependsOn": [
         "crypto/protocol/ssh",
-        "crypto/algorithm/mlkem768x25519-sha256",
-        "crypto/algorithm/ed25519",
-        "crypto/algorithm/chacha20-poly1305"
+        "crypto/algorithm/key_exchange/mlkem768x25519-sha256",
+        "crypto/algorithm/signature/ed25519",
+        "crypto/algorithm/cipher/chacha20-poly1305"
       ]
     }
   ]

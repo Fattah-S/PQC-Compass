@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import sys
 from importlib import resources
@@ -37,12 +38,13 @@ def cmd_assess(args: argparse.Namespace) -> int:
     try:
         result = run(args.inventory, args.out, RiskConfig(crqc_year=args.crqc_year),
                      history_path=args.history, advisor=get_advisor(args.advisor, **kwargs))
-    except InventoryError as exc:
+    except (InventoryError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 2
     s = result.assessment.summary()
     print(f"\n  {s['organization']}  ({s['assessment_date']})")
     print(f"  Quantum readiness : {s['readiness_pct']}%")
+    print(f"  Crypto-agility    : {result.agility.score}/100, level {result.agility.level} ({result.agility.level_name})")
     print(f"  Risk removed      : {s['risk_reduction_pct']}%")
     print(f"  Systems ready     : {s['assets_ready_pct']}%")
     print(f"  HNDL at-risk      : {s['mosca_at_risk_assets']} system(s)")
@@ -57,6 +59,21 @@ def cmd_assess(args: argparse.Namespace) -> int:
     if args.fail_under is not None and s["readiness_pct"] < args.fail_under:
         print(f"\n  Readiness {s['readiness_pct']}% is below --fail-under {args.fail_under}%", file=sys.stderr)
         return 3
+    return 0
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    try:
+        from .web import create_app
+    except ImportError:
+        print("The web app needs Flask: pip install 'pqc-compass[web]'", file=sys.stderr)
+        return 2
+    app = create_app(args.data)
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print("  Listening on a non-local address: put PQC-Compass behind your SSO / reverse proxy with TLS,", file=sys.stderr)
+        print("  or set PQC_COMPASS_USERS=user:password[,user2:password2] for basic login.", file=sys.stderr)
+    print(f"  PQC-Compass on http://{args.host}:{args.port}  (data: {Path(args.data).resolve()})")
+    app.run(host=args.host, port=args.port, debug=False)
     return 0
 
 
@@ -122,6 +139,12 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--no-groups", action="store_true", help="skip key-exchange group probing (needs openssl CLI)")
     t.add_argument("-o", "--out")
     t.set_defaults(func=cmd_scan_tls)
+
+    w = sub.add_parser("serve", help="run the self-hosted web app: upload inventory/CBOM, keep every run, dashboard, assistant")
+    w.add_argument("--host", default="127.0.0.1")
+    w.add_argument("--port", type=int, default=8080)
+    w.add_argument("--data", default=os.environ.get("PQC_COMPASS_DATA", "./data"), help="where runs and the SQLite DB are stored")
+    w.set_defaults(func=cmd_serve)
     return p
 
 

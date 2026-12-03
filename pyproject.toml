@@ -20,7 +20,8 @@ dependencies = ["PyYAML>=6.0"]
 
 [project.optional-dependencies]
 scan = ["cryptography>=42"]
-dev = ["pytest>=8", "cryptography>=42", "cyclonedx-python-lib[json-validation]>=11", "ruff>=0.6"]
+web = ["flask>=3.0"]
+dev = ["pytest>=8", "flask>=3.0", "cryptography>=42", "cyclonedx-python-lib[json-validation]>=11", "ruff>=0.6"]
 
 [project.scripts]
 pqc-compass = "pqc_compass.cli:main"
@@ -32,7 +33,7 @@ Homepage = "https://github.com/Fattah-S/PQC-Compass"
 include = ["pqc_compass*"]
 
 [tool.setuptools.package-data]
-pqc_compass = ["data/*.yaml"]
+pqc_compass = ["data/*.yaml", "data/examples/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
