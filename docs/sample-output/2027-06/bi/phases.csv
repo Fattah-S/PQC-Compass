@@ -1,0 +1,7 @@
+organization,assessment_date,phase,phase_key,title,target,progress_pct,in_scope,done,open_items
+Nile Example Bank,2027-06-03,0,foundation,"Foundation: inventory, ownership and governance",2027-09-03,100.0,46,46,0
+Nile Example Bank,2027-06-03,1,quick-wins,Quick wins: remove crypto that is broken today,2027-12-03,100.0,46,46,0
+Nile Example Bank,2027-06-03,2,interim-protection,Interim protection until migration,2027-12-03,33.3,6,2,4
+Nile Example Bank,2027-06-03,3,key-establishment,Key establishment: stop harvest-now-decrypt-later,2029-12-31,72.7,22,16,7
+Nile Example Bank,2027-06-03,4,data-and-agility,"Data at rest, applications and crypto-agility",2030-12-31,100.0,16,16,5
+Nile Example Bank,2027-06-03,5,signatures-pki,Signatures and PKI,2031-12-31,0.0,8,0,8

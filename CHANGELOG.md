@@ -1,0 +1,34 @@
+# Changelog
+
+All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-03
+
+First public release.
+
+### Assessment engine
+- Inventory as YAML, or import of any CycloneDX 1.6 / 1.7 CBOM (JSON); CycloneDX 1.7 CBOM export (schema-valid).
+- Rule-based classification aligned with NIST IR 8547 (final), FIPS 203/204/205, SP 800-208, SP 800-131A;
+  PQC families (lattice, code-based, hash-based), broken candidates (SIKE/SIDH, Rainbow), hybrids (X25519MLKEM768,
+  sntrup761x25519, post-quantum PSK / RFC 8784).
+- Quantum-risk score with Mosca / harvest-now-decrypt-later, exposure, agility, criticality and forward secrecy.
+- Phased roadmap (foundation, quick wins, interim protection, key establishment, data and agility, signatures/PKI)
+  with progress per phase.
+- Crypto-agility score (0-100) and maturity level (1 Initial ... 5 Agile) with next-level requirements and blockers;
+  warning when all PQC relies on one hard problem.
+
+### Remediation and resilience
+- Per-platform remediation playbooks (nginx, Apache, HAProxy, OpenSSL, Windows, Java, OpenSSH, strongSwan,
+  WireGuard, MACsec, appliances): observe, security visibility, hybrid, enforce.
+- TLS scanning of versions, cipher suites and groups; web PKI checks (HSTS, CAA, Certificate Transparency; HPKP
+  flagged as obsolete); downgrade findings; TLS inspection status.
+- Hardware PQC-support gaps and replacement plan with budget.
+- Break simulation (quantum computer, RSA, ECC, lattice, SHA-256) with time to recover, and an emergency
+  replacement playbook for tabletop exercises and the BCP.
+- Third-party / vendor risk with contract actions.
+
+### Delivery
+- Self-hosted web app: upload, every run stored (SQLite), journey dashboard, break-simulation page, optional login.
+- Static HTML dashboard, Markdown and JSON reports, Excel workbook, tidy CSV tables and a read-only BI API, with
+  Power BI and Tableau guides.
+- Docker image definition; CLI `init`, `assess`, `scan-certs`, `scan-tls`, `serve`.

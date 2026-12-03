@@ -5,13 +5,14 @@ Routes
   POST /assess                            upload inventory YAML or CycloneDX CBOM JSON -> new run
   POST /example                           load the bundled two-run example
   GET  /org/<slug>                        latest run of an organisation
-  GET  /org/<slug>/run/<id>               report: KPIs, crypto-agility, journey, register, remediation, assistant
+  GET  /org/<slug>/run/<id>               report: KPIs, crypto-agility, journey, register, remediation, vendors, downloads
   GET  /org/<slug>/run/<id>/file/<name>   download a generated file or the uploaded inventory
   GET  /org/<slug>/run/<id>/simulate      break simulation / tabletop for a scenario (?scenario=crqc|rsa|ecc|lattice|sha256)
   GET  /org/<slug>/run/<id>/simulate/<scenario>/playbook.md   emergency replacement playbook (exercise report)
-  POST /api/chat/<slug>/<id>              assistant agent (JSON {"question", "history"})
   POST /api/assess                        JSON API: upload -> summary + agility + report URL
   GET  /api/org/<slug>/history            readiness and agility per assessment date
+  GET  /api/org/<slug>/bi/<table>.csv|json  BI table for the latest run (?run=<id>) or every assessment (?scope=all)
+  GET  /api/org/<slug>/bi.zip             all BI tables as CSV (same parameters)
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import os
 import secrets
 import shutil
 import tempfile
+from dataclasses import dataclass
 from functools import lru_cache
 from html import escape
 from importlib import resources
@@ -29,8 +31,6 @@ from pathlib import Path
 
 from flask import Flask, Response, abort, g, jsonify, redirect, request, send_file, url_for
 
-from ..agent import AssistantAgent, Context
-from ..agent.providers import get_provider
 from ..core.agility import org_agility
 from ..core.breaksim import SCENARIOS, emergency_playbook_markdown, simulate, simulate_all
 from ..core.cbom_import import CbomError, is_cbom, parse_any
@@ -41,11 +41,22 @@ from ..core.risk_engine import assess
 from ..core.roadmap_gen import build_roadmap
 from ..core.vendors import assess_vendors
 from ..pipeline import run as run_pipeline
+from ..reporting.bi import TABLES, build_tables, to_csv, zip_tables
 from ..reporting.dashboard import CSS, render_dashboard
 from .store import Store, slugify
 
 MAX_UPLOAD = 5 * 1024 * 1024
+
+
+@dataclass
+class Context:
+    assessment: object
+    phases: list
+    playbooks: list
+    hardware: list
+    agility: object
 DOWNLOADS = {
+    "results.xlsx": "Excel workbook", "bi-data.zip": "BI data (CSV for Power BI / Tableau)",
     "dashboard.html": "Dashboard (static HTML)", "summary.md": "Executive summary", "cbom.cdx.json": "CBOM (CycloneDX 1.7)",
     "risk_register.csv": "Risk register (CSV)", "risk_register.json": "Risk register (JSON)", "roadmap.md": "Roadmap",
     "roadmap.json": "Roadmap (JSON)", "remediation.md": "Remediation playbooks", "remediation.json": "Remediation (JSON)",
@@ -83,12 +94,7 @@ border-color:var(--accent)}
 details{border-top:1px solid var(--line);padding:10px 0}details:first-child{border-top:0}
 summary{cursor:pointer;font-weight:600}pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;
 overflow-x:auto;font-size:12.5px}
-#chat .log{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
-.msg{padding:9px 12px;border-radius:10px;max-width:88%;font-size:14px}
-.msg.u{align-self:flex-end;background:var(--accent);color:#fff}.msg.a{align-self:flex-start;background:var(--bg);
-border:1px solid var(--line)}.msg .t{font-size:11px;color:var(--muted);margin-top:4px}
-.chips button{background:transparent;color:var(--accent);font-size:13px;padding:3px 10px;margin:0 6px 6px 0}
-tr.curr td{font-weight:650}#chat form{display:flex;gap:8px}#chat input{flex:1}
+tr.curr td{font-weight:650}
 """
 
 
@@ -103,12 +109,11 @@ def _auth_users() -> dict[str, str]:
     return users
 
 
-def create_app(data_dir: str | Path | None = None, provider=None, users: dict[str, str] | None = None) -> Flask:
+def create_app(data_dir: str | Path | None = None, users: dict[str, str] | None = None) -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD
     store = Store(data_dir or os.environ.get("PQC_COMPASS_DATA", "./data"))
     users = _auth_users() if users is None else users
-    llm = provider if provider is not None else get_provider()
     app.extensions["pqc_store"] = store
 
     # -- security -----------------------------------------------------------------
@@ -274,12 +279,13 @@ to swap algorithms by configuration, quickly and verifiably. Every upload is kep
         org = store.org(slug)
         ctx, hist = context_for(slug, run_id)
         extra = (_journey(org, store.runs(slug), run_id) + _remediation(ctx) + _hardware(ctx)
-                 + _downloads(slug, run_id, r) + _chat(slug, run_id, llm))
+                 + _downloads(slug, run_id, r))
         header = _topbar(f'<a href="{url_for("org_latest", slug=slug)}">{escape(org["name"])}</a>',
                          f'<span class="sub">{escape(g.user)}</span>' if g.user else "")
         actions = (f'<div style="max-width:1100px;margin:12px auto 0;padding:0 16px;display:flex;gap:8px;flex-wrap:wrap">'
                    f'<a class="btn" href="{url_for("simulation", slug=slug, run_id=run_id)}">Break simulation</a>'
-                   f'<a class="btn ghost" href="#chat">Ask the assistant</a></div>')
+                   f'<a class="btn ghost" href="{url_for("download", slug=slug, run_id=run_id, name="results.xlsx")}">'
+                   f'Excel workbook</a></div>')
         html = render_dashboard(ctx.assessment, ctx.phases, hist, ctx.hardware, ctx.agility,
                                 header_html=header + actions + f'<div style="max-width:1100px;margin:0 auto;padding:0 16px">'
                                 f'{cycle("Re-assess" if len(hist) > 1 else "Evaluate")}</div>', extra_html=extra,
@@ -373,15 +379,6 @@ Download emergency playbook / exercise report (Markdown)</a></p></div>
 hardware and vendor data. The next upload then measures real recovery time, and the crypto-agility score includes it.</p></div>"""
 
     # -- JSON API -------------------------------------------------------------------
-    @app.post("/api/chat/<slug>/<int:run_id>")
-    def chat(slug: str, run_id: int):
-        if store.run(slug, run_id) is None:
-            abort(404)
-        body = request.get_json(silent=True) or {}
-        ctx, _ = context_for(slug, run_id)
-        reply = AssistantAgent(ctx, provider=llm).ask(str(body.get("question", "")), body.get("history") or [])
-        return jsonify({"answer": reply.text, "tools": reply.tool_calls, "provider": reply.provider})
-
     @app.post("/api/assess")
     def api_assess():
         try:
@@ -392,6 +389,46 @@ hardware and vendor data. The next upload then measures real recovery time, and 
         r = store.run(org["slug"], run_id)
         return jsonify({"organization": org["name"], "run_id": run_id, "summary": r["summary"], "agility": r["agility"],
                         "report_url": url_for("report", slug=org["slug"], run_id=run_id, _external=True)})
+
+    def tables_for(slug: str, run_id: int) -> dict[str, list[dict]]:
+        ctx, hist = context_for(slug, run_id)
+        return build_tables(ctx.assessment, ctx.phases, ctx.hardware, ctx.agility, simulate_all(ctx.assessment),
+                            assess_vendors(ctx.assessment), hist)
+
+    def bi_tables(slug: str) -> dict[str, list[dict]]:
+        if store.org(slug) is None:
+            abort(404)
+        hist = store.history(slug)
+        if not hist:
+            abort(404)
+        if request.args.get("scope") == "all":
+            out: dict[str, list[dict]] = {k: [] for k in TABLES}
+            for h in hist:  # latest upload per assessment date
+                for k, rows in tables_for(slug, h["run_id"]).items():
+                    if k != "history":
+                        out[k] += rows
+            out["history"] = tables_for(slug, hist[-1]["run_id"])["history"]
+            return out
+        run_id = request.args.get("run", type=int) or hist[-1]["run_id"]
+        if store.run(slug, run_id) is None:
+            abort(404)
+        return tables_for(slug, run_id)
+
+    @app.get("/api/org/<slug>/bi/<table>.<fmt>")
+    def api_bi(slug: str, table: str, fmt: str):
+        if table not in TABLES or fmt not in ("csv", "json"):
+            abort(404)
+        rows = bi_tables(slug)[table]
+        if fmt == "json":
+            return jsonify(rows)
+        return Response(to_csv(rows), mimetype="text/csv",
+                        headers={"Content-Disposition": f'inline; filename="{slugify(slug)}-{table}.csv"'})
+
+    @app.get("/api/org/<slug>/bi.zip")
+    def api_bi_zip(slug: str):
+        data = zip_tables(bi_tables(slug))
+        return Response(data, mimetype="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{slugify(slug)}-bi-data.zip"'})
 
     @app.get("/api/org/<slug>/history")
     def api_history(slug: str):
@@ -439,35 +476,9 @@ hardware and vendor data. The next upload then measures real recovery time, and 
         have = {p.name for p in store.run_dir(slug, run_id).glob("*")}
         links = " · ".join(f'<a href="{url_for("download", slug=slug, run_id=run_id, name=n)}">{escape(label)}</a>'
                            for n, label in DOWNLOADS.items() if n in have)
-        return f'<h2>Downloads</h2><div class="card">{links}</div>'
-
-    def _chat(slug: str, run_id: int, provider) -> str:
-        mode = (f"model: {provider.name}" if provider else "rule-based mode (configure PQC_LLM_PROVIDER for a model)")
-        api = url_for("chat", slug=slug, run_id=run_id)
-        prompts = ["What should we fix first?", "What blocks our crypto-agility?", "How do I fix online-banking?",
-                   "Which hardware must be replaced?", "Show the roadmap"]
-        chips = "".join(f'<button type="button" data-q="{escape(p)}">{escape(p)}</button>' for p in prompts)
-        return f"""<h2>Assistant</h2><div class="card" id="chat">
-<p class="sub">Answers come from the assessment engine through tool calls; it does not invent numbers. {escape(mode)}.</p>
-<div class="log" aria-live="polite"></div><div class="chips">{chips}</div>
-<form><input type="text" name="q" placeholder="Ask about this assessment" autocomplete="off" maxlength="2000"><button>Ask</button></form></div>
-<script nonce="{g.nonce}">
-(function(){{
-const box=document.getElementById('chat'),log=box.querySelector('.log'),form=box.querySelector('form'),inp=form.q;
-const hist=[];
-function md(t){{const e=document.createElement('div');e.textContent=t;let h=e.innerHTML;
-h=h.replace(/\\*\\*(.+?)\\*\\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/(^|\\s)\\*([^*]+)\\*/g,'$1<em>$2</em>');
-return h.replace(/\\n/g,'<br>');}}
-function add(role,text,meta){{const d=document.createElement('div');d.className='msg '+(role==='user'?'u':'a');
-d.innerHTML=role==='user'?md(text):md(text)+(meta?'<div class="t">'+meta+'</div>':'');log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}}
-async function ask(q){{if(!q.trim())return;add('user',q);inp.value='';const w=add('assistant','…');
-try{{const r=await fetch('{api}',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{question:q,history:hist}})}});
-const j=await r.json();w.remove();const tools=(j.tools||[]).map(t=>t.tool).join(', ');
-add('assistant',j.answer,(tools?'tools: '+tools+' · ':'')+j.provider);hist.push({{role:'user',content:q}},{{role:'assistant',content:j.answer}});}}
-catch(e){{w.remove();add('assistant','Request failed: '+e);}}}}
-form.addEventListener('submit',e=>{{e.preventDefault();ask(inp.value);}});
-box.querySelectorAll('.chips button').forEach(b=>b.addEventListener('click',()=>ask(b.dataset.q)));
-}})();
-</script>"""
+        api = url_for("api_bi", slug=slug, table="systems", fmt="csv", _external=True)
+        return (f'<h2>Downloads</h2><div class="card">{links}<p class="sub">Power BI / Tableau: connect to the CSV files, '
+                f'or to the live API, e.g. <code>{escape(api)}?scope=all</code> (tables: {", ".join(TABLES)}). '
+                'See docs/bi/ for the schema and dashboard guides.</p></div>')
 
     return app

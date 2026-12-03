@@ -8,13 +8,12 @@ Standards baseline: checked on 3 December 2026.
 
 ## 1. Design principles
 
-1. **Rules decide, LLMs explain.** Classification and scoring are deterministic Python (`pqc_compass/core`).
-   The optional LLM advisor only receives the finished results and writes a summary. It cannot change a
-   status or a score.
+1. **Deterministic rules.** Classification, scoring, roadmap, simulation and agility are deterministic Python
+   (`pqc_compass/core`). The same inventory always gives the same result, and every number traces to a rule.
 2. **Build on standards, don't invent formats.** Output is CycloneDX 1.7 CBOM (validated against the official
    JSON schema in the test suite). Algorithm status follows NIST.
-3. **Offline-first and private.** No network is needed to assess. The only LLM provider shipped is a local one
-   (Ollama). Live scanning is opt-in.
+3. **Offline-first and private.** No network is needed to assess, and no data leaves the server. Live scanning
+   is opt-in.
 4. **Unknown is a result, not a guess.** Anything the rules don't recognise is flagged `UNKNOWN` for review.
 
 ## 2. Classification (`core/classifier.py`)
@@ -353,7 +352,7 @@ signatures 2031-12-31). Rating *high*: no PQC roadmap, PQC date after the deadli
 system scoring 70+. *Medium*: roadmap unknown or not assessed, no delivery date, support ending before the deadline,
 no crypto-agility commitment. Actions include the contract clauses to add at renewal.
 
-## 11. Web app, CBOM import and the assistant agent
+## 11. Web app, CBOM import and BI exports
 
 **CBOM import (`core/cbom_import.py`).** Any CycloneDX 1.6/1.7 JSON with `cryptographic-asset` components is
 accepted. Roles come from `assetType`, `primitive`, `cryptoFunctions`, protocol type/version and certificate
@@ -367,12 +366,10 @@ under `<data>/runs/<org>/<run>/`. History is one entry per assessment date, late
 binds to localhost, optional basic login, 5 MB upload limit, whitelisted download names, cross-origin POSTs refused,
 strict Content-Security-Policy.
 
-**Assistant agent (`agent/`).** The model gets a system prompt that limits it to tool results, and eleven read-only
-tools: `get_summary`, `list_top_risks`, `get_system`, `get_remediation`, `get_roadmap`, `get_agility`,
-`get_hardware_plan`, `explain_algorithm`, `what_if`, `simulate_break`, `get_vendor_risk`. `what_if` re-scores a copy of one system with different
-algorithms and never changes the stored assessment. Providers: Ollama `/api/chat` or any OpenAI-compatible
-`/chat/completions` endpoint. Without a provider (or if it fails) questions are routed by keywords to the same tools,
-so answers stay deterministic and offline.
+**BI exports (`reporting/bi.py`).** Twelve tidy tables (systems, components, findings, tls_issues, phases,
+work_items, hardware, vendors, simulation_summary, simulation, agility, history) are written as CSV and as an Excel
+workbook, and served by the web API for the latest run or every assessment. Schema and Power BI / Tableau guides
+are in `docs/bi/`.
 
 ## 12. Limitations
 
@@ -380,7 +377,6 @@ so answers stay deterministic and offline.
 - `scan-tls` cannot test suites the local OpenSSL no longer ships, nor PQC groups with an `openssl` CLI older than 3.5;
   these are listed as untested. Use testssl.sh for a complete sweep.
 - The score is a prioritisation aid, not a probability of compromise.
-- An LLM may still phrase things wrongly; check the tool names shown under each answer and the report itself.
 
 ## References
 

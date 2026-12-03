@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .classifier import Classification, QuantumStatus, Role, classify
+from .classifier import Classification, Role, classify
 
 HYBRID_GROUPS = ("X25519MLKEM768", "SECP256R1MLKEM768", "SECP384R1MLKEM1024")
 
@@ -280,8 +280,3 @@ def parse_profile(data: dict | None) -> TlsProfile | None:
                       hsts=None if data.get("hsts") is None else ("" if data["hsts"] is False else str(data["hsts"])),
                       caa=None if caa is None else lst("caa"), ct_scts=None if ct is None else int(ct),
                       hpkp=bool(data.get("hpkp", False)))
-
-
-def ready_share(profile: TlsProfile) -> float:
-    comps = profile.components()
-    return sum(c.status in (QuantumStatus.RESISTANT, QuantumStatus.HYBRID) for c in comps) / len(comps) if comps else 0.0

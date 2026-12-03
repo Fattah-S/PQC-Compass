@@ -1,0 +1,6 @@
+organization,assessment_date,scenario,title,systems_hit,degraded,unaffected,time_to_recover_days,critical_fixed_72h_pct,recoverability
+Nile Example Bank,2026-12-03,crqc,"Quantum computer arrives: RSA, ECC and DH broken",11,0,1,400,12.5,0.461
+Nile Example Bank,2026-12-03,rsa,RSA broken today,6,0,6,360,0.0,0.335
+Nile Example Bank,2026-12-03,ecc,"Elliptic curves broken (ECDH, ECDSA, EdDSA)",6,1,5,360,25.0,0.644
+Nile Example Bank,2026-12-03,lattice,ML-KEM / lattice schemes broken,0,2,10,0,100.0,1.0
+Nile Example Bank,2026-12-03,sha256,SHA-256 weakened,4,0,8,360,0.0,0.388

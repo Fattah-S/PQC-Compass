@@ -1,0 +1,16 @@
+organization,assessment_date,asset_id,role,algorithm,status,recommendation
+Nile Example Bank,2027-06-03,swift-gateway,key_exchange,No forward secrecy,vulnerable,"Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer."
+Nile Example Bank,2027-06-03,swift-gateway,protocol,TLS 1.2,vulnerable,Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).
+Nile Example Bank,2027-06-03,swift-gateway,key_exchange,RSA-2048,vulnerable,"Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+Nile Example Bank,2027-06-03,swift-gateway,signature,RSA-2048,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+Nile Example Bank,2027-06-03,online-banking,signature,RSA-2048,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+Nile Example Bank,2027-06-03,online-banking,protocol,TLS 1.2,vulnerable,Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).
+Nile Example Bank,2027-06-03,online-banking,key_exchange,X25519,vulnerable,"Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+Nile Example Bank,2027-06-03,online-banking,key_exchange,ECDH-P-256,vulnerable,"Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+Nile Example Bank,2027-06-03,core-banking-db,key_exchange,RSA-2048,vulnerable,"Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+Nile Example Bank,2027-06-03,branch-vpn,signature,RSA-2048,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+Nile Example Bank,2027-06-03,mobile-api,signature,ECDSA-P-256,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+Nile Example Bank,2027-06-03,internal-pki,signature,RSA-4096,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+Nile Example Bank,2027-06-03,atm-firmware,signature,ECDSA-P-256,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+Nile Example Bank,2027-06-03,hr-saas,signature,RSA-2048,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
+Nile Example Bank,2027-06-03,admin-ssh,signature,Ed25519,vulnerable,"Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."

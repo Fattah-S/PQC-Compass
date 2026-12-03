@@ -82,10 +82,6 @@ class Store:
                              json.dumps(summary), json.dumps(agility, default=str), uploaded_by))
             return int(cur.lastrowid)
 
-    def update_run_agility(self, run_id: int, agility: dict) -> None:
-        with closing(self._conn()) as c, c:
-            c.execute("UPDATE runs SET agility_json=? WHERE id=?", (json.dumps(agility, default=str), run_id))
-
     def run(self, slug: str, run_id: int) -> dict | None:
         with closing(self._conn()) as c:
             row = c.execute("""SELECT r.*, o.slug, o.name AS org_name FROM runs r JOIN orgs o ON o.id=r.org_id
@@ -111,10 +107,6 @@ class Store:
                 "assets_ready_pct": s["assets_ready_pct"], "total_risk_score": s["total_risk_score"],
                 "agility_score": a.get("score", 0), "agility_level": a.get("level", 1)}
         return sorted(by_date.values(), key=lambda h: h["assessment_date"])
-
-    def delete_org(self, slug: str) -> None:
-        with closing(self._conn()) as c, c:
-            c.execute("DELETE FROM orgs WHERE slug=?", (slug,))
 
 
 def _run(row: sqlite3.Row) -> dict:

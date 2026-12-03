@@ -1,6 +1,6 @@
 """Rule-based quantum-vulnerability classifier.
 
-This module is the *ground truth* of PQC-Compass. It never calls an LLM.
+This module is the *ground truth* of PQC-Compass: deterministic rules only.
 Every classification is derived from a static rule table that cites the
 standard it comes from (NIST IR 8547 final, FIPS 203/204/205, SP 800-208,
 SP 800-131A). If an algorithm string cannot be matched, it is reported as

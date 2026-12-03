@@ -1,0 +1,2 @@
+organization,assessment_date,agility_score,level,level_name,next_level,process_reassessment_cadence,process_automated_discovery,process_unknowns_resolved,process_recoverability,pqc_bases
+Nile Example Bank,2026-12-03,49.8,3,Evaluated,Deploy hybrid ML-KEM on at least one priority system and reach a score of 60+.,0.3,0.0,0.98,0.461,lattice:2

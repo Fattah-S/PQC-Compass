@@ -5,18 +5,24 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pqc-compass"
 version = "0.1.0"
-description = "Crypto inventory, quantum-risk scoring and a phased post-quantum (PQC) migration roadmap, with CycloneDX CBOM output."
+description = "Self-hosted crypto-agility assessment: crypto inventory / CBOM, quantum-risk scoring, PQC migration roadmap, break simulation and BI exports."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 authors = [{ name = "Fattah-S" }]
-keywords = ["post-quantum", "pqc", "cbom", "cyclonedx", "cryptography", "ml-kem", "risk-assessment", "nist"]
+keywords = ["post-quantum", "pqc", "cbom", "cyclonedx", "cryptography", "crypto-agility", "ml-kem", "risk-assessment", "nist"]
 classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Security :: Cryptography",
   "Intended Audience :: Information Technology",
 ]
-dependencies = ["PyYAML>=6.0"]
+dependencies = ["PyYAML>=6.0", "openpyxl>=3.1"]
 
 [project.optional-dependencies]
 scan = ["cryptography>=42"]
@@ -28,6 +34,9 @@ pqc-compass = "pqc_compass.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/Fattah-S/PQC-Compass"
+Documentation = "https://github.com/Fattah-S/PQC-Compass/blob/main/docs/methodology.md"
+Changelog = "https://github.com/Fattah-S/PQC-Compass/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Fattah-S/PQC-Compass/issues"
 
 [tool.setuptools.packages.find]
 include = ["pqc_compass*"]

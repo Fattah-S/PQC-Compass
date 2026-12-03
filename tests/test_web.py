@@ -10,7 +10,7 @@ from pqc_compass.web import create_app
 
 @pytest.fixture
 def client(tmp_path):
-    return create_app(tmp_path, provider=None, users={}).test_client()
+    return create_app(tmp_path, users={}).test_client()
 
 
 def _upload(client, path, url="/assess", **extra):
@@ -26,7 +26,7 @@ def test_upload_report_and_history(client, example_path, example_later_path):
     page = client.get(loc)
     assert page.status_code == 200
     html = page.get_data(as_text=True)
-    for text in ("Crypto-agility: the end goal", "Journey: every assessment cycle", "Remediation per system", "Assistant"):
+    for text in ("Crypto-agility: the end goal", "Journey: every assessment cycle", "Remediation per system", "Downloads"):
         assert text in html
     hist = client.get("/api/org/nile-example-bank/history").get_json()
     assert [h["assessment_date"] for h in hist] == ["2026-12-03", "2027-06-03"]
@@ -56,20 +56,13 @@ def test_bad_upload_and_downloads(client, example_path):
     assert client.get("/org/nope/run/1").status_code == 404
 
 
-def test_chat_endpoint(client):
-    loc = client.post("/example").headers["Location"]
-    slug, run_id = loc.split("/")[2], loc.split("/")[4]
-    j = client.post(f"/api/chat/{slug}/{run_id}", json={"question": "What blocks our crypto-agility?"}).get_json()
-    assert j["provider"] == "rules" and "Crypto-agility" in j["answer"]
-
-
 def test_cross_origin_post_refused(client, example_path):
     r = client.post("/example", headers={"Origin": "https://evil.example"})
     assert r.status_code == 403
 
 
 def test_basic_auth(tmp_path):
-    c = create_app(tmp_path, provider=None, users={"risk": "s3cret"}).test_client()
+    c = create_app(tmp_path, users={"risk": "s3cret"}).test_client()
     assert c.get("/").status_code == 401
     token = base64.b64encode(b"risk:s3cret").decode()
     assert c.get("/", headers={"Authorization": f"Basic {token}"}).status_code == 200
@@ -84,3 +77,18 @@ def test_break_simulation_page(client):
     md = client.get(loc + "/simulate/crqc/playbook.md")
     assert md.status_code == 200 and md.get_data(as_text=True).startswith("# Emergency crypto replacement playbook")
     assert client.get(loc + "/simulate?scenario=nope").status_code == 404
+
+
+def test_bi_api_and_excel(client):
+    loc = client.post("/example").headers["Location"]
+    assert client.get(loc + "/file/results.xlsx").status_code == 200
+    assert client.get(loc + "/file/bi-data.zip").status_code == 200
+    latest = client.get("/api/org/nile-example-bank/bi/systems.json").get_json()
+    assert {r["assessment_date"] for r in latest} == {"2027-06-03"} and len(latest) == 12
+    every = client.get("/api/org/nile-example-bank/bi/systems.csv?scope=all").get_data(as_text=True).splitlines()
+    assert every[0].startswith("organization,assessment_date,asset_id") and len(every) == 1 + 24
+    hist = client.get("/api/org/nile-example-bank/bi/history.json").get_json()
+    assert [h["assessment_date"] for h in hist] == ["2026-12-03", "2027-06-03"]
+    z = client.get("/api/org/nile-example-bank/bi.zip")
+    assert z.status_code == 200 and z.data[:2] == b"PK"
+    assert client.get("/api/org/nile-example-bank/bi/nope.csv").status_code == 404

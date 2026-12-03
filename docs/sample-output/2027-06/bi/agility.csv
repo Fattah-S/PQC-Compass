@@ -1,0 +1,2 @@
+organization,assessment_date,agility_score,level,level_name,next_level,process_reassessment_cadence,process_automated_discovery,process_unknowns_resolved,process_recoverability,pqc_bases
+Nile Example Bank,2027-06-03,65.9,4,Migrating,"To become Agile: remove hard-coded crypto from critical systems (swift-gateway, atm-firmware); raise the score from 65.9 to 80+.",1.0,0.0,1.0,0.44,lattice:7;symmetric:1

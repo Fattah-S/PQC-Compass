@@ -1,5 +1,10 @@
 # PQC-Compass
 
+[![CI](https://github.com/Fattah-S/PQC-Compass/actions/workflows/ci.yml/badge.svg)](https://github.com/Fattah-S/PQC-Compass/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%20%7C%203.12%20%7C%203.13-blue)
+![CycloneDX](https://img.shields.io/badge/CBOM-CycloneDX%201.7-6f42c1)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **A self-hosted assessment tool that takes your crypto inventory or CBOM, tells you what is quantum-vulnerable and
 what to fix first, gives the remediation per system, and measures your journey to the end goal: crypto-agility.**
 
@@ -29,12 +34,28 @@ For each upload it produces:
 7. a **break simulation** ("what if RSA / ECC / ML-KEM / SHA-256 broke today?") with time to recover, and an
    **emergency replacement playbook** for tabletop exercises and the Business Continuity Plan;
 8. **third-party / vendor risk**: each vendor's PQC roadmap, dates and crypto-agility commitment, with contract actions;
-9. an **assistant agent** that answers questions about the results.
+9. **Excel and BI exports**: a filterable Excel workbook and tidy CSV tables (plus a read-only API) for interactive
+   dashboards in Power BI, Tableau or Excel.
 
-Classification and scoring are **rule-based** (NIST IR 8547 final, FIPS 203/204/205). The assistant only explains:
-it answers by calling the engine as tools and never decides what is vulnerable. Everything can run **offline**.
+Classification and scoring are **rule-based and deterministic** (NIST IR 8547 final, FIPS 203/204/205): the same
+inventory always gives the same result, and every number can be traced to a rule. Everything runs **offline**.
 
 ![Web report](docs/web-report.png)
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Inventory YAML<br/>or CycloneDX CBOM] --> B[Classifier<br/>NIST IR 8547, FIPS 203-205]
+    S[scan-tls / scan-certs] --> A
+    B --> C[Risk engine<br/>Mosca, HNDL, exposure, agility]
+    C --> D[Roadmap and<br/>remediation playbooks]
+    C --> E[Crypto-agility score<br/>and maturity level]
+    C --> F[Break simulation and<br/>emergency playbook]
+    C --> G[Vendor and<br/>hardware plans]
+    D & E & F & G --> H[Web dashboard, HTML, CBOM,<br/>Excel, CSV / BI API]
+    H -. next cycle: fix, re-upload .-> A
+```
 
 ## Quick start: web app
 
@@ -61,49 +82,6 @@ or set `PQC_COMPASS_USERS=alice:pass1,bob:pass2` for a basic login (uploads reco
 
 **API.** `POST /api/assess` (multipart `file`, optional `organization`) returns summary, agility and the report URL,
 so a pipeline can push a fresh CBOM after every build. `GET /api/org/<org>/history` returns the trend.
-
-### Prepare for the break
-
-The question is not only whether your crypto is secure today, but how fast you can replace it. The *Break simulation*
-page (and `break_simulation.json`, `emergency_playbook.md`) takes a scenario:
-
-| Scenario | What breaks |
-|---|---|
-| `crqc` | A quantum computer arrives: every RSA, ECC and DH key exchange and signature |
-| `rsa` | RSA of any size |
-| `ecc` | ECDH, ECDSA, EdDSA (hybrid ML-KEM still holds through its PQC half) |
-| `lattice` | ML-KEM / ML-DSA (hybrids keep their classical half) |
-| `sha256` | SHA-256 (hashes and MACs) |
-
-and shows the systems hit, the estimated days to replace each (from `crypto_agility`, hardware and vendor facts),
-the work per owner team, the time to recover, which critical systems can be fixed within 72 hours, and which would
-fail because the crypto is hard-coded. It generates the emergency playbook: roles, hour 0-4 / 4-24 / 24-72 timeline,
-systems in order with action and rollback. Run it as a tabletop exercise, record real change times, and update the
-inventory; recoverability is part of the crypto-agility score.
-
-![Break simulation](docs/break-simulation.png)
-
-### Vendors
-
-Add a `vendors:` list (name, `pqc_roadmap`, `pqc_available`, `agility_commitment`, `support_until`,
-`contract_renewal`) and set `vendor:` on systems. Each vendor gets a rating and actions, for example contract clauses
-at the next renewal: PQC by a date, algorithms changeable by configuration, a CBOM with each release, notification of
-crypto vulnerabilities. Vendors named on systems but not described are flagged as not assessed.
-
-### The assistant agent
-
-Every report has an *Assistant* panel: "What should we fix first?", "How do I fix online-banking?", "What if
-branch-vpn used X25519MLKEM768?", "What blocks our crypto-agility?". The agent has read-only tools over the
-assessment (summary, top risks, system detail, remediation playbook, roadmap, agility, hardware plan, algorithm
-classification, what-if re-scoring). Numbers in its answers come from those tools.
-
-| Mode | Set | Data leaves the server? |
-|---|---|---|
-| Rule-based (default) | nothing | no |
-| Local model via Ollama | `PQC_LLM_PROVIDER=ollama`, `PQC_LLM_MODEL=llama3.1` (needs a tool-calling model) | no |
-| OpenAI-compatible endpoint (vLLM, LM Studio, llama.cpp server, or a cloud API) | `PQC_LLM_PROVIDER=openai`, `PQC_LLM_BASE_URL`, `PQC_LLM_MODEL`, `PQC_LLM_API_KEY` | only if the endpoint is external |
-
-If the model is unreachable, the agent falls back to the rule-based answer.
 
 ## Quick start: command line
 
@@ -234,6 +212,34 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 - **Post-quantum preshared keys:** `X25519+PSK` (WireGuard `PresharedKey`) or `ECDH-P384+PPK` (IKEv2, RFC 8784) count as
   hybrid, and VPNs that can't do ML-KEM yet get this as their interim step.
 
+## Prepare for the break
+
+The question is not only whether your crypto is secure today, but how fast you can replace it. The *Break simulation*
+page (and `break_simulation.json`, `emergency_playbook.md`) takes a scenario:
+
+| Scenario | What breaks |
+|---|---|
+| `crqc` | A quantum computer arrives: every RSA, ECC and DH key exchange and signature |
+| `rsa` | RSA of any size |
+| `ecc` | ECDH, ECDSA, EdDSA (hybrid ML-KEM still holds through its PQC half) |
+| `lattice` | ML-KEM / ML-DSA (hybrids keep their classical half) |
+| `sha256` | SHA-256 (hashes and MACs) |
+
+and shows the systems hit, the estimated days to replace each (from `crypto_agility`, hardware and vendor facts),
+the work per owner team, the time to recover, which critical systems can be fixed within 72 hours, and which would
+fail because the crypto is hard-coded. It generates the emergency playbook: roles, hour 0-4 / 4-24 / 24-72 timeline,
+systems in order with action and rollback. Run it as a tabletop exercise, record real change times, and update the
+inventory; recoverability is part of the crypto-agility score.
+
+![Break simulation](docs/break-simulation.png)
+
+## Vendors
+
+Add a `vendors:` list (name, `pqc_roadmap`, `pqc_available`, `agility_commitment`, `support_until`,
+`contract_renewal`) and set `vendor:` on systems. Each vendor gets a rating and actions, for example contract clauses
+at the next renewal: PQC by a date, algorithms changeable by configuration, a CBOM with each release, notification of
+crypto vulnerabilities. Vendors named on systems but not described are flagged as not assessed.
+
 ## Outputs
 
 | File | What it is |
@@ -245,43 +251,48 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 | `break_simulation.json` | Every break scenario: systems hit, days per system, owners, time to recover |
 | `emergency_playbook.md` | Emergency replacement playbook for the quantum-computer scenario (roles, timeline, order, rollback) |
 | `vendor_risk.json` | Vendor ratings, issues and contract / procurement actions (also in `roadmap.md`) |
+| `results.xlsx` | Excel workbook with every table, filterable and colour-coded |
+| `bi/*.csv`, `bi-data.zip` | Tidy tables for Power BI / Tableau (schema in docs/bi/schema.md) |
 | `agility.json` | Crypto-agility score, maturity level, next-level requirements, per-system factors and blockers |
 | `hardware_plan.json` | Devices that need a PQC update or replacement, due dates aligned to end of support, budget per year (also in `roadmap.md`) |
 | `dashboard.html` | Self-contained visual report (no internet needed) |
-| `summary.md` | Executive summary |
+| `summary.md` | Executive summary (deterministic text from the results) |
 | `history.json` | Run history for trend tracking (with `--history`) |
 
 Use `--fail-under 80` in CI to fail a pipeline when readiness drops below a target.
 
-### Executive summary with a local LLM (optional)
+## Excel, Power BI and Tableau
 
-```bash
-ollama pull llama3.1
-pqc-compass assess my_org.yaml --advisor ollama --model llama3.1
+Every assessment also writes `results.xlsx` (Summary, Inventory, Crypto components, Risk register, TLS issues,
+Roadmap, Hardware, Vendors, Simulation, Journey; each sheet filterable, priorities and statuses colour-coded) and
+`bi/*.csv` (also as `bi-data.zip`). The CSV tables are tidy, with `organization` and `assessment_date` on every row,
+so runs can be appended for trends. The web app serves the same tables live:
+
+```
+GET /api/org/<org>/bi/<table>.csv          latest assessment (or ?run=<id>)
+GET /api/org/<org>/bi/<table>.csv?scope=all every assessment, for trends
+GET /api/org/<org>/bi.zip                  all tables
 ```
 
-The model sees only the computed results and is told not to change them. Inventory data stays on your machine.
+- **Schema:** [`docs/bi/schema.md`](docs/bi/schema.md) (columns are only added, never renamed).
+- **Power BI:** [`docs/bi/powerbi.md`](docs/bi/powerbi.md) with a ready Power Query script
+  ([`pqc_compass.pq`](docs/bi/pqc_compass.pq)) and DAX measures ([`measures.dax`](docs/bi/measures.dax)).
+- **Tableau:** [`docs/bi/tableau.md`](docs/bi/tableau.md).
 
-## Project status and next steps
+These are guides plus ready-to-paste queries and measures, not generated `.pbit` / `.twb` template files: those
+formats cannot be validated here without Power BI or Tableau, so the guides walk through building the dashboards
+from the tables in a few minutes.
 
-MVP (v0.1): manual inventory, rule-based classifier, risk engine, roadmap, CBOM, dashboard, history,
-certificate scanner, TLS scanner (versions, suites, groups), cipher-suite hygiene, per-platform remediation
-playbook with client-compatibility rollout, local LLM summary, CBOM import, crypto-agility score and maturity
-level, self-hosted web app with stored runs, assistant agent.
+## Status and roadmap
 
-Planned:
-- testssl.sh JSON import (complete legacy cipher sweep)
-- crt.sh / Certificate Transparency discovery
-- SSH and IKE probing, source-code crypto detection (import existing CBOM tools' output)
-- Configurable weights via YAML; more report languages
+Version 0.1.0, see [CHANGELOG.md](CHANGELOG.md). Planned next: testssl.sh JSON import, Certificate Transparency
+discovery, SSH and IKE probing, import from source-code crypto scanners, configurable weights and scenario
+assumptions via YAML.
 
-## Development
+## Contributing and security
 
-```bash
-pip install -e '.[dev]'
-pytest
-ruff check .
-```
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in
+[SECURITY.md](SECURITY.md). Never attach a real crypto inventory to an issue.
 
 ## References
 

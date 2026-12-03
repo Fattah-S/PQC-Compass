@@ -31,13 +31,11 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 def cmd_assess(args: argparse.Namespace) -> int:
-    from .llm.advisor import get_advisor
     from .pipeline import run
 
-    kwargs = {"model": args.model} if args.advisor == "ollama" and args.model else {}
     try:
         result = run(args.inventory, args.out, RiskConfig(crqc_year=args.crqc_year),
-                     history_path=args.history, advisor=get_advisor(args.advisor, **kwargs))
+                     history_path=args.history)
     except (InventoryError, ValueError) as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -123,9 +121,6 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("-o", "--out", default="output")
     a.add_argument("--history", help="JSON file that accumulates runs to track progress over time")
     a.add_argument("--crqc-year", type=int, default=2035, help="planning horizon for a quantum computer (default 2035)")
-    a.add_argument("--advisor", choices=["template", "ollama"], default="template",
-                   help="executive summary writer (ollama = local LLM)")
-    a.add_argument("--model", help="model name for --advisor ollama")
     a.add_argument("--fail-under", type=float, help="exit non-zero if readiness %% is below this (for CI)")
     a.set_defaults(func=cmd_assess)
 
@@ -142,7 +137,7 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("-o", "--out")
     t.set_defaults(func=cmd_scan_tls)
 
-    w = sub.add_parser("serve", help="run the self-hosted web app: upload inventory/CBOM, keep every run, dashboard, assistant")
+    w = sub.add_parser("serve", help="run the self-hosted web app: upload inventory/CBOM, keep every run, dashboard, break simulation, BI exports")
     w.add_argument("--host", default="127.0.0.1")
     w.add_argument("--port", type=int, default=8080)
     w.add_argument("--data", default=os.environ.get("PQC_COMPASS_DATA", "./data"), help="where runs and the SQLite DB are stored")

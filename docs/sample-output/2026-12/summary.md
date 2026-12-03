@@ -16,8 +16,6 @@ Assessment date: 2026-12-03
 
 ## Executive summary
 
-_Deterministic summary._
-
 Nile Example Bank is 44.7% quantum-ready across 47 crypto components in 12 systems, with 10.1% of the quantum risk already removed. 5 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 2 system(s) have no forward secrecy (Online banking portal, Payments messaging gateway): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 7 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Payments messaging gateway, Branch site-to-site VPN, Core banking database. Highest-priority systems: Online banking portal (critical, 100.0), Payments messaging gateway (critical, 100.0), Branch site-to-site VPN (critical, 88.5). Next milestone: "Foundation: inventory, ownership and governance", currently 97.9% done, target 2027-03-03.
 
 ## Crypto-agility
