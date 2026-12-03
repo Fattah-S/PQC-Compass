@@ -71,6 +71,28 @@ system is migrated.
 
 All weights are fields of `RiskConfig` and can be changed in code. Document any change with the results.
 
+### Interim protection (compensating controls)
+
+Some systems cannot be migrated soon: the algorithm is hard-coded in firmware, the vendor has no PQC release,
+or the hardware must be replaced. The NSA's December 2026 advisory (see references) tells NSS owners to inventory
+cryptographic dependencies, assess risk, then triage and "implement mitigations now", and to plan for fielded
+equipment "including hardware replacement when necessary". PQC-Compass turns that into an explicit interim step.
+
+A system gets `interim_controls` when its score is **≥ 30** and either its crypto-agility is **low / hard-coded**
+or it is already **at harvest-now-decrypt-later risk**. The recommended controls depend on the system:
+
+- always: isolate it in its own segment with an allow-list; log and monitor; record a dated risk exception with the
+  replacement plan (vendor PQC release or hardware replacement);
+- internet/partner-exposed with weak key exchange: front it with a PQC-capable gateway or reverse proxy
+  (TLS 1.3 + X25519MLKEM768);
+- VPN, database, storage, application, IoT: carry its traffic inside a PQC-capable tunnel (IKEv2 + ML-KEM, RFC 9370);
+- data that must stay secret 10+ years: minimise and re-encrypt what is stored;
+- signing systems and PKI: keep keys in an HSM, restrict signing, monitor for unexpected certificates/artefacts.
+
+When controls are in place, list them under `compensating_controls` in the inventory. That moves the
+*Interim protection* phase forward but **does not lower the risk score**: the crypto is still quantum-vulnerable,
+so the system stays in the register until it is really migrated.
+
 ## 4. Readiness metrics (what "results" means)
 
 | Metric | Definition |
@@ -92,9 +114,10 @@ Work items inside a phase are sorted by system risk score.
 |---|---|---|---|
 | 0 | Foundation: inventory, ownership, governance | all components known (not `unknown`) | assessment + 3 months |
 | 1 | Quick wins: remove crypto broken today | no `broken` component | assessment + 6 months |
-| 2 | Key establishment (HNDL) | protocol + key-exchange components ready | 31 Dec 2029 (before 2030 deprecation and TLS 1.3 deadline) |
-| 3 | Data at rest, applications, crypto-agility | cipher/hash/mac components ready; refactor hard-coded/low-agility systems with score ≥ 30 | 31 Dec 2030 |
-| 4 | Signatures and PKI | signature components ready | 31 Dec 2031 (M-26-15 signature phase); everything by 2035 |
+| 2 | Interim protection until migration | at-risk, hard-to-migrate systems that list applied `compensating_controls` | assessment + 6 months |
+| 3 | Key establishment (HNDL) | protocol + key-exchange components ready | 31 Dec 2029 (before 2030 deprecation and TLS 1.3 deadline) |
+| 4 | Data at rest, applications, crypto-agility | cipher/hash/mac components ready; refactor hard-coded/low-agility systems with score ≥ 30 | 31 Dec 2030 |
+| 5 | Signatures and PKI | signature components ready | 31 Dec 2031 (M-26-15 signature phase); everything by 2035 |
 
 The dates mirror US federal deadlines because they are the most concrete public timeline. Other organisations
 can treat them as a reference and adjust.
@@ -113,6 +136,7 @@ can treat them as a reference and adjust.
 - NIST SP 800-208, SP 800-131A Rev.2, SP 800-232 (Ascon)
 - NIST SP 1800-38, *Migration to Post-Quantum Cryptography* (NCCoE practice guide)
 - OMB M-26-15, *Execution of the Migration to Post-Quantum Cryptography* (24 June 2026)
+- NSA, *NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems*, press release, 2 Dec 2026, announcing the Cybersecurity Advisory *Immediate Actions to Push Toward Post-Quantum* (dated 1 Dec 2026): https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/ (advisory PDF: https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF). Quoted lines come from the press release; the PDF itself was not reviewed for this version.
 - CISA, *Product Categories for Technologies That Use Post-Quantum Cryptography Standards* (23 Jan 2026)
 - CycloneDX 1.7 specification and the OWASP *Authoritative Guide to CBOM*: https://cyclonedx.org/capabilities/cbom/
 - M. Mosca, *Cybersecurity in an era with quantum computers: will we be ready?* (2018)

@@ -42,6 +42,7 @@ class Asset:
     owner: str | None
     crypto: dict[Role, list[str]]
     notes: str | None = None
+    compensating_controls: list[str] = field(default_factory=list)
     vendor: str | None = None
     components: list[Classification] = field(default_factory=list)
 
@@ -134,6 +135,7 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             id=aid, name=str(a.get("name") or aid), type=atype, exposure=exposure,
             data_lifetime_years=lifetime, crypto_agility=agility, criticality=criticality,
             owner=a.get("owner"), crypto=crypto, notes=a.get("notes"), vendor=a.get("vendor"),
+            compensating_controls=_as_list(a.get("compensating_controls")),
         ))
 
     if errors:

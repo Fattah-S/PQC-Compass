@@ -1,7 +1,7 @@
 [
   {
     "assessment_date": "2026-12-03",
-    "recorded_at": "2026-12-03T17:21:10+00:00",
+    "recorded_at": "2026-12-03T17:41:34+00:00",
     "readiness_pct": 47.2,
     "assets_ready_pct": 0.0,
     "risk_reduction_pct": 12.0,
@@ -16,6 +16,7 @@
     "phase_progress": {
       "foundation": 97.2,
       "quick-wins": 88.9,
+      "interim-protection": 0.0,
       "key-establishment": 35.7,
       "data-and-agility": 85.7,
       "signatures-pki": 0.0
@@ -23,7 +24,7 @@
   },
   {
     "assessment_date": "2027-06-03",
-    "recorded_at": "2026-12-03T17:21:10+00:00",
+    "recorded_at": "2026-12-03T17:41:34+00:00",
     "readiness_pct": 69.4,
     "assets_ready_pct": 10.0,
     "risk_reduction_pct": 25.5,
@@ -38,6 +39,7 @@
     "phase_progress": {
       "foundation": 100.0,
       "quick-wins": 100.0,
+      "interim-protection": 40.0,
       "key-establishment": 78.6,
       "data-and-agility": 100.0,
       "signatures-pki": 0.0

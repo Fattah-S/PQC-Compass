@@ -60,7 +60,7 @@ def test_example_assessment_and_roadmap():
     assert inv.assessment_date == dt.date(2026, 12, 3)
     assert a.risks == sorted(a.risks, key=lambda r: -r.score)
     phases = build_roadmap(a)
-    assert [p.key for p in phases] == ["foundation", "quick-wins", "key-establishment", "data-and-agility", "signatures-pki"]
+    assert [p.key for p in phases] == ["foundation", "quick-wins", "interim-protection", "key-establishment", "data-and-agility", "signatures-pki"]
     assert all(0 <= p.progress_pct <= 100 for p in phases)
     # every broken component is a quick-win work item
     quick = {(i.asset_id, i.current) for i in phases[1].items}
@@ -73,3 +73,25 @@ def test_progress_improves_after_migration():
     after = assess(load_inventory(ROOT / "examples" / "nile_bank_2027-06.yaml"))
     assert after.readiness_pct > before.readiness_pct
     assert after.risk_reduction_pct > before.risk_reduction_pct
+
+
+def test_interim_controls_for_hard_to_migrate_systems():
+    r = assess(_inv(crypto_agility="hardcoded", exposure="partner", type="application",
+                    crypto={"protocol": "TLS 1.2", "key_exchange": "RSA-2048"})).risks[0]
+    assert r.needs_interim and not r.interim_applied
+    text = " ".join(r.interim_controls)
+    assert "Isolate" in text and "gateway" in text and "tunnel" in text
+
+
+def test_no_interim_for_easy_or_safe_systems():
+    assert not assess(_inv(crypto_agility="high", data_lifetime_years=1)).risks[0].needs_interim
+    assert not assess(_inv(crypto_agility="hardcoded", crypto={"key_exchange": "ML-KEM-768"})).risks[0].needs_interim
+
+
+def test_applied_controls_move_interim_phase_but_not_score():
+    before = assess(_inv(crypto_agility="hardcoded"))
+    after = assess(_inv(crypto_agility="hardcoded", compensating_controls=["Own VLAN"]))
+    assert before.risks[0].score == after.risks[0].score
+    p_before = next(p for p in build_roadmap(before) if p.key == "interim-protection")
+    p_after = next(p for p in build_roadmap(after) if p.key == "interim-protection")
+    assert p_before.progress_pct == 0 and p_after.progress_pct == 100 and not p_after.items

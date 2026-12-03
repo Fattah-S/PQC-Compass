@@ -6,9 +6,10 @@ Assessment date: 2027-06-03 · Overall readiness: **69.4%** · Risk removed: **2
 |---|---|---|---|
 | 0. Foundation: inventory, ownership and governance | 2027-09-03 | 100.0% (36/36) | 0 |
 | 1. Quick wins: remove crypto that is broken today | 2027-12-03 | 100.0% (36/36) | 0 |
-| 2. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 78.6% (11/14) | 3 |
-| 3. Data at rest, applications and crypto-agility | 2030-12-31 | 100.0% (14/14) | 5 |
-| 4. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
+| 2. Interim protection until migration | 2027-12-03 | 40.0% (2/5) | 3 |
+| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 78.6% (11/14) | 3 |
+| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 100.0% (14/14) | 5 |
+| 5. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
 
 ## Phase 0: Foundation: inventory, ownership and governance
 
@@ -42,7 +43,28 @@ _No open work items in this phase._
 
 _No open work items in this phase._
 
-## Phase 2: Key establishment: stop harvest-now-decrypt-later
+## Phase 2: Interim protection until migration
+
+**Goal:** Reduce exposure now for high-risk systems that are hard to migrate (code changes, vendor release or new hardware) or already at harvest-now-decrypt-later risk: isolate them, tunnel their traffic, and track a dated exception.
+
+**Target:** 2027-12-03 · **Progress:** 40.0% · **Exit criteria:** Every system that needs interim protection lists its applied compensating_controls in the inventory.
+
+**Requirements**
+
+- [ ] Segment and allow-list every system in this phase; remove direct internet/partner exposure where possible.
+- [ ] Route traffic over untrusted networks through PQC-capable gateways or tunnels (TLS 1.3 hybrid / IKEv2 + ML-KEM).
+- [ ] Ask each vendor for a dated PQC release; if none, budget hardware/software replacement.
+- [ ] Record a risk exception (owner, review date, replacement plan) and list the applied controls in the inventory under compensating_controls so progress is measured.
+
+**Work items (highest risk first)**
+
+| # | Asset | Owner | Priority | Current | Action |
+|---|---|---|---|---|---|
+| 1 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 2 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 3 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | interim: crypto_agility=hardcoded | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+
+## Phase 3: Key establishment: stop harvest-now-decrypt-later
 
 **Goal:** Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.
 
@@ -64,7 +86,7 @@ _No open work items in this phase._
 | 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
 | 3 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
 
-## Phase 3: Data at rest, applications and crypto-agility
+## Phase 4: Data at rest, applications and crypto-agility
 
 **Goal:** Make stored data and application crypto quantum-resistant and easy to change.
 
@@ -87,7 +109,7 @@ _No open work items in this phase._
 | 4 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 5 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 
-## Phase 4: Signatures and PKI
+## Phase 5: Signatures and PKI
 
 **Goal:** Migrate certificates, CAs and code/firmware signing to post-quantum signatures.
 

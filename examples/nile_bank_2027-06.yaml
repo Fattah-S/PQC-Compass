@@ -59,6 +59,9 @@ assets:
     key_exchange: RSA-2048
     cipher: AES-256-CBC
     hash: SHA-256
+  compensating_controls:
+  - Isolated DB segment, app-tier allow-list only
+  - 'Exception RX-2027-05: DEK re-wrap planned with KMS upgrade'
 - id: internal-pki
   name: Internal issuing CA
   type: pki
@@ -84,6 +87,10 @@ assets:
     key_exchange: RSA-2048
     signature: RSA-2048
     cipher: AES-256-GCM
+  compensating_controls:
+  - Dedicated payments VLAN with allow-listed peers
+  - Partner link carried over IKEv2 + ML-KEM tunnel
+  - Risk exception RX-2027-04, review 2027-12; vendor PQC release requested
 - id: admin-ssh
   name: Server administration (SSH)
   type: ssh

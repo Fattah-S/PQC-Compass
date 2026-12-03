@@ -23,6 +23,10 @@
 #   cipher        e.g. AES-256-GCM, AES-128-CBC, ChaCha20-Poly1305, 3DES
 #   hash          e.g. SHA-256, SHA-384, SHA3-256, SHA-1
 #   mac           e.g. HMAC-SHA256
+#
+# compensating_controls (optional): interim controls already applied to a system that
+#   cannot be migrated yet (segmentation, PQC tunnel, risk exception ...). Listing them
+#   moves the "Interim protection" roadmap phase forward. They do NOT change the crypto score.
 # ------------------------------------------------------------------
 
 organization:
@@ -46,4 +50,5 @@ assets:
       signature: RSA-2048
       cipher: AES-128-GCM
       hash: SHA-256
+    compensating_controls: []    # e.g. ["Own VLAN, allow-listed clients", "Exception RX-12, review 2027-06"]
     notes: ""

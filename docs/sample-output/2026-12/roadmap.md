@@ -6,9 +6,10 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 |---|---|---|---|
 | 0. Foundation: inventory, ownership and governance | 2027-03-03 | 97.2% (35/36) | 1 |
 | 1. Quick wins: remove crypto that is broken today | 2027-06-03 | 88.9% (32/36) | 4 |
-| 2. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 35.7% (5/14) | 6 |
-| 3. Data at rest, applications and crypto-agility | 2030-12-31 | 85.7% (12/14) | 5 |
-| 4. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
+| 2. Interim protection until migration | 2027-06-03 | 0.0% (0/6) | 6 |
+| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 35.7% (5/14) | 6 |
+| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 85.7% (12/14) | 5 |
+| 5. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
 
 ## Phase 0: Foundation: inventory, ownership and governance
 
@@ -53,7 +54,31 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 | 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | cipher: 3DES | Replace with AES-256-GCM or ChaCha20-Poly1305. |
 | 4 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | hash: SHA-1 | Replace with SHA-256/384 or SHA-3. |
 
-## Phase 2: Key establishment: stop harvest-now-decrypt-later
+## Phase 2: Interim protection until migration
+
+**Goal:** Reduce exposure now for high-risk systems that are hard to migrate (code changes, vendor release or new hardware) or already at harvest-now-decrypt-later risk: isolate them, tunnel their traffic, and track a dated exception.
+
+**Target:** 2027-06-03 · **Progress:** 0.0% · **Exit criteria:** Every system that needs interim protection lists its applied compensating_controls in the inventory.
+
+**Requirements**
+
+- [ ] Segment and allow-list every system in this phase; remove direct internet/partner exposure where possible.
+- [ ] Route traffic over untrusted networks through PQC-capable gateways or tunnels (TLS 1.3 hybrid / IKEv2 + ML-KEM).
+- [ ] Ask each vendor for a dated PQC release; if none, budget hardware/software replacement.
+- [ ] Record a risk exception (owner, review date, replacement plan) and list the applied controls in the inventory under compensating_controls so progress is measured.
+
+**Work items (highest risk first)**
+
+| # | Asset | Owner | Priority | Current | Action |
+|---|---|---|---|---|---|
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | interim: crypto_agility=hardcoded, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 2 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | interim: crypto_agility=medium, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | interim: crypto_agility=low, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 4 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | interim: crypto_agility=low, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 5 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 6 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | interim: crypto_agility=hardcoded | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+
+## Phase 3: Key establishment: stop harvest-now-decrypt-later
 
 **Goal:** Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.
 
@@ -78,7 +103,7 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 | 5 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
 | 6 | Mobile app API gateway (`mobile-api`) | Digital Channels | critical (79.6) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
 
-## Phase 3: Data at rest, applications and crypto-agility
+## Phase 4: Data at rest, applications and crypto-agility
 
 **Goal:** Make stored data and application crypto quantum-resistant and easy to change.
 
@@ -101,7 +126,7 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 | 4 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 5 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 
-## Phase 4: Signatures and PKI
+## Phase 5: Signatures and PKI
 
 **Goal:** Migrate certificates, CAs and code/firmware signing to post-quantum signatures.
 

@@ -55,6 +55,10 @@ class TemplateAdvisor:
         if s["mosca_at_risk_assets"]:
             lines.append(f"{s['mosca_at_risk_assets']} system(s) carry data that must stay secret beyond the time left to "
                          "migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there.")
+        pending = [r for r in assessment.risks if r.needs_interim and not r.interim_applied]
+        if pending:
+            lines.append(f"{len(pending)} high-risk system(s) need interim isolation or compensating controls now, "
+                         "because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: " + ", ".join(r.asset.name for r in pending[:4]) + ".")
         if f["top_risks"]:
             tops = ", ".join(f"{t['system']} ({t['priority']}, {t['score']})" for t in f["top_risks"])
             lines.append(f"Highest-priority systems: {tops}.")

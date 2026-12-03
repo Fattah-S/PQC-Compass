@@ -109,6 +109,10 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
             f'<span class="chip" style="border-color:var(--{c.status.value});color:var(--{c.status.value})" '
             f'title="{escape(c.reason)}">{escape(c.role.value)}: {escape(c.name)}</span>' for c in a.components)
         action = escape(r.findings[0].recommendation) if r.findings else "Quantum-ready"
+        if r.needs_interim:
+            state = "applied" if r.interim_applied else "needed now"
+            action += (f'<br><span class="badge" style="background:var(--{"hybrid" if r.interim_applied else "vulnerable"})"'
+                       f' title="{escape(" ".join(r.interim_controls))}">Interim isolation {state}</span>')
         rows.append(
             f'<tr><td class="n">{i}</td><td><strong>{escape(a.name)}</strong><br><span class="sub">{escape(a.type)}'
             f' · {escape(a.exposure)} · {a.data_lifetime_years:g}y data</span></td>'

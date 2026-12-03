@@ -180,4 +180,38 @@ def build_roadmap(assessment: Assessment) -> list[Phase]:
             progress_pct=round(100 * ready / len(scope), 1) if scope else 100.0,
             in_scope=len(scope), ready=ready, items=items,
         ))
+    phases.insert(2, _interim_phase(assessment, date))
+    for n, p in enumerate(phases):
+        p.number = n
     return phases
+
+
+def _interim_phase(assessment: Assessment, date: dt.date) -> Phase:
+    """Asset-level phase: protect at-risk systems that cannot be migrated soon.
+
+    Progress = share of those systems whose inventory entry lists the compensating controls applied.
+    """
+    needing = [r for r in assessment.risks if r.needs_interim]
+    applied = [r for r in needing if r.interim_applied]
+    items = [
+        WorkItem(r.asset.id, r.asset.name, r.asset.type, r.asset.owner, r.score, r.priority, "interim",
+                 f"crypto_agility={r.asset.crypto_agility}" + (", HNDL at risk" if r.mosca_at_risk else ""), "interim",
+                 "<br>".join(f"• {c}" for c in r.interim_controls))
+        for r in needing if not r.interim_applied
+    ]
+    return Phase(
+        number=2, key="interim-protection", title="Interim protection until migration",
+        goal="Reduce exposure now for high-risk systems that are hard to migrate (code changes, vendor release or new "
+             "hardware) or already at harvest-now-decrypt-later risk: isolate them, tunnel their traffic, and track a dated exception.",
+        target=_months(date, 6),
+        requirements=[
+            "Segment and allow-list every system in this phase; remove direct internet/partner exposure where possible.",
+            "Route traffic over untrusted networks through PQC-capable gateways or tunnels (TLS 1.3 hybrid / IKEv2 + ML-KEM).",
+            "Ask each vendor for a dated PQC release; if none, budget hardware/software replacement.",
+            ("Record a risk exception (owner, review date, replacement plan) and list the applied controls in the "
+            "inventory under compensating_controls so progress is measured."),
+        ],
+        exit_criteria="Every system that needs interim protection lists its applied compensating_controls in the inventory.",
+        progress_pct=round(100 * len(applied) / len(needing), 1) if needing else 100.0,
+        in_scope=len(needing), ready=len(applied), items=items,
+    )

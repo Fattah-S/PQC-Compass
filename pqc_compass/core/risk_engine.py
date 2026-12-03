@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 
-from .classifier import CONFIDENTIALITY_ROLES, Classification, QuantumStatus
+from .classifier import CONFIDENTIALITY_ROLES, Classification, QuantumStatus, Role
 from .inventory import Asset, Inventory
 
 EXPOSURE_FACTOR = {"internet": 1.0, "partner": 0.7, "internal": 0.4, "isolated": 0.15}
@@ -77,6 +77,15 @@ class AssetRisk:
     mosca_at_risk: bool          # x + y > z with vulnerable confidentiality crypto
     readiness: float             # 0..1 share of this asset's crypto components that are quantum-ready
     findings: list[Finding] = field(default_factory=list)
+    interim_controls: list[str] = field(default_factory=list)  # recommended until the system can be migrated
+
+    @property
+    def needs_interim(self) -> bool:
+        return bool(self.interim_controls)
+
+    @property
+    def interim_applied(self) -> bool:
+        return bool(self.asset.compensating_controls)
 
     @property
     def worst_status(self) -> QuantumStatus:
@@ -97,6 +106,8 @@ class AssetRisk:
                         "exposure": self.exposure_factor, "agility": self.agility_factor,
                         "criticality": self.criticality_factor},
             "findings": [asdict(f) for f in self.findings],
+            "interim_controls": self.interim_controls,
+            "compensating_controls_applied": self.asset.compensating_controls,
         }
 
 
@@ -189,8 +200,42 @@ def score_asset(asset: Asset, config: RiskConfig, year: int) -> AssetRisk:
         Finding(asset.id, comp.role.value, comp.name, comp.status.value, comp.reason, comp.recommendation, list(comp.references))
         for comp in comps if not comp.status.is_ready
     ]
-    return AssetRisk(asset, score, priority_band(score), round(vuln, 2), round(lifetime, 2), e, a, c,
+    risk = AssetRisk(asset, score, priority_band(score), round(vuln, 2), round(lifetime, 2), e, a, c,
                      migration, mosca, round(readiness, 3), findings)
+    risk.interim_controls = interim_controls(risk, year, config)
+    return risk
+
+
+def interim_controls(r: AssetRisk, year: int, config: RiskConfig) -> list[str]:
+    """Compensating controls for systems that are at risk but cannot be migrated soon.
+
+    Triggered when a system scores medium or higher and either has low/hard-coded crypto-agility
+    (needs code changes, a vendor release or a hardware refresh) or is already at
+    harvest-now-decrypt-later risk. These reduce exposure while the real fix is planned; they do
+    not make the crypto quantum-safe, so the system stays in the register until it is migrated.
+    """
+    a = r.asset
+    if r.score < 30 or not (a.crypto_agility in ("low", "hardcoded") or r.mosca_at_risk):
+        return []
+    comps = a.components
+    weak_conf = any(c.role in CONFIDENTIALITY_ROLES and not c.status.is_ready for c in comps)
+    weak_sig = any(c.role == Role.SIGNATURE and not c.status.is_ready for c in comps)
+    out = ["Isolate the system: put it in its own network segment and allow-list who and what can reach it."]
+    if a.exposure in ("internet", "partner") and weak_conf:
+        out.append("Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy "
+                   "(TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.")
+    if weak_conf and a.type in ("vpn", "database", "storage", "application", "iot", "other"):
+        out.append("Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM "
+                   "additional key exchange, RFC 9370) until the system itself is upgraded.")
+    if weak_conf and a.data_lifetime_years >= 10:
+        out.append("Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt "
+                   "archives with AES-256 under quantum-safe key wrapping.")
+    if weak_sig and a.type in ("code_signing", "pki", "certificate"):
+        out.append("Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates "
+                   "or signed artefacts.")
+    out.append("Log and monitor access; record a risk exception with owner, review date and the replacement plan "
+               "(vendor PQC release or hardware replacement).")
+    return out
 
 
 def assess(inventory: Inventory, config: RiskConfig | None = None) -> Assessment:

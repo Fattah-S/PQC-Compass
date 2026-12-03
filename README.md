@@ -63,6 +63,11 @@ assets:
 
 See [`templates/manual_input.yaml`](templates/manual_input.yaml) for every allowed value.
 
+Systems that are at risk but can't be migrated soon (hard-coded crypto, no vendor PQC release) get **interim
+controls** in the output: isolate, front with a PQC gateway, tunnel, and track a dated exception. When you apply
+them, list them under `compensating_controls` and the *Interim protection* phase moves forward. The risk score
+doesn't drop, because the crypto is still vulnerable.
+
 ### Discover instead of typing
 
 ```bash
@@ -92,9 +97,10 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 |---|---|---|
 | 0 | Foundation: inventory, owners, governance, resolve unknowns | +3 months |
 | 1 | Quick wins: remove crypto broken today (TLS 1.0/1.1, SHA-1, 3DES, RSA-1024) | +6 months |
-| 2 | Key establishment: hybrid ML-KEM (X25519MLKEM768) for TLS, VPN, SSH | end of 2029 |
-| 3 | Data at rest, applications, crypto-agility | end of 2030 |
-| 4 | Signatures and PKI: ML-DSA, SLH-DSA, LMS/XMSS | end of 2031 (all by 2035) |
+| 2 | Interim protection: isolate, tunnel and track exceptions for at-risk systems that can't migrate soon | +6 months |
+| 3 | Key establishment: hybrid ML-KEM (X25519MLKEM768) for TLS, VPN, SSH | end of 2029 |
+| 4 | Data at rest, applications, crypto-agility | end of 2030 |
+| 5 | Signatures and PKI: ML-DSA, SLH-DSA, LMS/XMSS | end of 2031 (all by 2035) |
 
 ## Outputs
 
@@ -140,7 +146,7 @@ ruff check .
 
 ## References
 
-NIST IR 8547 (final, Oct 2026) · FIPS 203/204/205 · NIST SP 1800-38 · NIST SP 800-208 · OMB M-26-15 ·
+NIST IR 8547 (final, Oct 2026) · FIPS 203/204/205 · NIST SP 1800-38 · NIST SP 800-208 · OMB M-26-15 · NSA PQC advisory (Dec 2026) ·
 CISA PQC product categories (Jan 2026) · CycloneDX 1.7 CBOM. Details in [`docs/methodology.md`](docs/methodology.md).
 
 ## License
