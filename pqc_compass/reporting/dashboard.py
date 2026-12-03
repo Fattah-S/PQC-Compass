@@ -114,8 +114,37 @@ def _agility(ag) -> str:
             + '</div>')
 
 
+def _break_section(sims, vendors, sim_link=None) -> str:
+    html = ""
+    if sims:
+        def title(k, s):
+            t = escape(s.scenario.title)
+            return f'<a href="{escape(sim_link(k))}">{t}</a>' if sim_link else t
+
+        rows = "".join(
+            f'<tr><td>{title(k, s)}</td><td class="n">{len(s.broken)}</td>'
+            f'<td class="n">{s.time_to_recover_days} days</td><td class="n">{s.critical_in_72h_pct}%</td>'
+            f'<td>{escape(", ".join(x.asset_id for x in s.broken if x.hardcoded)) or "-"}</td></tr>'
+            for k, s in sims.items())
+        html += ('<h2>Prepare for the break</h2><div class="card tw"><p class="sub">If an algorithm broke today: '
+                 'systems hit, estimated time to recover (busiest owner team), and critical systems fixed within 72 hours. '
+                 'Planning assumptions; replace them with times measured in tabletop exercises.</p><table><thead><tr>'
+                 '<th>Scenario</th><th>Systems hit</th><th>Time to recover</th><th>Critical in 72 h</th>'
+                 f'<th>Would fail (hard-coded)</th></tr></thead><tbody>{rows}</tbody></table></div>')
+    if vendors:
+        rows = "".join(
+            f'<tr><td><strong>{escape(v.name)}</strong></td><td><span class="badge" style="background:var(--'
+            f'{ {"high": "critical", "medium": "medium", "low": "low"}[v.rating] })">{v.rating}</span></td>'
+            f'<td>{escape(", ".join(v.systems) or "-")}</td><td>{escape(v.needed_by or "-")}</td>'
+            f'<td>{escape(" ".join(v.issues))}</td></tr>' for v in vendors)
+        html += ('<h2>Third-party / vendor risk</h2><div class="card tw"><table><thead><tr><th>Vendor</th><th>Rating</th>'
+                 f'<th>Systems</th><th>Needed by</th><th>Issues</th></tr></thead><tbody>{rows}</tbody></table></div>')
+    return html
+
+
 def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[dict] | None = None,
-                     hardware: list | None = None, agility=None, header_html: str = "", extra_html: str = "") -> str:
+                     hardware: list | None = None, agility=None, header_html: str = "", extra_html: str = "",
+                     sims=None, vendors=None, sim_link=None) -> str:
     inv = assessment.inventory
     s = assessment.summary()
     history = history or []
@@ -171,6 +200,7 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
 {_kpi(str(sum(h.support == "no" for h in hardware or [])), "Devices that need replacement for PQC") if hardware else ""}
 </div>
 {_agility(agility)}
+{_break_section(sims, vendors, sim_link)}
 <h2>Crypto status</h2><div class="card">{_status_bar(s["status_counts"])}</div>
 <h2>Roadmap progress</h2><div class="card">{phase_html}</div>
 <h2>Trend</h2><div class="card">{_trend(history)}</div>
@@ -185,7 +215,8 @@ scores are a prioritisation aid, not a guarantee. See docs/methodology.md.</foot
 
 
 def write_dashboard(assessment: Assessment, phases: list[Phase], out_dir: Path, history: list[dict] | None = None,
-                    hardware: list | None = None, agility=None) -> Path:
+                    hardware: list | None = None, agility=None, sims=None, vendors=None) -> Path:
     path = out_dir / "dashboard.html"
-    path.write_text(render_dashboard(assessment, phases, history, hardware, agility), encoding="utf-8")
+    path.write_text(render_dashboard(assessment, phases, history, hardware, agility, sims=sims, vendors=vendors),
+                    encoding="utf-8")
     return path

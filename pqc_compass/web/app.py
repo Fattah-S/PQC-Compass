@@ -7,6 +7,8 @@ Routes
   GET  /org/<slug>                        latest run of an organisation
   GET  /org/<slug>/run/<id>               report: KPIs, crypto-agility, journey, register, remediation, assistant
   GET  /org/<slug>/run/<id>/file/<name>   download a generated file or the uploaded inventory
+  GET  /org/<slug>/run/<id>/simulate      break simulation / tabletop for a scenario (?scenario=crqc|rsa|ecc|lattice|sha256)
+  GET  /org/<slug>/run/<id>/simulate/<scenario>/playbook.md   emergency replacement playbook (exercise report)
   POST /api/chat/<slug>/<id>              assistant agent (JSON {"question", "history"})
   POST /api/assess                        JSON API: upload -> summary + agility + report URL
   GET  /api/org/<slug>/history            readiness and agility per assessment date
@@ -30,12 +32,14 @@ from flask import Flask, Response, abort, g, jsonify, redirect, request, send_fi
 from ..agent import AssistantAgent, Context
 from ..agent.providers import get_provider
 from ..core.agility import org_agility
+from ..core.breaksim import SCENARIOS, emergency_playbook_markdown, simulate, simulate_all
 from ..core.cbom_import import CbomError, is_cbom, parse_any
 from ..core.hardware import build_hardware_plan
 from ..core.inventory import InventoryError
 from ..core.remediation import build_playbooks
 from ..core.risk_engine import assess
 from ..core.roadmap_gen import build_roadmap
+from ..core.vendors import assess_vendors
 from ..pipeline import run as run_pipeline
 from ..reporting.dashboard import CSS, render_dashboard
 from .store import Store, slugify
@@ -46,6 +50,8 @@ DOWNLOADS = {
     "risk_register.csv": "Risk register (CSV)", "risk_register.json": "Risk register (JSON)", "roadmap.md": "Roadmap",
     "roadmap.json": "Roadmap (JSON)", "remediation.md": "Remediation playbooks", "remediation.json": "Remediation (JSON)",
     "hardware_plan.json": "Hardware plan (JSON)", "agility.json": "Crypto-agility (JSON)",
+    "emergency_playbook.md": "Emergency replacement playbook", "break_simulation.json": "Break simulation (JSON)",
+    "vendor_risk.json": "Vendor risk (JSON)",
 }
 CYCLE = [("Discover", "Find crypto: scanners, CMDB, vendors"), ("CBOM", "Record it as an inventory / CycloneDX CBOM"),
          ("Evaluate", "Classify and score quantum risk"), ("Prioritize", "Roadmap by risk, deadlines and agility"),
@@ -66,7 +72,13 @@ input[type=text],input[type=file],textarea{font:inherit;padding:7px 9px;border:1
 background:var(--bg);color:var(--ink);max-width:100%}
 button,.btn{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);
 color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
-button.ghost{background:transparent;color:var(--accent)}
+button.ghost,.btn.ghost{background:transparent;color:var(--accent)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.tabs a{padding:6px 12px;border:1px solid var(--line);border-radius:16px;
+text-decoration:none;color:var(--ink);font-size:13px;background:var(--card)}.tabs a.on{background:var(--accent);color:#fff;
+border-color:var(--accent)}
+.gantt{display:grid;grid-template-columns:minmax(120px,220px) 1fr 70px;gap:6px 10px;align-items:center;font-size:13px}
+.gantt .bar{height:14px;border-radius:4px;min-width:3px}.gantt .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w72{background:var(--resistant)}.w30{background:var(--hybrid)}.w90{background:var(--medium)}.wmax{background:var(--critical)}
 .err{background:#fdecea;color:#8a1c12;border:1px solid #f5c2bd;padding:10px 12px;border-radius:8px;margin-top:16px;white-space:pre-wrap}
 details{border-top:1px solid var(--line);padding:10px 0}details:first-child{border-top:0}
 summary{cursor:pointer;font-weight:600}pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;
@@ -265,9 +277,14 @@ to swap algorithms by configuration, quickly and verifiably. Every upload is kep
                  + _downloads(slug, run_id, r) + _chat(slug, run_id, llm))
         header = _topbar(f'<a href="{url_for("org_latest", slug=slug)}">{escape(org["name"])}</a>',
                          f'<span class="sub">{escape(g.user)}</span>' if g.user else "")
+        actions = (f'<div style="max-width:1100px;margin:12px auto 0;padding:0 16px;display:flex;gap:8px;flex-wrap:wrap">'
+                   f'<a class="btn" href="{url_for("simulation", slug=slug, run_id=run_id)}">Break simulation</a>'
+                   f'<a class="btn ghost" href="#chat">Ask the assistant</a></div>')
         html = render_dashboard(ctx.assessment, ctx.phases, hist, ctx.hardware, ctx.agility,
-                                header_html=header + f'<div style="max-width:1100px;margin:0 auto;padding:0 16px">'
-                                f'{cycle("Re-assess" if len(hist) > 1 else "Evaluate")}</div>', extra_html=extra)
+                                header_html=header + actions + f'<div style="max-width:1100px;margin:0 auto;padding:0 16px">'
+                                f'{cycle("Re-assess" if len(hist) > 1 else "Evaluate")}</div>', extra_html=extra,
+                                sims=simulate_all(ctx.assessment), vendors=assess_vendors(ctx.assessment),
+                                sim_link=lambda k: url_for("simulation", slug=slug, run_id=run_id, scenario=k))
         html = html.replace(f"<style>{CSS}</style>", f"<style>{WEB_CSS}</style>")
         return html
 
@@ -281,6 +298,79 @@ to swap algorithms by configuration, quickly and verifiably. Every upload is kep
             abort(404)
         return send_file(path.resolve(), as_attachment=name != "dashboard.html",
                          download_name=f"{slugify(slug)}-{r['assessment_date']}-{name}")
+
+    @app.get("/org/<slug>/run/<int:run_id>/simulate")
+    def simulation(slug: str, run_id: int):
+        if store.run(slug, run_id) is None:
+            abort(404)
+        key = request.args.get("scenario", "crqc")
+        if key not in SCENARIOS:
+            abort(404)
+        org = store.org(slug)
+        ctx, _ = context_for(slug, run_id)
+        sim = simulate(ctx.assessment, key)
+        return page(f"Break simulation: {org['name']}", _simulation_body(slug, run_id, sim), org)
+
+    @app.get("/org/<slug>/run/<int:run_id>/simulate/<scenario>/playbook.md")
+    def simulation_playbook(slug: str, run_id: int, scenario: str):
+        r = store.run(slug, run_id)
+        if r is None or scenario not in SCENARIOS:
+            abort(404)
+        ctx, _ = context_for(slug, run_id)
+        md = emergency_playbook_markdown(simulate(ctx.assessment, scenario))
+        return Response(md, mimetype="text/markdown", headers={
+            "Content-Disposition": f'attachment; filename="{slugify(slug)}-{r["assessment_date"]}-{scenario}-playbook.md"'})
+
+    def _simulation_body(slug: str, run_id: int, sim) -> str:
+        tabs = "".join(f'<a class="{"on" if k == sim.scenario.key else ""}" '
+                       f'href="{url_for("simulation", slug=slug, run_id=run_id, scenario=k)}">{escape(sc.title)}</a>'
+                       for k, sc in SCENARIOS.items())
+        broken = sim.broken
+        hard = [s for s in broken if s.hardcoded]
+        kpis = "".join(f'<div class="card kpi"><div class="v">{escape(v)}</div><div class="l">{escape(lbl)}</div></div>' for v, lbl in (
+            (str(len(broken)), "Systems hit"), (f"{sim.time_to_recover_days} d", "Estimated time to recover"),
+            (f"{sim.critical_in_72h_pct}%", "Critical systems fixed within 72 h"),
+            (str(len(hard)), "Would fail the 72-hour target (hard-coded, hardware, vendor)"),
+            (str(len(sim.systems) - len(broken)), "Degraded but still protected")))
+        top = max((s.days for s in broken), default=1) or 1
+
+        def cls(d: int) -> str:
+            return "w72" if d <= 3 else "w30" if d <= 30 else "w90" if d <= 90 else "wmax"
+
+        gantt = "".join(f'<div class="lab" title="{escape(s.name)}"><strong>{escape(s.asset_id)}</strong> '
+                        f'<span class="sub">{escape(s.owner)}</span></div>'
+                        f'<div><div class="bar {cls(s.days)}" style="width:{max(1.0, 100 * s.days / top):.1f}%" '
+                        f'title="{escape("; ".join(s.reasons))}"></div></div><div class="n">{s.days} d</div>' for s in broken)
+        owners = "".join(f'<div class="lab"><strong>{escape(o)}</strong></div><div><div class="bar {cls(d)}" '
+                         f'style="width:{max(1.0, 100 * d / max(sim.by_owner.values())):.1f}%"></div></div><div class="n">{d} d</div>'
+                         for o, d in sorted(sim.by_owner.items(), key=lambda kv: -kv[1]))
+        rows = "".join(f'<tr><td class="n">{i}</td><td><strong>{escape(s.name)}</strong><br><span class="sub">{escape(s.owner)} · '
+                       f'{escape(s.criticality)} · {escape(s.exposure)}</span></td><td>{escape(s.wave)}</td><td class="n">{s.days}</td>'
+                       f'<td>{escape("; ".join(s.hit))}</td><td>{escape(s.action)}</td><td>{escape(s.rollback)}</td></tr>'
+                       for i, s in enumerate(broken, 1))
+        degraded = [s for s in sim.systems if s.impact == "degraded"]
+        legend = ('<div class="legend"><span><i class="dot w72"></i>within 72 h</span><span><i class="dot w30"></i>30 days</span>'
+                  '<span><i class="dot w90"></i>90 days</span><span><i class="dot wmax"></i>beyond 90 days</span></div>')
+        return f"""<p><a href="{url_for("report", slug=slug, run_id=run_id)}">&larr; Back to the report</a></p>
+<h1>Break simulation</h1>
+<p class="sub">Prepare for the break, not just the threat: pick a scenario and see which systems fail, how long each takes to
+fix, who does it and how long until you have recovered. Use it as a tabletop exercise and as input to the Business
+Continuity Plan.</p>
+<div class="tabs">{tabs}</div>
+<div class="card"><strong>{escape(sim.scenario.title)}.</strong> {escape(sim.scenario.story)}</div>
+<div class="grid">{kpis}</div>
+<h2>Time to replace, per system</h2><div class="card">{('<div class="gantt">' + gantt + '</div>' + legend) if broken else
+'<p>No system uses the affected algorithms.</p>'}</div>
+{f'<h2>Workload per owner team</h2><div class="card"><div class="gantt">{owners}</div><p class="sub">Teams work in parallel; '
+ f'time to recover is the busiest team.</p></div>' if owners else ''}
+<h2>Emergency replacement order</h2><div class="card tw"><table><thead><tr><th>#</th><th>System</th><th>Wave</th><th>Days</th>
+<th>Hit</th><th>Action</th><th>Rollback</th></tr></thead><tbody>{rows}</tbody></table>
+{('<p class="sub">Degraded but still protected: ' + escape(", ".join(s.name for s in degraded)) + '</p>') if degraded else ''}
+<p style="margin-top:12px"><a class="btn" href="{url_for("simulation_playbook", slug=slug, run_id=run_id, scenario=sim.scenario.key)}">
+Download emergency playbook / exercise report (Markdown)</a></p></div>
+<h2>Planning assumptions</h2><div class="card"><ul>{"".join(f"<li>{escape(a)}</li>" for a in sim.assumptions)}</ul>
+<p class="sub">Run the exercise with the owners, record how long each swap really takes, and update crypto_agility,
+hardware and vendor data. The next upload then measures real recovery time, and the crypto-agility score includes it.</p></div>"""
 
     # -- JSON API -------------------------------------------------------------------
     @app.post("/api/chat/<slug>/<int:run_id>")

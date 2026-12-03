@@ -303,7 +303,10 @@ re-assess), so the trend shows whether the organisation is becoming agile and no
 | Visibility | 10% | owner (0.4), platform known (0.3), measured by the scanner (0.3); halved if algorithms are unclassified |
 
 **Organisation score** = 70% criticality-weighted average of system scores + 30% process (re-assessment cadence
-40%, automated discovery of TLS-type systems 30%, unknown algorithms resolved 30%).
+30%, automated discovery of TLS-type systems 20%, unknown algorithms resolved 20%, recoverability 30%).
+Recoverability comes from the break simulation (section 10): criticality-weighted, a system fixable within 3 days
+counts 1.0, 30 days 0.75, 90 days 0.4, 180 days 0.1, longer 0. A vendor with a confirmed PQC roadmap lifts a system's
+PQC-capability factor (0.7), one without lowers it (0.2), when no hardware information is recorded.
 
 **Maturity levels.** The score sets a candidate level (<20, <40, <60, <80, 80+) and gates stop averages from
 hiding gaps: level 2 needs owners for 80% of systems and 90% of algorithms classified; level 4 needs hybrid ML-KEM
@@ -323,7 +326,34 @@ lattice-based, or when a broken PQC candidate (SIKE, Rainbow) is still in use: o
 being able to switch again is. The weights are a
 transparent starting point, not a standard; adjust them to your policy.
 
-## 10. Web app, CBOM import and the assistant agent
+## 10. Break simulation, emergency playbook and vendor risk (`core/breaksim.py`, `core/vendors.py`)
+
+Crypto-agility is ultimately a time. For a scenario (quantum computer: RSA+ECC+DH; RSA; ECC; lattice/ML-KEM;
+SHA-256) every component is checked: affected algorithms are *broken*; a hybrid whose other half still holds is
+*degraded* (no emergency change). For each broken system:
+
+| Input | Days |
+|---|---|
+| `crypto_agility` high / medium / low / hardcoded | 2 / 10 / 60 / 180 |
+| `hardware_pqc_support` no / update / unknown | +180 / +30 / +30 |
+| vendor PQC roadmap no / unknown (or vendor not assessed) | +120 / +30 |
+
+Waves: within 72 hours, 30 days, 90 days, beyond. Owner teams work in parallel and fix their own systems one after
+another, so time to recover is the busiest team's total. Systems that are hard-coded or on hardware without PQC are
+listed as "would fail the 72-hour target". These are planning numbers: replace them with change times measured in
+exercises. The replacement advice depends on the scenario (e.g. lattice break: HQC / Classic McEliece hybrids or a
+post-quantum PSK for key establishment, SLH-DSA / LMS for signatures; keep the classical half of hybrids).
+
+The **emergency playbook** turns one scenario into an incident plan: roles (incident lead, crypto/PKI lead, owners,
+SOC, vendor management, business continuity), timeline (hour 0-4 declare and scope, 4-24 contain, 24-72 replace
+wave 1, day 3-90 waves 2-3, lessons learned), systems in order with action and rollback, and a tabletop section.
+
+**Vendor risk.** For each vendor, the systems that depend on it set a deadline (key establishment 2029-12-31,
+signatures 2031-12-31). Rating *high*: no PQC roadmap, PQC date after the deadline, or roadmap not confirmed on a
+system scoring 70+. *Medium*: roadmap unknown or not assessed, no delivery date, support ending before the deadline,
+no crypto-agility commitment. Actions include the contract clauses to add at renewal.
+
+## 11. Web app, CBOM import and the assistant agent
 
 **CBOM import (`core/cbom_import.py`).** Any CycloneDX 1.6/1.7 JSON with `cryptographic-asset` components is
 accepted. Roles come from `assetType`, `primitive`, `cryptoFunctions`, protocol type/version and certificate
@@ -337,14 +367,14 @@ under `<data>/runs/<org>/<run>/`. History is one entry per assessment date, late
 binds to localhost, optional basic login, 5 MB upload limit, whitelisted download names, cross-origin POSTs refused,
 strict Content-Security-Policy.
 
-**Assistant agent (`agent/`).** The model gets a system prompt that limits it to tool results, and nine read-only
+**Assistant agent (`agent/`).** The model gets a system prompt that limits it to tool results, and eleven read-only
 tools: `get_summary`, `list_top_risks`, `get_system`, `get_remediation`, `get_roadmap`, `get_agility`,
-`get_hardware_plan`, `explain_algorithm`, `what_if`. `what_if` re-scores a copy of one system with different
+`get_hardware_plan`, `explain_algorithm`, `what_if`, `simulate_break`, `get_vendor_risk`. `what_if` re-scores a copy of one system with different
 algorithms and never changes the stored assessment. Providers: Ollama `/api/chat` or any OpenAI-compatible
 `/chat/completions` endpoint. Without a provider (or if it fails) questions are routed by keywords to the same tools,
 so answers stay deterministic and offline.
 
-## 11. Limitations
+## 12. Limitations
 
 - Results are only as good as the inventory. Manual entries should be verified with scanners where possible.
 - `scan-tls` cannot test suites the local OpenSSL no longer ships, nor PQC groups with an `openssl` CLI older than 3.5;

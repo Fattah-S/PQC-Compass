@@ -5,7 +5,7 @@ Assessment date: 2026-12-03
 | Metric | Value |
 |---|---|
 | Quantum readiness (components) | **44.7%** |
-| Crypto-agility (end goal) | **49.5/100**, level 3 Evaluated |
+| Crypto-agility (end goal) | **49.8/100**, level 3 Evaluated |
 | Quantum risk removed | 10.1% |
 | Systems fully quantum-ready | 0.0% |
 | Systems at harvest-now-decrypt-later risk | 5 |
@@ -32,10 +32,24 @@ Top blockers:
 - Changing crypto needs code changes or new hardware (3 system(s))
 - Uses algorithms already broken today (2 system(s))
 - Crypto is hard-coded (firmware/code/protocol) (2 system(s))
+- Vendor has no confirmed PQC roadmap (2 system(s))
 - Hardware cannot do PQC (replacement needed) (2 system(s))
-- Unclassified crypto (1 system(s))
 
 > All public-key post-quantum crypto in use relies on one hard problem (lattices: ML-KEM / ML-DSA). If a lattice attack appears, everything has to move at once. Keep a tested backup from another family: HQC or Classic McEliece for key establishment, SLH-DSA or LMS/XMSS for signatures, and make sure systems can switch by configuration.
+
+## Prepare for the break
+
+If an algorithm broke today (see `emergency_playbook.md`):
+
+| Scenario | Systems hit | Time to recover | Critical fixed in 72 h |
+|---|---|---|---|
+| Quantum computer arrives: RSA, ECC and DH broken | 11 | 400 days | 12.5% |
+| RSA broken today | 6 | 360 days | 0.0% |
+| Elliptic curves broken (ECDH, ECDSA, EdDSA) | 6 | 360 days | 25.0% |
+| ML-KEM / lattice schemes broken | 0 | 0 days | 100.0% |
+| SHA-256 weakened | 4 | 360 days | 0.0% |
+
+High-risk vendors: Example Payments Vendor, Example Networks (see roadmap.md, third-party section).
 
 ## Forward secrecy vs harvest-now-decrypt-later
 

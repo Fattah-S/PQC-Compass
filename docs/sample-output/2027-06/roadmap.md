@@ -154,3 +154,21 @@ _No open work items in this phase._
 | on-track | Branch site-to-site VPN (`branch-vpn`) | Network Ops | no | 2031-06-30 | 2031-12-31 | 2031-06-30 | Replace at the normal end-of-support refresh; write FIPS 203/204 (ML-KEM/ML-DSA) support into the purchase specification. | 45,000 |
 
 **Replacement budget by year:** 2029: 380,000, 2031: 45,000
+
+## Third-party / vendor crypto risk
+
+Systems whose crypto only the vendor can change. Ask for PQC roadmaps and put crypto-agility in contracts.
+
+| Vendor | Rating | Systems | Needed by | Issues |
+|---|---|---|---|---|
+| Example Payments Vendor | high | swift-gateway | 2029-12-31 | PQC expected 2030-06-01, after this system's deadline 2029-12-31. No contractual commitment to crypto-agility. |
+| Example Networks | medium | branch-vpn | 2031-12-31 | Support ends 2029-06-30, before the PQC deadline. No contractual commitment to crypto-agility. |
+| Example SaaS | low | hr-saas | 2031-12-31 | PQC roadmap with a date and a crypto-agility commitment are in place. |
+
+Actions:
+
+- **Example Payments Vendor**: Agree an earlier date, or plan interim controls and a replacement.
+- **Example Payments Vendor**: Add contract clauses at the contract renewal on 2027-09-30: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days.
+- **Example Networks**: Plan migration off this product before support ends.
+- **Example Networks**: Add contract clauses at the contract renewal on 2027-03-31: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days.
+

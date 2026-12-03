@@ -1,13 +1,14 @@
 {
-  "score": 67.6,
+  "score": 65.9,
   "level": 4,
   "level_name": "Migrating",
   "level_meaning": "Hybrid PQC is deployed on priority systems and crypto is changed by configuration.",
-  "next_level": "To become Agile: remove hard-coded crypto from critical systems (swift-gateway, atm-firmware); raise the score from 67.6 to 80+.",
+  "next_level": "To become Agile: remove hard-coded crypto from critical systems (swift-gateway, atm-firmware); raise the score from 65.9 to 80+.",
   "process": {
     "reassessment_cadence": 1.0,
     "automated_discovery": 0.0,
-    "unknowns_resolved": 1.0
+    "unknowns_resolved": 1.0,
+    "recoverability": 0.44
   },
   "assets": [
     {
@@ -29,10 +30,10 @@
     {
       "asset_id": "swift-gateway",
       "asset_name": "Payments messaging gateway",
-      "score": 34.5,
+      "score": 39.5,
       "factors": {
         "configurability": 0.0,
-        "pqc_capability": 0.5,
+        "pqc_capability": 0.7,
         "negotiation": 0.0,
         "hygiene": 1.0,
         "visibility": 0.7

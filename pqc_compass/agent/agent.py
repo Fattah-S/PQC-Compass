@@ -136,6 +136,26 @@ class AssistantAgent:
             if d["interim_controls"]:
                 lines += ["", "Interim controls until migrated: " + " ".join(d["interim_controls"][:2])]
             return Reply("\n".join(lines), calls)
+        if re.search(r"\bif\b.*\bbr(eak|oke)|break simulation|simulat|scenario|tabletop|emergency|incident|recover|"
+                     r"\bbcp\b|continuity", ql):
+            sc = "lattice" if re.search(r"ml-kem|lattice|kyber|ml-dsa", ql) else "rsa" if re.search(r"\brsa\b", ql) and \
+                not re.search(r"ecc|quantum|crqc", ql) else "ecc" if re.search(r"\becc\b|elliptic|ecdsa|ecdh", ql) else \
+                "sha256" if "sha" in ql else "crqc"
+            d = call("simulate_break", scenario=sc)
+            lines = [(f"**{d['scenario']['title']}**: {d['affected']} system(s) hit, time to recover about "
+                     f"**{d['time_to_recover_days']} days**, critical systems fixed within 72 h: {d['critical_recovered_in_72h_pct']}%."), ""]
+            lines += [f"- {x['asset_id']} ({x['owner']}): {x['days']} days, {x['wave']}" for x in d["systems"]
+                      if x["impact"] == "broken"][:8]
+            if d["hard_coded_systems"]:
+                lines += ["", "Would fail the 72-hour target (hard-coded / hardware / vendor): " + ", ".join(d["hard_coded_systems"])]
+            lines += ["", "Full order, owners and rollback: the Break simulation page or emergency_playbook.md."]
+            return Reply("\n".join(lines), calls)
+        if re.search(r"vendor|third.party|supplier|procure|contract", ql):
+            vs = call("get_vendor_risk")
+            if not vs:
+                return Reply("No vendors are linked to systems in this inventory (set `vendor:` on assets).", calls)
+            return Reply("\n".join(f"- **{v['name']}** ({v['rating']}), systems {', '.join(v['systems']) or '-'}: "
+                                   f"{' '.join(v['issues'])}" for v in vs), calls)
         if re.search(r"agil|maturity|level|end goal", ql):
             a = call("get_agility")
             lines = [f"Crypto-agility **{a['score']}/100**, level {a['level']} **{a['level_name']}**: {a['meaning']}"]
@@ -174,4 +194,4 @@ class AssistantAgent:
                      f"crypto-agility {a['score']}/100 (level {a['level']} {a['level_name']}). "
                      f"{s['mosca_at_risk_assets']} system(s) at harvest-now-decrypt-later risk.\n\n"
                      "Ask me: *what should we fix first?*, *how do I fix <system>?*, *what if <system> used X25519MLKEM768?*, "
-                     "*what blocks our crypto-agility?*, *which hardware must be replaced?*", calls)
+                     "*what blocks our crypto-agility?*, *what if RSA broke today?*, *which vendors are a risk?*", calls)

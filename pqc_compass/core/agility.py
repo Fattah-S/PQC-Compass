@@ -17,7 +17,8 @@ Per system (0-100), weighted:
 * visibility (10%): owner and platform known, crypto measured by a scanner
 
 Organisation score = 70% criticality-weighted system average + 30% process
-(re-assessment cadence, automated discovery, unknowns resolved).
+(re-assessment cadence, automated discovery, unknowns resolved, and recoverability:
+how fast critical systems could be fixed if RSA/ECC broke today, from the break simulation).
 
 Maturity level combines the score with gates, so a level cannot be reached by
 averages alone (e.g. level 4 needs hybrid PQC actually deployed).
@@ -28,6 +29,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass, field
 
+from .breaksim import simulate
 from .classifier import QuantumStatus, Role
 from .risk_engine import CRITICALITY_FACTOR, Assessment, AssetRisk
 
@@ -76,7 +78,7 @@ class OrgAgility:
         return d
 
 
-def asset_agility(r: AssetRisk) -> AssetAgility:
+def asset_agility(r: AssetRisk, vendor=None) -> AssetAgility:
     a = r.asset
     comps = a.components
     blockers: list[str] = []
@@ -93,8 +95,12 @@ def asset_agility(r: AssetRisk) -> AssetAgility:
         capability = 1.0
     elif a.hardware_pqc_support:
         capability = HW_CAPABILITY[a.hardware_pqc_support]
+    elif vendor is not None and vendor.assessed and vendor.pqc_roadmap in ("yes", "no"):
+        capability = 0.7 if vendor.pqc_roadmap == "yes" else 0.2
     else:
         capability = 0.5
+    if vendor is not None and (not vendor.assessed or vendor.pqc_roadmap != "yes"):
+        blockers.append(f"Vendor has no confirmed PQC roadmap: {vendor.name}")
     if a.hardware_pqc_support == "no":
         blockers.append("Hardware cannot do PQC (replacement needed)")
     elif a.hardware_pqc_support == "unknown":
@@ -133,7 +139,7 @@ def asset_agility(r: AssetRisk) -> AssetAgility:
 
 def org_agility(assessment: Assessment, history: list[dict] | None = None) -> OrgAgility:
     history = history or []
-    per_asset = [asset_agility(r) for r in assessment.risks]
+    per_asset = [asset_agility(r, assessment.inventory.vendor(r.asset.vendor)) for r in assessment.risks]
     weights = [CRITICALITY_FACTOR[r.asset.criticality] for r in assessment.risks]
     systems = sum(a.score * w for a, w in zip(per_asset, weights)) / sum(weights) if weights else 0.0
 
@@ -148,8 +154,10 @@ def org_agility(assessment: Assessment, history: list[dict] | None = None) -> Or
     discovery = len(probed) / len(tls_like) if tls_like else 0.5
     comps = [c for r in assessment.risks for c in r.asset.components]
     known = 1 - (sum(c.status == QuantumStatus.UNKNOWN for c in comps) / len(comps)) if comps else 0.0
-    process = {"reassessment_cadence": cadence, "automated_discovery": round(discovery, 2), "unknowns_resolved": round(known, 2)}
-    proc_score = 100 * (0.4 * cadence + 0.3 * discovery + 0.3 * known)
+    recover = simulate(assessment, "crqc").recoverability
+    process = {"reassessment_cadence": cadence, "automated_discovery": round(discovery, 2), "unknowns_resolved": round(known, 2),
+               "recoverability": recover}
+    proc_score = 100 * (0.3 * cadence + 0.2 * discovery + 0.2 * known + 0.3 * recover)
     score = round(0.7 * systems + 0.3 * proc_score, 1)
 
     owners = sum(bool(r.asset.owner) for r in assessment.risks) / len(assessment.risks) if assessment.risks else 0

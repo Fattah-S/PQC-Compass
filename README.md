@@ -26,7 +26,10 @@ For each upload it produces:
 4. **remediation per system**: where to change it and observe / visibility / hybrid / enforce configuration;
 5. a **hardware plan** for devices that cannot do PQC;
 6. the **crypto-agility score, level, next-level requirements and top blockers**;
-7. an **assistant agent** that answers questions about the results.
+7. a **break simulation** ("what if RSA / ECC / ML-KEM / SHA-256 broke today?") with time to recover, and an
+   **emergency replacement playbook** for tabletop exercises and the Business Continuity Plan;
+8. **third-party / vendor risk**: each vendor's PQC roadmap, dates and crypto-agility commitment, with contract actions;
+9. an **assistant agent** that answers questions about the results.
 
 Classification and scoring are **rule-based** (NIST IR 8547 final, FIPS 203/204/205). The assistant only explains:
 it answers by calling the engine as tools and never decides what is vulnerable. Everything can run **offline**.
@@ -58,6 +61,34 @@ or set `PQC_COMPASS_USERS=alice:pass1,bob:pass2` for a basic login (uploads reco
 
 **API.** `POST /api/assess` (multipart `file`, optional `organization`) returns summary, agility and the report URL,
 so a pipeline can push a fresh CBOM after every build. `GET /api/org/<org>/history` returns the trend.
+
+### Prepare for the break
+
+The question is not only whether your crypto is secure today, but how fast you can replace it. The *Break simulation*
+page (and `break_simulation.json`, `emergency_playbook.md`) takes a scenario:
+
+| Scenario | What breaks |
+|---|---|
+| `crqc` | A quantum computer arrives: every RSA, ECC and DH key exchange and signature |
+| `rsa` | RSA of any size |
+| `ecc` | ECDH, ECDSA, EdDSA (hybrid ML-KEM still holds through its PQC half) |
+| `lattice` | ML-KEM / ML-DSA (hybrids keep their classical half) |
+| `sha256` | SHA-256 (hashes and MACs) |
+
+and shows the systems hit, the estimated days to replace each (from `crypto_agility`, hardware and vendor facts),
+the work per owner team, the time to recover, which critical systems can be fixed within 72 hours, and which would
+fail because the crypto is hard-coded. It generates the emergency playbook: roles, hour 0-4 / 4-24 / 24-72 timeline,
+systems in order with action and rollback. Run it as a tabletop exercise, record real change times, and update the
+inventory; recoverability is part of the crypto-agility score.
+
+![Break simulation](docs/break-simulation.png)
+
+### Vendors
+
+Add a `vendors:` list (name, `pqc_roadmap`, `pqc_available`, `agility_commitment`, `support_until`,
+`contract_renewal`) and set `vendor:` on systems. Each vendor gets a rating and actions, for example contract clauses
+at the next renewal: PQC by a date, algorithms changeable by configuration, a CBOM with each release, notification of
+crypto vulnerabilities. Vendors named on systems but not described are flagged as not assessed.
 
 ### The assistant agent
 
@@ -91,7 +122,7 @@ pqc-compass assess examples/nile_bank.yaml         -o out/2026-12 --history out/
 pqc-compass assess examples/nile_bank_2027-06.yaml -o out/2027-06 --history out/history.json
 ```
 
-The second run shows readiness rising from **44.7% to 69.6%** and crypto-agility from **49.5 (level 3, Evaluated) to 67.6 (level 4, Migrating)** after the
+The second run shows readiness rising from **44.7% to 69.6%** and crypto-agility from **49.8 (level 3, Evaluated) to 65.9 (level 4, Migrating)** after the
 bank moves its web, API and VPN key exchange to hybrid ML-KEM. Sample outputs are in [`docs/sample-output/`](docs/sample-output/).
 
 ![Static dashboard](docs/dashboard.png)
@@ -211,6 +242,9 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 | `risk_register.csv` / `.json` | Ranked systems with score, priority, findings and top action |
 | `roadmap.md` / `.json` | Phases, requirements checklist, work items by risk, progress % |
 | `remediation.md` / `.json` | Per-system playbook: where to change it, prerequisites, observe / visibility / hybrid / enforce config |
+| `break_simulation.json` | Every break scenario: systems hit, days per system, owners, time to recover |
+| `emergency_playbook.md` | Emergency replacement playbook for the quantum-computer scenario (roles, timeline, order, rollback) |
+| `vendor_risk.json` | Vendor ratings, issues and contract / procurement actions (also in `roadmap.md`) |
 | `agility.json` | Crypto-agility score, maturity level, next-level requirements, per-system factors and blockers |
 | `hardware_plan.json` | Devices that need a PQC update or replacement, due dates aligned to end of support, budget per year (also in `roadmap.md`) |
 | `dashboard.html` | Self-contained visual report (no internet needed) |

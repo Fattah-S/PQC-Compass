@@ -7,12 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .core.agility import OrgAgility, org_agility
+from .core.breaksim import SimulationResult, emergency_playbook_markdown, simulate_all
 from .core.cbom_import import load_any
 from .core.hardware import HardwareItem, budget_by_year, build_hardware_plan, hardware_markdown
 from .core.inventory import Inventory
 from .core.remediation import Playbook, build_playbooks, playbooks_markdown
 from .core.risk_engine import Assessment, RiskConfig, assess
 from .core.roadmap_gen import Phase, build_roadmap
+from .core.vendors import VendorRisk, assess_vendors, vendor_markdown
 from .llm.advisor import Advisor, TemplateAdvisor
 from .reporting.cbom import build_cbom
 from .reporting.dashboard import write_dashboard
@@ -26,12 +28,15 @@ class RunResult:
     playbooks: list[Playbook]
     hardware: list[HardwareItem]
     agility: OrgAgility
+    simulations: dict[str, SimulationResult]
+    vendors: list[VendorRisk]
     summary_text: str
     files: dict[str, Path]
 
 
 def summary_markdown(assessment: Assessment, phases: list[Phase], text: str, advisor: str,
-                     hardware: list[HardwareItem] | None = None, agility: OrgAgility | None = None) -> str:
+                     hardware: list[HardwareItem] | None = None, agility: OrgAgility | None = None,
+                     sims: dict[str, SimulationResult] | None = None, vendors: list[VendorRisk] | None = None) -> str:
     s = assessment.summary()
     hardware = hardware or []
     replace = [h for h in hardware if h.support == "no"]
@@ -61,6 +66,7 @@ _{label}._
 {text}
 
 {_agility_md(agility)}
+{_break_md(sims, vendors)}
 ## Forward secrecy vs harvest-now-decrypt-later
 
 - **No forward secrecy** (static RSA key exchange): anyone who records the traffic and later gets the server's private
@@ -93,6 +99,20 @@ def _agility_md(ag: OrgAgility | None) -> str:
     return "\n".join(lines)
 
 
+def _break_md(sims: dict[str, SimulationResult] | None, vendors: list[VendorRisk] | None) -> str:
+    lines: list[str] = []
+    if sims:
+        lines += ["## Prepare for the break", "", "If an algorithm broke today (see `emergency_playbook.md`):", "",
+                  "| Scenario | Systems hit | Time to recover | Critical fixed in 72 h |", "|---|---|---|---|"]
+        lines += [f"| {s.scenario.title} | {len(s.broken)} | {s.time_to_recover_days} days | {s.critical_in_72h_pct}% |"
+                  for s in sims.values()]
+        lines.append("")
+    risky = [v for v in vendors or [] if v.rating == "high"]
+    if risky:
+        lines += [f"High-risk vendors: {', '.join(v.name for v in risky)} (see roadmap.md, third-party section).", ""]
+    return "\n".join(lines)
+
+
 def _read_history(path: Path) -> list[dict]:
     try:
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
@@ -117,8 +137,17 @@ def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConf
     files["risk_register_csv"], files["risk_register_json"] = write_risk_register(assessment, out)
     files["roadmap_md"], files["roadmap_json"] = write_roadmap(assessment, phases, out)
     hardware = build_hardware_plan(assessment)
+    vendors = assess_vendors(assessment)
     with files["roadmap_md"].open("a", encoding="utf-8") as fh:
-        fh.write("\n".join(hardware_markdown(hardware)) + "\n")
+        fh.write("\n".join(hardware_markdown(hardware) + vendor_markdown(vendors)) + "\n")
+    files["vendor_risk_json"] = out / "vendor_risk.json"
+    files["vendor_risk_json"].write_text(json.dumps([v.to_dict() for v in vendors], indent=2), encoding="utf-8")
+    sims = simulate_all(assessment)
+    files["break_simulation_json"] = out / "break_simulation.json"
+    files["break_simulation_json"].write_text(json.dumps({k: v.to_dict() for k, v in sims.items()}, indent=2),
+                                              encoding="utf-8")
+    files["emergency_playbook_md"] = out / "emergency_playbook.md"
+    files["emergency_playbook_md"].write_text(emergency_playbook_markdown(sims["crqc"]), encoding="utf-8")
     files["hardware_plan_json"] = out / "hardware_plan.json"
     files["hardware_plan_json"].write_text(json.dumps({"items": [h.to_dict() for h in hardware],
                                                        "budget_by_year": budget_by_year(hardware)}, indent=2), encoding="utf-8")
@@ -133,9 +162,9 @@ def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConf
     files["agility_json"] = out / "agility.json"
     files["agility_json"].write_text(json.dumps(agility.to_dict(), indent=2), encoding="utf-8")
     history = update_history(assessment, phases, Path(history_path), agility) if history_path else []
-    files["dashboard"] = write_dashboard(assessment, phases, out, history, hardware, agility)
+    files["dashboard"] = write_dashboard(assessment, phases, out, history, hardware, agility, sims, vendors)
     files["summary"] = out / "summary.md"
-    files["summary"].write_text(summary_markdown(assessment, phases, text, advisor.name, hardware, agility), encoding="utf-8")
+    files["summary"].write_text(summary_markdown(assessment, phases, text, advisor.name, hardware, agility, sims, vendors), encoding="utf-8")
     if history_path:
         files["history"] = Path(history_path)
-    return RunResult(assessment, phases, playbooks, hardware, agility, text, files)
+    return RunResult(assessment, phases, playbooks, hardware, agility, sims, vendors, text, files)

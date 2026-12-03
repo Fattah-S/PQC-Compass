@@ -68,6 +68,20 @@ organization:
   sector: ""                     # finance, health, government, telecom ...
   assessment_date: 2026-12-03    # YYYY-MM-DD; change it on every re-assessment
 
+# vendors (optional): suppliers whose products carry crypto for your systems (third-party risk).
+#   Link a system to a vendor with `vendor: <name>` on the asset.
+#   pqc_roadmap: yes | no | unknown        published plan for PQC support
+#   pqc_available: 2027-06                  when PQC is (or will be) available
+#   agility_commitment: yes | no | unknown  contract allows changing algorithms by configuration
+#   support_until / contract_renewal: YYYY-MM-DD
+vendors:
+  - name: Example Vendor
+    pqc_roadmap: unknown
+    pqc_available: null
+    agility_commitment: unknown
+    support_until: null
+    contract_renewal: null
+
 assets:
   - id: main-website
     name: Public website

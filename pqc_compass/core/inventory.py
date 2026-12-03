@@ -76,6 +76,23 @@ class Asset:
         return (self.tls.issues() if self.tls else []) + inspection_issues(self.tls_inspection)
 
 
+YES_NO_UNKNOWN = ("yes", "no", "unknown")
+
+
+@dataclass
+class Vendor:
+    """A supplier whose product or service carries crypto for one or more systems (third-party risk)."""
+    name: str
+    pqc_roadmap: str = "unknown"            # yes | no | unknown: published plan for PQC support
+    pqc_available: dt.date | None = None    # when PQC (hybrid ML-KEM / ML-DSA) is or will be available
+    agility_commitment: str = "unknown"     # yes | no | unknown: contract says algorithms can be changed by config
+    support_until: dt.date | None = None
+    contract_renewal: dt.date | None = None
+    contact: str | None = None
+    notes: str | None = None
+    assessed: bool = True                   # False when only named on an asset, not described in `vendors:`
+
+
 @dataclass
 class Inventory:
     organization: str
@@ -83,6 +100,13 @@ class Inventory:
     assessment_date: dt.date
     assets: list[Asset]
     source: str | None = None
+    vendors: list[Vendor] = field(default_factory=list)
+
+    def vendor(self, name: str | None) -> Vendor | None:
+        if not name:
+            return None
+        key = str(name).strip().lower()
+        return next((v for v in self.vendors if v.name.lower() == key), None)
 
 
 def _yes_no(value: Any) -> str:
@@ -218,8 +242,52 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
         raise InventoryError("Invalid inventory:\n  - " + "\n  - ".join(errors))
     for asset in assets:
         asset.classify()
+    vendors = _parse_vendors(data.get("vendors"), assets, errors)
+    if errors:
+        raise InventoryError("Invalid inventory:\n  - " + "\n  - ".join(errors))
     return Inventory(organization=str(org.get("name") or "Unnamed organization"), sector=org.get("sector"),
-                     assessment_date=date, assets=assets, source=source)
+                     assessment_date=date, assets=assets, source=source, vendors=vendors)
+
+
+def _date(value: Any, where: str, errors: list[str]) -> dt.date | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, dt.date):
+        return value
+    text = str(value)
+    try:
+        return dt.date.fromisoformat(text if len(text) > 7 else f"{text}-01")  # accept YYYY-MM
+    except ValueError:
+        errors.append(f"{where}: '{value}' is not YYYY-MM-DD or YYYY-MM")
+        return None
+
+
+def _parse_vendors(raw: Any, assets: list[Asset], errors: list[str]) -> list[Vendor]:
+    vendors: list[Vendor] = []
+    if raw is not None and not isinstance(raw, list):
+        errors.append("'vendors' must be a list")
+        raw = []
+    for i, v in enumerate(raw or []):
+        if not isinstance(v, dict) or not v.get("name"):
+            errors.append(f"vendors[{i}]: needs at least a name")
+            continue
+        where = f"vendor '{v['name']}'"
+        vend = Vendor(name=str(v["name"]).strip(), contact=v.get("contact"), notes=v.get("notes"))
+        for key in ("pqc_roadmap", "agility_commitment"):
+            val = _yes_no(v.get(key, "unknown"))
+            if val not in YES_NO_UNKNOWN:
+                errors.append(f"{where}: {key} must be yes, no or unknown")
+                val = "unknown"
+            setattr(vend, key, val)
+        for key in ("pqc_available", "support_until", "contract_renewal"):
+            setattr(vend, key, _date(v.get(key), f"{where}: {key}", errors))
+        vendors.append(vend)
+    known = {v.name.lower() for v in vendors}
+    for a in assets:
+        if a.vendor and str(a.vendor).strip().lower() not in known:
+            vendors.append(Vendor(name=str(a.vendor).strip(), assessed=False))
+            known.add(str(a.vendor).strip().lower())
+    return vendors
 
 
 def load_inventory(path: str | Path) -> Inventory:

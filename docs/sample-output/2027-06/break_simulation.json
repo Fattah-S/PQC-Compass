@@ -1,0 +1,840 @@
+{
+  "crqc": {
+    "scenario": {
+      "key": "crqc",
+      "title": "Quantum computer arrives: RSA, ECC and DH broken",
+      "story": "A cryptographically relevant quantum computer is announced. Every RSA, elliptic-curve and Diffie-Hellman key exchange and signature must be treated as broken."
+    },
+    "organization": "Nile Example Bank",
+    "affected": 9,
+    "degraded": 0,
+    "unaffected": 3,
+    "time_to_recover_days": 360,
+    "by_owner_days": {
+      "Digital Channels": 12,
+      "Infrastructure": 2,
+      "HR IT": 10,
+      "Core Systems": 60,
+      "Security Engineering": 60,
+      "Payments": 180,
+      "Network Ops": 240,
+      "Channels Engineering": 360
+    },
+    "critical_recovered_in_72h_pct": 14.3,
+    "recoverability": 0.44,
+    "hard_coded_systems": [
+      "swift-gateway",
+      "branch-vpn",
+      "atm-firmware"
+    ],
+    "systems": [
+      {
+        "asset_id": "mobile-api",
+        "name": "Mobile app API gateway",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 63.0,
+        "impact": "broken",
+        "hit": [
+          "signature: ECDSA-P-256"
+        ],
+        "days": 2,
+        "wave": "72 hours",
+        "reasons": [
+          "crypto_agility=high: 2 days"
+        ],
+        "action": "Switch on haproxy: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "admin-ssh",
+        "name": "Server administration (SSH)",
+        "owner": "Infrastructure",
+        "criticality": "medium",
+        "exposure": "internal",
+        "score": 28.5,
+        "impact": "broken",
+        "hit": [
+          "signature: Ed25519"
+        ],
+        "days": 2,
+        "wave": "72 hours",
+        "reasons": [
+          "crypto_agility=high: 2 days"
+        ],
+        "action": "Switch on openssh: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "online-banking",
+        "name": "Online banking portal",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 90.0,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-2048",
+          "protocol: TLS 1.2",
+          "key_exchange: X25519",
+          "key_exchange: ECDH-P-256"
+        ],
+        "days": 10,
+        "wave": "30 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days"
+        ],
+        "action": "Switch on nginx: key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024; protocol: TLS 1.3 / IKEv2 / OpenSSH 9.9+ so the replacement algorithms can be negotiated; signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "hr-saas",
+        "name": "HR SaaS (email login)",
+        "owner": "HR IT",
+        "criticality": "low",
+        "exposure": "internet",
+        "score": 55.9,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-2048"
+        ],
+        "days": 10,
+        "wave": "30 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days"
+        ],
+        "action": "Switch on appliance: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "core-banking-db",
+        "name": "Core banking database",
+        "owner": "Core Systems",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 81.0,
+        "impact": "broken",
+        "hit": [
+          "key_exchange: RSA-2048"
+        ],
+        "days": 60,
+        "wave": "90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days"
+        ],
+        "action": "Switch: key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "internal-pki",
+        "name": "Internal issuing CA",
+        "owner": "Security Engineering",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 60.8,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-4096"
+        ],
+        "days": 60,
+        "wave": "90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days"
+        ],
+        "action": "Switch: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "swift-gateway",
+        "name": "Payments messaging gateway",
+        "owner": "Payments",
+        "criticality": "high",
+        "exposure": "partner",
+        "score": 100.0,
+        "impact": "broken",
+        "hit": [
+          "protocol: TLS 1.2",
+          "key_exchange: RSA-2048",
+          "signature: RSA-2048"
+        ],
+        "days": 180,
+        "wave": "beyond 90 days",
+        "reasons": [
+          "crypto_agility=hardcoded: 180 days"
+        ],
+        "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Payments Vendor for a fixed release, then key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024; protocol: TLS 1.3 / IKEv2 / OpenSSH 9.9+ so the replacement algorithms can be negotiated; signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware).",
+        "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
+        "hardcoded": true
+      },
+      {
+        "asset_id": "branch-vpn",
+        "name": "Branch site-to-site VPN",
+        "owner": "Network Ops",
+        "criticality": "high",
+        "exposure": "partner",
+        "score": 66.4,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-2048"
+        ],
+        "days": 240,
+        "wave": "beyond 90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days",
+          "hardware PQC support 'no': +180 days"
+        ],
+        "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Networks for a fixed release, then signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware).",
+        "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
+        "hardcoded": true
+      },
+      {
+        "asset_id": "atm-firmware",
+        "name": "ATM firmware signing",
+        "owner": "Channels Engineering",
+        "criticality": "high",
+        "exposure": "isolated",
+        "score": 59.1,
+        "impact": "broken",
+        "hit": [
+          "signature: ECDSA-P-256"
+        ],
+        "days": 360,
+        "wave": "beyond 90 days",
+        "reasons": [
+          "crypto_agility=hardcoded: 180 days",
+          "hardware PQC support 'no': +180 days"
+        ],
+        "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to the owner for a fixed release, then signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware).",
+        "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
+        "hardcoded": true
+      }
+    ],
+    "assumptions": [
+      "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
+      "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
+      "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
+      "Replace these planning numbers with change times measured in your own exercises."
+    ]
+  },
+  "rsa": {
+    "scenario": {
+      "key": "rsa",
+      "title": "RSA broken today",
+      "story": "A classical or AI-assisted attack factors RSA keys of every size in practice."
+    },
+    "organization": "Nile Example Bank",
+    "affected": 6,
+    "degraded": 0,
+    "unaffected": 6,
+    "time_to_recover_days": 240,
+    "by_owner_days": {
+      "Digital Channels": 10,
+      "HR IT": 10,
+      "Core Systems": 60,
+      "Security Engineering": 60,
+      "Payments": 180,
+      "Network Ops": 240
+    },
+    "critical_recovered_in_72h_pct": 0.0,
+    "recoverability": 0.354,
+    "hard_coded_systems": [
+      "swift-gateway",
+      "branch-vpn"
+    ],
+    "systems": [
+      {
+        "asset_id": "online-banking",
+        "name": "Online banking portal",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 90.0,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-2048"
+        ],
+        "days": 10,
+        "wave": "30 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days"
+        ],
+        "action": "Switch on nginx: signature: ECDSA P-384 short-term, ML-DSA-65 as the target. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "hr-saas",
+        "name": "HR SaaS (email login)",
+        "owner": "HR IT",
+        "criticality": "low",
+        "exposure": "internet",
+        "score": 55.9,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-2048"
+        ],
+        "days": 10,
+        "wave": "30 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days"
+        ],
+        "action": "Switch on appliance: signature: ECDSA P-384 short-term, ML-DSA-65 as the target. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "core-banking-db",
+        "name": "Core banking database",
+        "owner": "Core Systems",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 81.0,
+        "impact": "broken",
+        "hit": [
+          "key_exchange: RSA-2048"
+        ],
+        "days": 60,
+        "wave": "90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days"
+        ],
+        "action": "Switch: key_exchange: ECDHE now, then hybrid X25519MLKEM768. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "internal-pki",
+        "name": "Internal issuing CA",
+        "owner": "Security Engineering",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 60.8,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-4096"
+        ],
+        "days": 60,
+        "wave": "90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days"
+        ],
+        "action": "Switch: signature: ECDSA P-384 short-term, ML-DSA-65 as the target. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "swift-gateway",
+        "name": "Payments messaging gateway",
+        "owner": "Payments",
+        "criticality": "high",
+        "exposure": "partner",
+        "score": 100.0,
+        "impact": "broken",
+        "hit": [
+          "key_exchange: RSA-2048",
+          "signature: RSA-2048"
+        ],
+        "days": 180,
+        "wave": "beyond 90 days",
+        "reasons": [
+          "crypto_agility=hardcoded: 180 days"
+        ],
+        "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Payments Vendor for a fixed release, then key_exchange: ECDHE now, then hybrid X25519MLKEM768; signature: ECDSA P-384 short-term, ML-DSA-65 as the target.",
+        "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
+        "hardcoded": true
+      },
+      {
+        "asset_id": "branch-vpn",
+        "name": "Branch site-to-site VPN",
+        "owner": "Network Ops",
+        "criticality": "high",
+        "exposure": "partner",
+        "score": 66.4,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-2048"
+        ],
+        "days": 240,
+        "wave": "beyond 90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days",
+          "hardware PQC support 'no': +180 days"
+        ],
+        "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Networks for a fixed release, then signature: ECDSA P-384 short-term, ML-DSA-65 as the target.",
+        "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
+        "hardcoded": true
+      }
+    ],
+    "assumptions": [
+      "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
+      "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
+      "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
+      "Replace these planning numbers with change times measured in your own exercises."
+    ]
+  },
+  "ecc": {
+    "scenario": {
+      "key": "ecc",
+      "title": "Elliptic curves broken (ECDH, ECDSA, EdDSA)",
+      "story": "A new attack breaks elliptic-curve discrete logarithms. X25519 and P-256 are gone; hybrid ML-KEM still holds through its PQC half."
+    },
+    "organization": "Nile Example Bank",
+    "affected": 4,
+    "degraded": 3,
+    "unaffected": 5,
+    "time_to_recover_days": 360,
+    "by_owner_days": {
+      "Digital Channels": 12,
+      "Infrastructure": 2,
+      "Channels Engineering": 360
+    },
+    "critical_recovered_in_72h_pct": 33.3,
+    "recoverability": 0.653,
+    "hard_coded_systems": [
+      "atm-firmware"
+    ],
+    "systems": [
+      {
+        "asset_id": "mobile-api",
+        "name": "Mobile app API gateway",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 63.0,
+        "impact": "broken",
+        "hit": [
+          "key_exchange: X25519MLKEM768",
+          "signature: ECDSA-P-256"
+        ],
+        "days": 2,
+        "wave": "72 hours",
+        "reasons": [
+          "crypto_agility=high: 2 days"
+        ],
+        "action": "Switch on haproxy: signature: ML-DSA-65 or RSA-3072 short-term. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "admin-ssh",
+        "name": "Server administration (SSH)",
+        "owner": "Infrastructure",
+        "criticality": "medium",
+        "exposure": "internal",
+        "score": 28.5,
+        "impact": "broken",
+        "hit": [
+          "key_exchange: mlkem768x25519-sha256",
+          "signature: Ed25519"
+        ],
+        "days": 2,
+        "wave": "72 hours",
+        "reasons": [
+          "crypto_agility=high: 2 days"
+        ],
+        "action": "Switch on openssh: signature: ML-DSA-65 or RSA-3072 short-term. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "online-banking",
+        "name": "Online banking portal",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 90.0,
+        "impact": "broken",
+        "hit": [
+          "key_exchange: X25519MLKEM768",
+          "key_exchange: X25519",
+          "key_exchange: ECDH-P-256"
+        ],
+        "days": 10,
+        "wave": "30 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days"
+        ],
+        "action": "Switch on nginx: key_exchange: pure ML-KEM-768/1024 (or keep X25519MLKEM768, which still holds through ML-KEM). Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "atm-firmware",
+        "name": "ATM firmware signing",
+        "owner": "Channels Engineering",
+        "criticality": "high",
+        "exposure": "isolated",
+        "score": 59.1,
+        "impact": "broken",
+        "hit": [
+          "signature: ECDSA-P-256"
+        ],
+        "days": 360,
+        "wave": "beyond 90 days",
+        "reasons": [
+          "crypto_agility=hardcoded: 180 days",
+          "hardware PQC support 'no': +180 days"
+        ],
+        "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to the owner for a fixed release, then signature: ML-DSA-65 or RSA-3072 short-term.",
+        "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
+        "hardcoded": true
+      },
+      {
+        "asset_id": "branch-vpn",
+        "name": "Branch site-to-site VPN",
+        "owner": "Network Ops",
+        "criticality": "high",
+        "exposure": "partner",
+        "score": 66.4,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: ECDH-P384+ML-KEM-768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": true
+      },
+      {
+        "asset_id": "dc-macsec",
+        "name": "Data-center MACsec links",
+        "owner": "Network Ops",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 0.0,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: X25519MLKEM768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "hr-saas",
+        "name": "HR SaaS (email login)",
+        "owner": "HR IT",
+        "criticality": "low",
+        "exposure": "internet",
+        "score": 55.9,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: X25519MLKEM768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": false
+      }
+    ],
+    "assumptions": [
+      "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
+      "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
+      "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
+      "Replace these planning numbers with change times measured in your own exercises."
+    ]
+  },
+  "lattice": {
+    "scenario": {
+      "key": "lattice",
+      "title": "ML-KEM / lattice schemes broken",
+      "story": "A cryptanalytic result breaks ML-KEM and ML-DSA (lattices). Hybrids keep their classical protection, pure PQC deployments are exposed."
+    },
+    "organization": "Nile Example Bank",
+    "affected": 1,
+    "degraded": 6,
+    "unaffected": 5,
+    "time_to_recover_days": 10,
+    "by_owner_days": {
+      "Infrastructure": 10
+    },
+    "critical_recovered_in_72h_pct": 100.0,
+    "recoverability": 0.75,
+    "hard_coded_systems": [],
+    "systems": [
+      {
+        "asset_id": "backup-archive",
+        "name": "Offsite backup archive",
+        "owner": "Infrastructure",
+        "criticality": "medium",
+        "exposure": "isolated",
+        "score": 0.0,
+        "impact": "broken",
+        "hit": [
+          "key_exchange: ML-KEM-1024"
+        ],
+        "days": 10,
+        "wave": "30 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days"
+        ],
+        "action": "Switch: key_exchange: HQC or Classic McEliece hybrids, or a post-quantum preshared key (RFC 8784 / WireGuard PSK) as a stop-gap; keep the classical half of hybrids. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "online-banking",
+        "name": "Online banking portal",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 90.0,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: X25519MLKEM768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "branch-vpn",
+        "name": "Branch site-to-site VPN",
+        "owner": "Network Ops",
+        "criticality": "high",
+        "exposure": "partner",
+        "score": 66.4,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: ECDH-P384+ML-KEM-768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": true
+      },
+      {
+        "asset_id": "mobile-api",
+        "name": "Mobile app API gateway",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 63.0,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: X25519MLKEM768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "dc-macsec",
+        "name": "Data-center MACsec links",
+        "owner": "Network Ops",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 0.0,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: X25519MLKEM768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "admin-ssh",
+        "name": "Server administration (SSH)",
+        "owner": "Infrastructure",
+        "criticality": "medium",
+        "exposure": "internal",
+        "score": 28.5,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: mlkem768x25519-sha256"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "hr-saas",
+        "name": "HR SaaS (email login)",
+        "owner": "HR IT",
+        "criticality": "low",
+        "exposure": "internet",
+        "score": 55.9,
+        "impact": "degraded",
+        "hit": [
+          "key_exchange: X25519MLKEM768"
+        ],
+        "days": 0,
+        "wave": "-",
+        "reasons": [
+          "still protected by the other half of the hybrid: plan, do not rush"
+        ],
+        "action": "No emergency change. Plan: Plan the replacement in the next normal change window..",
+        "rollback": "-",
+        "hardcoded": false
+      }
+    ],
+    "assumptions": [
+      "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
+      "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
+      "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
+      "Replace these planning numbers with change times measured in your own exercises."
+    ]
+  },
+  "sha256": {
+    "scenario": {
+      "key": "sha256",
+      "title": "SHA-256 weakened",
+      "story": "A practical collision attack on SHA-256 is published."
+    },
+    "organization": "Nile Example Bank",
+    "affected": 4,
+    "degraded": 0,
+    "unaffected": 8,
+    "time_to_recover_days": 360,
+    "by_owner_days": {
+      "Digital Channels": 10,
+      "Core Systems": 60,
+      "Security Engineering": 60,
+      "Channels Engineering": 360
+    },
+    "critical_recovered_in_72h_pct": 0.0,
+    "recoverability": 0.388,
+    "hard_coded_systems": [
+      "atm-firmware"
+    ],
+    "systems": [
+      {
+        "asset_id": "online-banking",
+        "name": "Online banking portal",
+        "owner": "Digital Channels",
+        "criticality": "high",
+        "exposure": "internet",
+        "score": 90.0,
+        "impact": "broken",
+        "hit": [
+          "hash: SHA-256"
+        ],
+        "days": 10,
+        "wave": "30 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days"
+        ],
+        "action": "Switch on nginx: hash: SHA-384 / SHA-512 or SHA3-256. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "core-banking-db",
+        "name": "Core banking database",
+        "owner": "Core Systems",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 81.0,
+        "impact": "broken",
+        "hit": [
+          "hash: SHA-256"
+        ],
+        "days": 60,
+        "wave": "90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days"
+        ],
+        "action": "Switch: hash: SHA-384 / SHA-512 or SHA3-256. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "internal-pki",
+        "name": "Internal issuing CA",
+        "owner": "Security Engineering",
+        "criticality": "high",
+        "exposure": "internal",
+        "score": 60.8,
+        "impact": "broken",
+        "hit": [
+          "hash: SHA-256"
+        ],
+        "days": 60,
+        "wave": "90 days",
+        "reasons": [
+          "crypto_agility=low: 60 days"
+        ],
+        "action": "Switch: hash: SHA-384 / SHA-512 or SHA3-256. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "atm-firmware",
+        "name": "ATM firmware signing",
+        "owner": "Channels Engineering",
+        "criticality": "high",
+        "exposure": "isolated",
+        "score": 59.1,
+        "impact": "broken",
+        "hit": [
+          "hash: SHA-256"
+        ],
+        "days": 360,
+        "wave": "beyond 90 days",
+        "reasons": [
+          "crypto_agility=hardcoded: 180 days",
+          "hardware PQC support 'no': +180 days"
+        ],
+        "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to the owner for a fixed release, then hash: SHA-384 / SHA-512 or SHA3-256.",
+        "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
+        "hardcoded": true
+      }
+    ],
+    "assumptions": [
+      "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
+      "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
+      "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
+      "Replace these planning numbers with change times measured in your own exercises."
+    ]
+  }
+}

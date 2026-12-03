@@ -1,0 +1,76 @@
+[
+  {
+    "name": "Example Payments Vendor",
+    "systems": [
+      "swift-gateway"
+    ],
+    "max_score": 100.0,
+    "rating": "high",
+    "needed_by": "2029-12-31",
+    "issues": [
+      "PQC expected 2030-06-01, after this system's deadline 2029-12-31.",
+      "No contractual commitment to crypto-agility."
+    ],
+    "actions": [
+      "Agree an earlier date, or plan interim controls and a replacement.",
+      "Add contract clauses at the contract renewal on 2027-09-30: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days."
+    ],
+    "profile": {
+      "pqc_roadmap": "yes",
+      "pqc_available": "2030-06-01",
+      "agility_commitment": "no",
+      "support_until": null,
+      "contract_renewal": "2027-09-30",
+      "assessed": true,
+      "contact": null
+    }
+  },
+  {
+    "name": "Example Networks",
+    "systems": [
+      "branch-vpn"
+    ],
+    "max_score": 66.4,
+    "rating": "medium",
+    "needed_by": "2031-12-31",
+    "issues": [
+      "Support ends 2029-06-30, before the PQC deadline.",
+      "No contractual commitment to crypto-agility."
+    ],
+    "actions": [
+      "Plan migration off this product before support ends.",
+      "Add contract clauses at the contract renewal on 2027-03-31: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days."
+    ],
+    "profile": {
+      "pqc_roadmap": "yes",
+      "pqc_available": "2028-06-01",
+      "agility_commitment": "no",
+      "support_until": "2029-06-30",
+      "contract_renewal": "2027-03-31",
+      "assessed": true,
+      "contact": null
+    }
+  },
+  {
+    "name": "Example SaaS",
+    "systems": [
+      "hr-saas"
+    ],
+    "max_score": 55.9,
+    "rating": "low",
+    "needed_by": "2031-12-31",
+    "issues": [
+      "PQC roadmap with a date and a crypto-agility commitment are in place."
+    ],
+    "actions": [],
+    "profile": {
+      "pqc_roadmap": "yes",
+      "pqc_available": "2027-03-01",
+      "agility_commitment": "yes",
+      "support_until": null,
+      "contract_renewal": null,
+      "assessed": true,
+      "contact": null
+    }
+  }
+]

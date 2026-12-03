@@ -5,7 +5,7 @@ Assessment date: 2027-06-03
 | Metric | Value |
 |---|---|
 | Quantum readiness (components) | **69.6%** |
-| Crypto-agility (end goal) | **67.6/100**, level 4 Migrating |
+| Crypto-agility (end goal) | **65.9/100**, level 4 Migrating |
 | Quantum risk removed | 33.7% |
 | Systems fully quantum-ready | 25.0% |
 | Systems at harvest-now-decrypt-later risk | 3 |
@@ -24,7 +24,7 @@ Nile Example Bank is 69.6% quantum-ready across 46 crypto components in 12 syste
 
 Level 4 of 5, **Migrating**: Hybrid PQC is deployed on priority systems and crypto is changed by configuration.
 
-Next level: To become Agile: remove hard-coded crypto from critical systems (swift-gateway, atm-firmware); raise the score from 67.6 to 80+.
+Next level: To become Agile: remove hard-coded crypto from critical systems (swift-gateway, atm-firmware); raise the score from 65.9 to 80+.
 
 Top blockers:
 
@@ -34,6 +34,20 @@ Top blockers:
 - Hardware cannot do PQC (replacement needed) (2 system(s))
 
 > All public-key post-quantum crypto in use relies on one hard problem (lattices: ML-KEM / ML-DSA). If a lattice attack appears, everything has to move at once. Keep a tested backup from another family: HQC or Classic McEliece for key establishment, SLH-DSA or LMS/XMSS for signatures, and make sure systems can switch by configuration.
+
+## Prepare for the break
+
+If an algorithm broke today (see `emergency_playbook.md`):
+
+| Scenario | Systems hit | Time to recover | Critical fixed in 72 h |
+|---|---|---|---|
+| Quantum computer arrives: RSA, ECC and DH broken | 9 | 360 days | 14.3% |
+| RSA broken today | 6 | 240 days | 0.0% |
+| Elliptic curves broken (ECDH, ECDSA, EdDSA) | 4 | 360 days | 33.3% |
+| ML-KEM / lattice schemes broken | 1 | 10 days | 100.0% |
+| SHA-256 weakened | 4 | 360 days | 0.0% |
+
+High-risk vendors: Example Payments Vendor (see roadmap.md, third-party section).
 
 ## Forward secrecy vs harvest-now-decrypt-later
 

@@ -181,3 +181,23 @@ Assessment date: 2026-12-03 · Overall readiness: **44.7%** · Risk removed: **1
 | on-track | Data-center MACsec links (`dc-macsec`) | Network Ops | update | 2032-12-31 | 2029-12-31 | 2029-12-31 | Schedule the vendor's PQC-capable firmware/software update, then enable it. | — |
 
 **Replacement budget by year:** 2029: 425,000
+
+## Third-party / vendor crypto risk
+
+Systems whose crypto only the vendor can change. Ask for PQC roadmaps and put crypto-agility in contracts.
+
+| Vendor | Rating | Systems | Needed by | Issues |
+|---|---|---|---|---|
+| Example Payments Vendor | high | swift-gateway | 2029-12-31 | PQC roadmap unknown. No contractual commitment to crypto-agility. |
+| Example Networks | high | branch-vpn | 2029-12-31 | Vendor has no PQC roadmap. Support ends 2029-06-30, before the PQC deadline. No contractual commitment to crypto-agility. |
+| Example SaaS | medium | hr-saas | 2031-12-31 | No contractual commitment to crypto-agility. |
+
+Actions:
+
+- **Example Payments Vendor**: Ask the vendor for its PQC roadmap and dates.
+- **Example Payments Vendor**: Add contract clauses at the contract renewal on 2027-09-30: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days.
+- **Example Networks**: Escalate with the vendor; if no plan by the next renewal, start selecting a replacement.
+- **Example Networks**: Plan migration off this product before support ends.
+- **Example Networks**: Add contract clauses at the contract renewal on 2027-03-31: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days.
+- **Example SaaS**: Add contract clauses at the next renewal: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days.
+

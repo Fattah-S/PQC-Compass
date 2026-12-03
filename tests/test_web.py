@@ -73,3 +73,14 @@ def test_basic_auth(tmp_path):
     assert c.get("/").status_code == 401
     token = base64.b64encode(b"risk:s3cret").decode()
     assert c.get("/", headers={"Authorization": f"Basic {token}"}).status_code == 200
+
+
+def test_break_simulation_page(client):
+    loc = client.post("/example").headers["Location"]
+    html = client.get(loc).get_data(as_text=True)
+    assert "Prepare for the break" in html and "Third-party / vendor risk" in html
+    page = client.get(loc + "/simulate?scenario=rsa")
+    assert page.status_code == 200 and "Emergency replacement order" in page.get_data(as_text=True)
+    md = client.get(loc + "/simulate/crqc/playbook.md")
+    assert md.status_code == 200 and md.get_data(as_text=True).startswith("# Emergency crypto replacement playbook")
+    assert client.get(loc + "/simulate?scenario=nope").status_code == 404

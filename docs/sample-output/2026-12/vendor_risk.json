@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Example Payments Vendor",
+    "systems": [
+      "swift-gateway"
+    ],
+    "max_score": 100.0,
+    "rating": "high",
+    "needed_by": "2029-12-31",
+    "issues": [
+      "PQC roadmap unknown.",
+      "No contractual commitment to crypto-agility."
+    ],
+    "actions": [
+      "Ask the vendor for its PQC roadmap and dates.",
+      "Add contract clauses at the contract renewal on 2027-09-30: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days."
+    ],
+    "profile": {
+      "pqc_roadmap": "unknown",
+      "pqc_available": null,
+      "agility_commitment": "no",
+      "support_until": null,
+      "contract_renewal": "2027-09-30",
+      "assessed": true,
+      "contact": null
+    }
+  },
+  {
+    "name": "Example Networks",
+    "systems": [
+      "branch-vpn"
+    ],
+    "max_score": 88.5,
+    "rating": "high",
+    "needed_by": "2029-12-31",
+    "issues": [
+      "Vendor has no PQC roadmap.",
+      "Support ends 2029-06-30, before the PQC deadline.",
+      "No contractual commitment to crypto-agility."
+    ],
+    "actions": [
+      "Escalate with the vendor; if no plan by the next renewal, start selecting a replacement.",
+      "Plan migration off this product before support ends.",
+      "Add contract clauses at the contract renewal on 2027-03-31: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days."
+    ],
+    "profile": {
+      "pqc_roadmap": "no",
+      "pqc_available": null,
+      "agility_commitment": "no",
+      "support_until": "2029-06-30",
+      "contract_renewal": "2027-03-31",
+      "assessed": true,
+      "contact": null
+    }
+  },
+  {
+    "name": "Example SaaS",
+    "systems": [
+      "hr-saas"
+    ],
+    "max_score": 53.0,
+    "rating": "medium",
+    "needed_by": "2031-12-31",
+    "issues": [
+      "No contractual commitment to crypto-agility."
+    ],
+    "actions": [
+      "Add contract clauses at the next renewal: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days."
+    ],
+    "profile": {
+      "pqc_roadmap": "yes",
+      "pqc_available": "2027-03-01",
+      "agility_commitment": "unknown",
+      "support_until": null,
+      "contract_renewal": null,
+      "assessed": true,
+      "contact": null
+    }
+  }
+]

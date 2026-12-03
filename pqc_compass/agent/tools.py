@@ -6,8 +6,10 @@ import copy
 from collections.abc import Callable
 from typing import Any
 
+from ..core.breaksim import SCENARIOS, simulate
 from ..core.classifier import Role, classify
 from ..core.risk_engine import score_asset
+from ..core.vendors import assess_vendors
 
 TOOL_SPECS: list[dict] = [
     {"name": "get_summary", "description": "Overall PQC readiness, risk removed, crypto-agility score and maturity level, counts.",
@@ -25,6 +27,14 @@ TOOL_SPECS: list[dict] = [
     {"name": "get_agility", "description": "Crypto-agility score, maturity level, what is needed for the next level, top blockers.",
      "parameters": {"type": "object", "properties": {}}},
     {"name": "get_hardware_plan", "description": "Devices that need a PQC update or replacement, due dates and budget.",
+     "parameters": {"type": "object", "properties": {}}},
+    {"name": "simulate_break", "description": "Break simulation / tabletop: which systems fail if an algorithm broke today, "
+     "estimated days to replace each, who does it, time to recover, systems that would fail the 72-hour target.",
+     "parameters": {"type": "object", "properties": {
+         "scenario": {"type": "string", "enum": list(SCENARIOS), "description": "crqc (RSA+ECC+DH), rsa, ecc, lattice, sha256"}},
+         "required": ["scenario"]}},
+    {"name": "get_vendor_risk", "description": "Third-party risk: each vendor's PQC roadmap, dates, agility commitment, "
+     "rating, affected systems and contract/procurement actions.",
      "parameters": {"type": "object", "properties": {}}},
     {"name": "explain_algorithm", "description": "Rule-based classification of one algorithm in a role.",
      "parameters": {"type": "object", "properties": {
@@ -97,6 +107,19 @@ def get_hardware_plan(ctx) -> list[dict]:
     return [h.to_dict() for h in ctx.hardware]
 
 
+def simulate_break(ctx, scenario: str = "crqc") -> dict:
+    if scenario not in SCENARIOS:
+        raise ValueError(f"Unknown scenario '{scenario}'. Use one of: {', '.join(SCENARIOS)}")
+    d = simulate(ctx.assessment, scenario).to_dict()
+    d["systems"] = [{k: x[k] for k in ("asset_id", "owner", "criticality", "impact", "days", "wave", "action")}
+                    for x in d["systems"]]
+    return d
+
+
+def get_vendor_risk(ctx) -> list[dict]:
+    return [v.to_dict() for v in assess_vendors(ctx.assessment)]
+
+
 def explain_algorithm(ctx, algorithm: str, role: str) -> dict:
     c = classify(algorithm, role)
     return {"algorithm": c.name, "role": c.role.value, "status": c.status.value, "family": c.family,
@@ -120,6 +143,7 @@ TOOLS: dict[str, Callable[..., Any]] = {
     "get_summary": get_summary, "list_top_risks": list_top_risks, "get_system": get_system,
     "get_remediation": get_remediation, "get_roadmap": get_roadmap, "get_agility": get_agility,
     "get_hardware_plan": get_hardware_plan, "explain_algorithm": explain_algorithm, "what_if": what_if,
+    "simulate_break": simulate_break, "get_vendor_risk": get_vendor_risk,
 }
 
 

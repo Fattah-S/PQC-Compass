@@ -3,6 +3,23 @@ organization:
   name: Nile Example Bank
   sector: finance
   assessment_date: '2027-06-03'
+vendors:
+- name: Example Networks
+  pqc_roadmap: yes
+  pqc_available: 2028-06
+  agility_commitment: no
+  support_until: 2029-06-30
+  contract_renewal: 2027-03-31
+  notes: Replacement selected after the vendor review (see hardware plan).
+- name: Example Payments Vendor
+  pqc_roadmap: yes
+  pqc_available: 2030-06
+  agility_commitment: no
+  contract_renewal: 2027-09-30
+- name: Example SaaS
+  pqc_roadmap: yes
+  pqc_available: 2027-03
+  agility_commitment: yes
 assets:
 - id: online-banking
   name: Online banking portal
