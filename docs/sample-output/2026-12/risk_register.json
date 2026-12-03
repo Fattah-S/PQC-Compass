@@ -3,16 +3,16 @@
     "organization": "Nile Example Bank",
     "assessment_date": "2026-12-03",
     "assets": 10,
-    "crypto_components": 36,
-    "readiness_pct": 47.2,
+    "crypto_components": 40,
+    "readiness_pct": 45.0,
     "assets_ready_pct": 0.0,
     "risk_reduction_pct": 12.0,
     "mosca_at_risk_assets": 4,
     "status_counts": {
-      "broken": 4,
-      "vulnerable": 14,
+      "broken": 5,
+      "vulnerable": 16,
       "hybrid": 2,
-      "resistant": 15,
+      "resistant": 16,
       "unknown": 1
     },
     "priority_counts": {
@@ -102,7 +102,9 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": "java",
+      "tls_issues": []
     },
     {
       "asset_id": "online-banking",
@@ -115,8 +117,8 @@
       "criticality": "high",
       "score": 90.0,
       "priority": "critical",
-      "worst_status": "vulnerable",
-      "readiness_pct": 40.0,
+      "worst_status": "broken",
+      "readiness_pct": 33.3,
       "mosca_at_risk": true,
       "migration_years_estimate": 2,
       "factors": {
@@ -127,6 +129,28 @@
         "criticality": 1.0
       },
       "findings": [
+        {
+          "asset_id": "online-banking",
+          "role": "signature",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "online-banking",
+          "role": "protocol",
+          "algorithm": "TLS 1.1",
+          "status": "broken",
+          "reason": "TLS 1.1 is deprecated (RFC 8996).",
+          "recommendation": "Disable; move to TLS 1.3.",
+          "references": [
+            "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
+          ]
+        },
         {
           "asset_id": "online-banking",
           "role": "protocol",
@@ -151,11 +175,22 @@
         },
         {
           "asset_id": "online-banking",
-          "role": "signature",
+          "role": "key_exchange",
+          "algorithm": "X25519",
+          "status": "vulnerable",
+          "reason": "Elliptic-curve key agreement is broken by Shor's algorithm (harvest-now-decrypt-later risk).",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "online-banking",
+          "role": "key_exchange",
           "algorithm": "RSA-2048",
           "status": "vulnerable",
           "reason": "RSA is broken by Shor's algorithm at any key size.",
-          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
           ]
@@ -167,7 +202,46 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": "nginx",
+      "tls_issues": [
+        {
+          "severity": "high",
+          "code": "legacy-protocol",
+          "detail": "TLS 1.1 is offered.",
+          "fix": "Disable TLS 1.1; allow only TLS 1.2 and TLS 1.3."
+        },
+        {
+          "severity": "high",
+          "code": "no-tls13",
+          "detail": "TLS 1.3 is not offered, so hybrid ML-KEM cannot be negotiated.",
+          "fix": "Enable TLS 1.3 (required for US agencies by 2 Jan 2030)."
+        },
+        {
+          "severity": "medium",
+          "code": "weak-suite",
+          "detail": "ECDHE-RSA-AES128-SHA: CBC mode with HMAC-SHA1.",
+          "fix": "Remove it from the cipher-suite list."
+        },
+        {
+          "severity": "medium",
+          "code": "weak-suite",
+          "detail": "AES128-SHA: no forward secrecy.",
+          "fix": "Remove it from the cipher-suite list."
+        },
+        {
+          "severity": "medium",
+          "code": "weak-suite",
+          "detail": "AES128-SHA: CBC mode with HMAC-SHA1.",
+          "fix": "Remove it from the cipher-suite list."
+        },
+        {
+          "severity": "high",
+          "code": "no-pqc-group",
+          "detail": "No hybrid ML-KEM key-exchange group is offered.",
+          "fix": "Offer X25519MLKEM768 first, with X25519 as fallback (see remediation playbook)."
+        }
+      ]
     },
     {
       "asset_id": "branch-vpn",
@@ -253,7 +327,9 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": "appliance",
+      "tls_issues": []
     },
     {
       "asset_id": "core-banking-db",
@@ -296,7 +372,9 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": null,
+      "tls_issues": []
     },
     {
       "asset_id": "mobile-api",
@@ -345,7 +423,9 @@
         }
       ],
       "interim_controls": [],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": "haproxy",
+      "tls_issues": []
     },
     {
       "asset_id": "internal-pki",
@@ -387,7 +467,9 @@
         "Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": null,
+      "tls_issues": []
     },
     {
       "asset_id": "atm-firmware",
@@ -429,7 +511,9 @@
         "Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": null,
+      "tls_issues": []
     },
     {
       "asset_id": "hr-saas",
@@ -467,7 +551,9 @@
         }
       ],
       "interim_controls": [],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": "appliance",
+      "tls_issues": []
     },
     {
       "asset_id": "backup-archive",
@@ -503,7 +589,9 @@
         }
       ],
       "interim_controls": [],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": null,
+      "tls_issues": []
     },
     {
       "asset_id": "admin-ssh",
@@ -541,7 +629,9 @@
         }
       ],
       "interim_controls": [],
-      "compensating_controls_applied": []
+      "compensating_controls_applied": [],
+      "platform": "openssh",
+      "tls_issues": []
     }
   ]
 }

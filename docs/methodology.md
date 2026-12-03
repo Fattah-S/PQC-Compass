@@ -122,11 +122,69 @@ Work items inside a phase are sorted by system risk score.
 The dates mirror US federal deadlines because they are the most concrete public timeline. Other organisations
 can treat them as a reference and adjust.
 
-## 6. Limitations
+## 6. TLS configuration and cipher suites (`core/tls_profile.py`)
+
+A server is only as strong as the weakest thing it is willing to negotiate. Strength depends on the protocol
+version, the cipher suites (the list of encryption and hashing algorithms a system supports, used to negotiate
+encryption) and, for quantum safety, the key-exchange *groups*. In TLS 1.3 the post-quantum part is a group:
+X25519MLKEM768 is negotiated exactly like X25519, so moving to PQC is a TLS configuration change done in the same
+places as cipher-suite hardening (Apache/Nginx config files, OpenSSL config, Windows Group Policy / registry).
+
+An asset can carry a `tls:` block (from `scan-tls`, testssl.sh or the server config) listing what it **accepts**:
+`versions`, `cipher_suites` (OpenSSL or IANA names) and `groups` (server preference order when known). Every entry
+becomes a classifier component (TLS 1.0 -> broken protocol, X25519 -> quantum-vulnerable key exchange, 3DES ->
+broken cipher, RSA key transport -> vulnerable), so it feeds the same score, readiness and roadmap.
+
+Cipher-suite hygiene issues are reported separately:
+
+| Issue | Severity | Roadmap phase |
+|---|---|---|
+| SSLv2/v3, TLS 1.0/1.1 offered | high | Quick wins (via the broken protocol component) |
+| TLS 1.3 not offered (hybrid ML-KEM impossible) | high | Key establishment |
+| Export, NULL, anonymous, RC4, DES/3DES, MD5 suites | high | Quick wins (via the broken cipher component) |
+| No forward secrecy (static RSA/ECDH key exchange), CBC with HMAC-SHA1 | medium | Quick wins (work item) |
+| No hybrid ML-KEM group offered | high | Key establishment |
+| Hybrid offered but a classical group preferred | medium | Key establishment |
+| Only ML-KEM groups offered (enforced) | info | check legacy clients |
+
+`scan-tls` enumerates versions (one handshake each), TLS 1.0-1.2 suites (one handshake per suite the local
+OpenSSL knows) and groups (`openssl s_client -groups`, one per group). Legacy suites missing from the local
+OpenSSL (3DES, RC4, export on OpenSSL 3.x) and PQC groups on an `openssl` CLI older than 3.5 are reported as
+not tested rather than guessed; use testssl.sh for a complete legacy sweep. Only scan systems you are authorised to test.
+
+## 7. Remediation playbook and client compatibility (`core/remediation.py`)
+
+Strong settings break old clients: both sides must share a protocol, suite and group. So every system with
+quantum-vulnerable key exchange gets a playbook in `remediation.md` with **where to change it** for its
+`platform` and three stages:
+
+1. **Observe**: log negotiated protocol / suite / group (e.g. nginx `$ssl_protocol $ssl_cipher $ssl_curve`), list
+   legacy clients (`legacy_clients:` in the inventory), give each an owner and an upgrade or exception.
+2. **Hybrid**: offer X25519MLKEM768 first with a classical fallback (X25519, P-256) and remove weak suites. Old
+   clients keep working; new clients get quantum-safe key exchange.
+3. **Enforce** (optional): TLS 1.3 + ML-KEM groups only, once legacy traffic is ~0 for a full business cycle.
+
+| Platform | Where | Hybrid setting | Requirement |
+|---|---|---|---|
+| nginx | `nginx.conf` / `sites-enabled/<site>` | `ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;` | built with OpenSSL 3.5+ |
+| Apache httpd | `ssl.conf` / `<site>-ssl.conf` | `SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:prime256v1` | mod_ssl with OpenSSL 3.5+ |
+| HAProxy | `haproxy.cfg` bind line | `curves X25519MLKEM768:X25519:P-256` | built with OpenSSL 3.5+ |
+| OpenSSL (system) | `openssl.cnf` `[system_default_sect]` | `Groups = X25519MLKEM768:X25519:prime256v1` | OpenSSL 3.5+ (already the default list) |
+| Windows / IIS (Schannel) | GPO *Network > SSL Configuration Settings > ECC Curve Order* (and *SSL Cipher Suite Order*); registry `HKLM\SOFTWARE\Policies\Microsoft\Cryptography\Configuration\SSL\00010002` | `Enable-TlsEccCurve -Name "X25519_MLKEM768" -Position 0` | Server 2025 / Win 11 24H2+ with July 2026 updates; off by default; TLS 1.3 only |
+| Java | JVM options | `-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1` | JDK 27+ (JEP 527, on by default) |
+| OpenSSH | `sshd_config` | `KexAlgorithms mlkem768x25519-sha256,...` | OpenSSH 9.9+ (default in 10.0) |
+| strongSwan | `swanctl.conf` | `proposals = aes256gcm16-prfsha384-x25519-ke1_mlkem768` | strongSwan 6.0+ |
+
+Pitfalls the playbook calls out: a classical-only group list silently disables the hybrid on OpenSSL 3.5+; one
+unknown group name stops nginx from starting (always `nginx -t`); the larger ClientHello can trip middleboxes and
+TLS-inspection proxies. Windows steps rely on secondary reporting of Microsoft's July 2026 release: confirm on
+Microsoft Learn before production.
+
+## 8. Limitations
 
 - Results are only as good as the inventory. Manual entries should be verified with scanners where possible.
-- `scan-tls` uses Python's `ssl` module, which does not expose the negotiated key-exchange group; it records an
-  inferred group. Confirm with testssl.sh.
+- `scan-tls` cannot test suites the local OpenSSL no longer ships, nor PQC groups with an `openssl` CLI older than 3.5;
+  these are listed as untested. Use testssl.sh for a complete sweep.
 - The score is a prioritisation aid, not a probability of compromise.
 
 ## References
@@ -139,4 +197,8 @@ can treat them as a reference and adjust.
 - NSA, *NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems*, press release, 2 Dec 2026, announcing the Cybersecurity Advisory *Immediate Actions to Push Toward Post-Quantum* (dated 1 Dec 2026): https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/ (advisory PDF: https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF). Quoted lines come from the press release; the PDF itself was not reviewed for this version.
 - CISA, *Product Categories for Technologies That Use Post-Quantum Cryptography Standards* (23 Jan 2026)
 - CycloneDX 1.7 specification and the OWASP *Authoritative Guide to CBOM*: https://cyclonedx.org/capabilities/cbom/
+- NGINX blog, *Post-Quantum Cryptography (PQC) support in NGINX* (Dec 2025): https://blog.nginx.org/blog/pqc-nginx
+- OpenJDK JEP 527, *Post-Quantum Hybrid Key Exchange for TLS 1.3*: https://openjdk.org/jeps/527
+- Microsoft Tech Community, *Windows, TLS 1.3 and Post Quantum Crypto FAQ* (2026)
+- RFC 8996 (deprecating TLS 1.0/1.1), RFC 9370 (multiple key exchanges in IKEv2)
 - M. Mosca, *Cybersecurity in an era with quantum computers: will we be ready?* (2018)

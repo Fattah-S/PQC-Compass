@@ -13,7 +13,7 @@ from ..core.roadmap_gen import Phase
 REGISTER_FIELDS = [
     "rank", "asset_id", "name", "type", "owner", "priority", "score", "worst_status", "readiness_pct",
     "mosca_at_risk", "exposure", "data_lifetime_years", "crypto_agility", "criticality", "open_findings", "top_action",
-    "interim_controls", "compensating_controls_applied",
+    "interim_controls", "compensating_controls_applied", "platform", "tls_issues",
 ]
 
 
@@ -27,6 +27,8 @@ def write_risk_register(assessment: Assessment, out_dir: Path) -> tuple[Path, Pa
             "top_action": r.findings[0].recommendation if r.findings else "No action: quantum-ready",
             "interim_controls": " | ".join(r.interim_controls),
             "compensating_controls_applied": " | ".join(r.asset.compensating_controls),
+            "platform": r.asset.platform or "",
+            "tls_issues": " | ".join(f"[{i.severity}] {i.detail}" for i in r.asset.tls_issues),
         })
     csv_path = out_dir / "risk_register.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as fh:

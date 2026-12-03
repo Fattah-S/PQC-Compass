@@ -63,7 +63,7 @@ def test_example_assessment_and_roadmap():
     assert [p.key for p in phases] == ["foundation", "quick-wins", "interim-protection", "key-establishment", "data-and-agility", "signatures-pki"]
     assert all(0 <= p.progress_pct <= 100 for p in phases)
     # every broken component is a quick-win work item
-    quick = {(i.asset_id, i.current) for i in phases[1].items}
+    quick = {(i.asset_id, i.current) for i in phases[1].items if i.role != "tls-config"}
     broken = {(r.asset.id, c.name) for r in a.risks for c in r.asset.components if c.status.value == "broken"}
     assert broken == quick
 

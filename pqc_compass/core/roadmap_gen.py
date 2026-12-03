@@ -118,6 +118,8 @@ PHASES: list[_PhaseSpec] = [
             "VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.",
             "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
             "Test middleboxes and load balancers for the larger ClientHello before rollout.",
+            ("Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, "
+            "then roll out in stages: observe -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md)."),
         ],
         "Every key-exchange / protocol component is hybrid or quantum-resistant.",
         scope=_is_kex,
@@ -170,10 +172,18 @@ def build_roadmap(assessment: Assessment) -> list[Phase]:
                 if spec.takes(c, r):
                     items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority,
                                           c.role.value, c.name, c.status.value, c.recommendation))
+            if spec.key == "quick-wins":
+                for issue in a.tls_issues:
+                    if issue.code == "weak-suite" and issue.severity == "medium":
+                        items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority, "tls-config",
+                                              issue.detail, "weak", issue.fix))
             if spec.key == "data-and-agility" and a.crypto_agility in ("hardcoded", "low") and r.score >= 30:
                 items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority, "agility",
                                       f"crypto_agility={a.crypto_agility}", "agility",
                                       "Refactor so algorithms are configurable (or plan replacement with the vendor)."))
+        if spec.key == "key-establishment":
+            for it in items:
+                it.action += " Platform steps (observe -> hybrid -> enforce): remediation.md."
         phases.append(Phase(
             number=n, key=spec.key, title=spec.title, goal=spec.goal, target=spec.target(date),
             requirements=spec.requirements, exit_criteria=spec.exit_criteria,

@@ -15,8 +15,8 @@
     ],
     "exit_criteria": "Every asset has an owner and no component is UNKNOWN.",
     "progress_pct": 100.0,
-    "in_scope": 36,
-    "ready": 36,
+    "in_scope": 39,
+    "ready": 39,
     "items": []
   },
   {
@@ -33,8 +33,8 @@
     ],
     "exit_criteria": "No component is classified BROKEN.",
     "progress_pct": 100.0,
-    "in_scope": 36,
-    "ready": 36,
+    "in_scope": 39,
+    "ready": 39,
     "items": []
   },
   {
@@ -50,10 +50,22 @@
       "Record a risk exception (owner, review date, replacement plan) and list the applied controls in the inventory under compensating_controls so progress is measured."
     ],
     "exit_criteria": "Every system that needs interim protection lists its applied compensating_controls in the inventory.",
-    "progress_pct": 40.0,
-    "in_scope": 5,
+    "progress_pct": 33.3,
+    "in_scope": 6,
     "ready": 2,
     "items": [
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "interim",
+        "current": "crypto_agility=medium, HNDL at risk",
+        "status": "interim",
+        "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      },
       {
         "asset_id": "branch-vpn",
         "asset_name": "Branch site-to-site VPN",
@@ -103,11 +115,12 @@
       "Enable and prefer the hybrid group X25519MLKEM768 (OpenSSL 3.5+, BoringSSL, modern browsers, major CDNs).",
       "VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.",
       "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
-      "Test middleboxes and load balancers for the larger ClientHello before rollout."
+      "Test middleboxes and load balancers for the larger ClientHello before rollout.",
+      "Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md)."
     ],
     "exit_criteria": "Every key-exchange / protocol component is hybrid or quantum-resistant.",
-    "progress_pct": 78.6,
-    "in_scope": 14,
+    "progress_pct": 64.7,
+    "in_scope": 17,
     "ready": 11,
     "items": [
       {
@@ -120,7 +133,7 @@
         "role": "protocol",
         "current": "TLS 1.2",
         "status": "vulnerable",
-        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030)."
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "swift-gateway",
@@ -132,7 +145,43 @@
         "role": "key_exchange",
         "current": "RSA-2048",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "protocol",
+        "current": "TLS 1.2",
+        "status": "vulnerable",
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "X25519",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "ECDH-P-256",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "core-banking-db",
@@ -144,7 +193,7 @@
         "role": "key_exchange",
         "current": "RSA-2048",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
       }
     ]
   },
@@ -261,8 +310,8 @@
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 67.5,
-        "priority": "high",
+        "score": 90.0,
+        "priority": "critical",
         "role": "signature",
         "current": "RSA-2048",
         "status": "vulnerable",

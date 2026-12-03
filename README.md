@@ -32,7 +32,7 @@ pqc-compass assess examples/nile_bank.yaml         -o out/2026-12 --history out/
 pqc-compass assess examples/nile_bank_2027-06.yaml -o out/2027-06 --history out/history.json
 ```
 
-The second run shows readiness rising from **47.2% to 69.4%** after the bank moves its web, API and VPN key
+The second run shows readiness rising from **45.0% to 64.1%** after the bank moves its web, API and VPN key
 exchange to hybrid ML-KEM. Sample outputs are in [`docs/sample-output/`](docs/sample-output/).
 
 ## The inventory
@@ -73,10 +73,29 @@ doesn't drop, because the crypto is still vulnerable.
 ```bash
 pip install -e '.[scan]'
 pqc-compass scan-certs /etc/ssl/certs -o certs.yaml      # offline: parse PEM/DER certificates
-pqc-compass scan-tls example.com:443 vpn.example.com:443 -o tls.yaml   # live TLS probe
+pqc-compass scan-tls example.com:443 vpn.example.com:443 -o tls.yaml   # versions, cipher suites, groups
 ```
 
-Scanner output is inventory YAML: review it, set exposure and data lifetime, and merge it into your file.
+Scanner output is inventory YAML: review it, set exposure, data lifetime and `platform`, and merge it into your file.
+`scan-tls` enumerates what each endpoint **accepts** (TLS versions, cipher suites, key-exchange groups including
+X25519MLKEM768) and flags weak settings: TLS 1.0/1.1, RC4, 3DES, export, no forward secrecy, CBC-SHA1, and no
+hybrid ML-KEM group. Only scan systems you are authorised to test.
+
+### Where to change it
+
+Each system with quantum-vulnerable key exchange gets a playbook in `remediation.md`: the exact file, Group Policy
+path or setting for its platform (nginx, Apache, HAProxy, OpenSSL, Windows/IIS, Java, OpenSSH, strongSwan,
+appliances), the version it needs, and a safe rollout:
+
+1. **Observe**: log what clients negotiate and list legacy clients that would break;
+2. **Hybrid**: offer `X25519MLKEM768` first with a classical fallback, remove weak suites;
+3. **Enforce** (optional): PQC-only once legacy traffic is gone.
+
+```nginx
+# nginx built with OpenSSL 3.5+
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+```
 
 ## How the score works
 
@@ -109,6 +128,7 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 | `cbom.cdx.json` | CycloneDX 1.7 CBOM: systems, crypto assets, dependencies, quantum status as properties |
 | `risk_register.csv` / `.json` | Ranked systems with score, priority, findings and top action |
 | `roadmap.md` / `.json` | Phases, requirements checklist, work items by risk, progress % |
+| `remediation.md` / `.json` | Per-system playbook: where to change it, prerequisites, observe / hybrid / enforce config |
 | `dashboard.html` | Self-contained visual report (no internet needed) |
 | `summary.md` | Executive summary |
 | `history.json` | Run history for trend tracking (with `--history`) |
@@ -127,10 +147,11 @@ The model sees only the computed results and is told not to change them. Invento
 ## Project status and next steps
 
 MVP (v0.1): manual inventory, rule-based classifier, risk engine, roadmap, CBOM, dashboard, history,
-certificate and basic TLS scanners, local LLM summary.
+certificate scanner, TLS scanner (versions, suites, groups), cipher-suite hygiene, per-platform remediation
+playbook with client-compatibility rollout, local LLM summary.
 
 Planned:
-- testssl.sh JSON import (full cipher and group enumeration, hybrid group detection)
+- testssl.sh JSON import (complete legacy cipher sweep)
 - crt.sh / Certificate Transparency discovery
 - SSH and IKE probing, source-code crypto detection (import existing CBOM tools' output)
 - Import of existing CycloneDX CBOMs from build pipelines

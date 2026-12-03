@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .core.inventory import Inventory, load_inventory
+from .core.remediation import Playbook, build_playbooks, playbooks_markdown
 from .core.risk_engine import Assessment, RiskConfig, assess
 from .core.roadmap_gen import Phase, build_roadmap
 from .llm.advisor import Advisor, TemplateAdvisor
@@ -19,6 +20,7 @@ from .reporting.writers import update_history, write_risk_register, write_roadma
 class RunResult:
     assessment: Assessment
     phases: list[Phase]
+    playbooks: list[Playbook]
     summary_text: str
     files: dict[str, Path]
 
@@ -51,7 +53,7 @@ _{label}._
 |---|---|
 {rows}
 
-See `roadmap.md` for the phased plan and `dashboard.html` for the visual report.
+See `roadmap.md` for the phased plan, `remediation.md` for where to change each system, and `dashboard.html` for the visual report.
 """
 
 
@@ -71,10 +73,15 @@ def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConf
     files["cbom"] = cbom_path
     files["risk_register_csv"], files["risk_register_json"] = write_risk_register(assessment, out)
     files["roadmap_md"], files["roadmap_json"] = write_roadmap(assessment, phases, out)
+    playbooks = build_playbooks(assessment.risks)
+    files["remediation_md"] = out / "remediation.md"
+    files["remediation_md"].write_text(playbooks_markdown(playbooks, inv.organization), encoding="utf-8")
+    files["remediation_json"] = out / "remediation.json"
+    files["remediation_json"].write_text(json.dumps([p.to_dict() for p in playbooks], indent=2), encoding="utf-8")
     history = update_history(assessment, phases, Path(history_path)) if history_path else []
     files["dashboard"] = write_dashboard(assessment, phases, out, history)
     files["summary"] = out / "summary.md"
     files["summary"].write_text(summary_markdown(assessment, phases, text, advisor.name), encoding="utf-8")
     if history_path:
         files["history"] = Path(history_path)
-    return RunResult(assessment, phases, text, files)
+    return RunResult(assessment, phases, playbooks, text, files)

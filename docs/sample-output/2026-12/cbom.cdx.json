@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:781c71e6-d56b-4697-bbcc-4d7453dde276",
+  "serialNumber": "urn:uuid:8bfafe5b-d91c-47ac-8210-8be784bb3dd3",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T17:41:34Z",
+    "timestamp": "2026-12-03T17:58:08Z",
     "tools": {
       "components": [
         {
@@ -27,7 +27,7 @@
       },
       {
         "name": "pqc-compass:readiness-pct",
-        "value": "47.2"
+        "value": "45.0"
       },
       {
         "name": "pqc-compass:risk-reduction-pct",
@@ -121,7 +121,7 @@
         },
         {
           "name": "pqc-compass:readiness-pct",
-          "value": "40.0"
+          "value": "33.3"
         },
         {
           "name": "pqc-compass:mosca-at-risk",
@@ -550,6 +550,45 @@
         {
           "name": "pqc-compass:reference",
           "value": "NIST SP 800-131A (transitioning cryptographic algorithms and key lengths)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/algorithm/aes-128-cbc",
+      "name": "AES-128-CBC",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "nistQuantumSecurityLevel": 1,
+          "parameterSetIdentifier": "128"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "resistant"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "AES"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "AES-128 stays approved; Grover's algorithm only halves the effective strength."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Acceptable. Prefer AES-256 for data that must stay secret for 10+ years or for CNSA 2.0."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
         }
       ]
     },
@@ -1326,6 +1365,40 @@
     },
     {
       "type": "cryptographic-asset",
+      "bom-ref": "crypto/protocol/tls-1-1",
+      "name": "TLS 1.1",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.1"
+        }
+      },
+      "properties": [
+        {
+          "name": "pqc-compass:quantum-status",
+          "value": "broken"
+        },
+        {
+          "name": "pqc-compass:family",
+          "value": "TLS"
+        },
+        {
+          "name": "pqc-compass:reason",
+          "value": "TLS 1.1 is deprecated (RFC 8996)."
+        },
+        {
+          "name": "pqc-compass:recommendation",
+          "value": "Disable; move to TLS 1.3."
+        },
+        {
+          "name": "pqc-compass:reference",
+          "value": "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
       "bom-ref": "crypto/protocol/tls-1-2",
       "name": "TLS 1.2",
       "cryptoProperties": {
@@ -1405,11 +1478,14 @@
     {
       "ref": "system/online-banking",
       "dependsOn": [
+        "crypto/algorithm/rsa-2048",
+        "crypto/algorithm/sha-256",
+        "crypto/protocol/tls-1-1",
         "crypto/protocol/tls-1-2",
         "crypto/algorithm/ecdh-p-256",
-        "crypto/algorithm/rsa-2048",
+        "crypto/algorithm/x25519",
         "crypto/algorithm/aes-128-gcm",
-        "crypto/algorithm/sha-256"
+        "crypto/algorithm/aes-128-cbc"
       ]
     },
     {

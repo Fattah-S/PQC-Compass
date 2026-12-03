@@ -1,21 +1,21 @@
 # PQC migration roadmap: Nile Example Bank
 
-Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **12.0%**
+Assessment date: 2026-12-03 · Overall readiness: **45.0%** · Risk removed: **12.0%**
 
 | Phase | Target | Progress | Open items |
 |---|---|---|---|
-| 0. Foundation: inventory, ownership and governance | 2027-03-03 | 97.2% (35/36) | 1 |
-| 1. Quick wins: remove crypto that is broken today | 2027-06-03 | 88.9% (32/36) | 4 |
+| 0. Foundation: inventory, ownership and governance | 2027-03-03 | 97.5% (39/40) | 1 |
+| 1. Quick wins: remove crypto that is broken today | 2027-06-03 | 87.5% (35/40) | 8 |
 | 2. Interim protection until migration | 2027-06-03 | 0.0% (0/6) | 6 |
-| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 35.7% (5/14) | 6 |
-| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 85.7% (12/14) | 5 |
+| 3. Key establishment: stop harvest-now-decrypt-later | 2029-12-31 | 29.4% (5/17) | 8 |
+| 4. Data at rest, applications and crypto-agility | 2030-12-31 | 86.7% (13/15) | 5 |
 | 5. Signatures and PKI | 2031-12-31 | 0.0% (0/8) | 8 |
 
 ## Phase 0: Foundation: inventory, ownership and governance
 
 **Goal:** Know every place cryptography is used, who owns it, and resolve anything the rules could not classify.
 
-**Target:** 2027-03-03 · **Progress:** 97.2% · **Exit criteria:** Every asset has an owner and no component is UNKNOWN.
+**Target:** 2027-03-03 · **Progress:** 97.5% · **Exit criteria:** Every asset has an owner and no component is UNKNOWN.
 
 **Requirements**
 
@@ -36,7 +36,7 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 
 **Goal:** Eliminate classically broken algorithms and protocols (TLS 1.0/1.1, SHA-1, 3DES, RC4, RSA-1024, ...).
 
-**Target:** 2027-06-03 · **Progress:** 88.9% · **Exit criteria:** No component is classified BROKEN.
+**Target:** 2027-06-03 · **Progress:** 87.5% · **Exit criteria:** No component is classified BROKEN.
 
 **Requirements**
 
@@ -49,10 +49,14 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | protocol: IKEv1 | Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges). |
-| 2 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | key_exchange: DH-1024 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
-| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | cipher: 3DES | Replace with AES-256-GCM or ChaCha20-Poly1305. |
-| 4 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | hash: SHA-1 | Replace with SHA-256/384 or SHA-3. |
+| 1 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.1 | Disable; move to TLS 1.3. |
+| 2 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | tls-config: ECDHE-RSA-AES128-SHA: CBC mode with HMAC-SHA1. | Remove it from the cipher-suite list. |
+| 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | tls-config: AES128-SHA: no forward secrecy. | Remove it from the cipher-suite list. |
+| 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | tls-config: AES128-SHA: CBC mode with HMAC-SHA1. | Remove it from the cipher-suite list. |
+| 5 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | protocol: IKEv1 | Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges). |
+| 6 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | key_exchange: DH-1024 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
+| 7 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | cipher: 3DES | Replace with AES-256-GCM or ChaCha20-Poly1305. |
+| 8 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | critical (88.5) | hash: SHA-1 | Replace with SHA-256/384 or SHA-3. |
 
 ## Phase 2: Interim protection until migration
 
@@ -82,7 +86,7 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 
 **Goal:** Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.
 
-**Target:** 2029-12-31 · **Progress:** 35.7% · **Exit criteria:** Every key-exchange / protocol component is hybrid or quantum-resistant.
+**Target:** 2029-12-31 · **Progress:** 29.4% · **Exit criteria:** Every key-exchange / protocol component is hybrid or quantum-resistant.
 
 **Requirements**
 
@@ -91,23 +95,26 @@ Assessment date: 2026-12-03 · Overall readiness: **47.2%** · Risk removed: **1
 - [ ] VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.
 - [ ] SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).
 - [ ] Test middleboxes and load balancers for the larger ClientHello before rollout.
+- [ ] Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md).
 
 **Work items (highest risk first)**
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). |
-| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
-| 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). |
-| 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
-| 5 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
-| 6 | Mobile app API gateway (`mobile-api`) | Digital Channels | critical (79.6) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 5 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 6 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 7 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 8 | Mobile app API gateway (`mobile-api`) | Digital Channels | critical (79.6) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
 
 ## Phase 4: Data at rest, applications and crypto-agility
 
 **Goal:** Make stored data and application crypto quantum-resistant and easy to change.
 
-**Target:** 2030-12-31 · **Progress:** 85.7% · **Exit criteria:** All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.
+**Target:** 2030-12-31 · **Progress:** 86.7% · **Exit criteria:** All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.
 
 **Requirements**
 

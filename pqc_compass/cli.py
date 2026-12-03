@@ -83,7 +83,7 @@ def cmd_scan_tls(args: argparse.Namespace) -> int:
     for target in args.targets:
         host, _, port = target.partition(":")
         try:
-            assets.append(probe(host, int(port or 443)))
+            assets.append(probe(host, int(port or 443), enumerate_suites=not args.no_suites, groups=not args.no_groups))
         except OSError as exc:
             print(f"  {target}: {exc}", file=sys.stderr)
     _dump_assets(assets, args.out)
@@ -116,8 +116,10 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("-o", "--out")
     c.set_defaults(func=cmd_scan_certs)
 
-    t = sub.add_parser("scan-tls", help="probe live TLS endpoints (host[:port]) into inventory entries")
+    t = sub.add_parser("scan-tls", help="enumerate TLS versions, cipher suites and groups of live endpoints (host[:port]) into inventory entries")
     t.add_argument("targets", nargs="+")
+    t.add_argument("--no-suites", action="store_true", help="skip per-suite enumeration (faster)")
+    t.add_argument("--no-groups", action="store_true", help="skip key-exchange group probing (needs openssl CLI)")
     t.add_argument("-o", "--out")
     t.set_defaults(func=cmd_scan_tls)
     return p

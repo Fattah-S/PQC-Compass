@@ -108,6 +108,8 @@ class AssetRisk:
             "findings": [asdict(f) for f in self.findings],
             "interim_controls": self.interim_controls,
             "compensating_controls_applied": self.asset.compensating_controls,
+            "platform": a.platform,
+            "tls_issues": [i.__dict__ for i in a.tls_issues],
         }
 
 

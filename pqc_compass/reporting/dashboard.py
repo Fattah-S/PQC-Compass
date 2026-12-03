@@ -109,13 +109,17 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
             f'<span class="chip" style="border-color:var(--{c.status.value});color:var(--{c.status.value})" '
             f'title="{escape(c.reason)}">{escape(c.role.value)}: {escape(c.name)}</span>' for c in a.components)
         action = escape(r.findings[0].recommendation) if r.findings else "Quantum-ready"
+        tls_bad = [i for i in a.tls_issues if i.severity != "info"]
+        if tls_bad:
+            action += (f'<br><span class="badge" style="background:var(--medium)" '
+                       f'title="{escape(" ".join(i.detail for i in tls_bad))}">TLS config: {len(tls_bad)} issue(s)</span>')
         if r.needs_interim:
             state = "applied" if r.interim_applied else "needed now"
             action += (f'<br><span class="badge" style="background:var(--{"hybrid" if r.interim_applied else "vulnerable"})"'
                        f' title="{escape(" ".join(r.interim_controls))}">Interim isolation {state}</span>')
         rows.append(
             f'<tr><td class="n">{i}</td><td><strong>{escape(a.name)}</strong><br><span class="sub">{escape(a.type)}'
-            f' · {escape(a.exposure)} · {a.data_lifetime_years:g}y data</span></td>'
+            f'{(" · " + escape(a.platform)) if a.platform else ""} · {escape(a.exposure)} · {a.data_lifetime_years:g}y data</span></td>'
             f'<td><span class="badge" style="background:var(--{r.priority})">{r.priority}</span></td>'
             f'<td class="n">{r.score}</td><td class="n">{round(r.readiness * 100)}%</td>'
             f'<td>{"⚠ yes" if r.mosca_at_risk else "no"}</td><td>{chips}</td><td>{action}</td></tr>')

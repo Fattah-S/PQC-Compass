@@ -14,9 +14,9 @@
       "Schedule re-assessment (e.g. quarterly) and keep the CycloneDX CBOM under version control."
     ],
     "exit_criteria": "Every asset has an owner and no component is UNKNOWN.",
-    "progress_pct": 97.2,
-    "in_scope": 36,
-    "ready": 35,
+    "progress_pct": 97.5,
+    "in_scope": 40,
+    "ready": 39,
     "items": [
       {
         "asset_id": "backup-archive",
@@ -45,10 +45,58 @@
       "Re-issue any RSA key below 2048 bits."
     ],
     "exit_criteria": "No component is classified BROKEN.",
-    "progress_pct": 88.9,
-    "in_scope": 36,
-    "ready": 32,
+    "progress_pct": 87.5,
+    "in_scope": 40,
+    "ready": 35,
     "items": [
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "protocol",
+        "current": "TLS 1.1",
+        "status": "broken",
+        "action": "Disable; move to TLS 1.3."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "tls-config",
+        "current": "ECDHE-RSA-AES128-SHA: CBC mode with HMAC-SHA1.",
+        "status": "weak",
+        "action": "Remove it from the cipher-suite list."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "tls-config",
+        "current": "AES128-SHA: no forward secrecy.",
+        "status": "weak",
+        "action": "Remove it from the cipher-suite list."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "tls-config",
+        "current": "AES128-SHA: CBC mode with HMAC-SHA1.",
+        "status": "weak",
+        "action": "Remove it from the cipher-suite list."
+      },
       {
         "asset_id": "branch-vpn",
         "asset_name": "Branch site-to-site VPN",
@@ -201,11 +249,12 @@
       "Enable and prefer the hybrid group X25519MLKEM768 (OpenSSL 3.5+, BoringSSL, modern browsers, major CDNs).",
       "VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.",
       "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
-      "Test middleboxes and load balancers for the larger ClientHello before rollout."
+      "Test middleboxes and load balancers for the larger ClientHello before rollout.",
+      "Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md)."
     ],
     "exit_criteria": "Every key-exchange / protocol component is hybrid or quantum-resistant.",
-    "progress_pct": 35.7,
-    "in_scope": 14,
+    "progress_pct": 29.4,
+    "in_scope": 17,
     "ready": 5,
     "items": [
       {
@@ -218,7 +267,7 @@
         "role": "protocol",
         "current": "TLS 1.2",
         "status": "vulnerable",
-        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030)."
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "swift-gateway",
@@ -230,7 +279,7 @@
         "role": "key_exchange",
         "current": "RSA-2048",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "online-banking",
@@ -242,7 +291,7 @@
         "role": "protocol",
         "current": "TLS 1.2",
         "status": "vulnerable",
-        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030)."
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "online-banking",
@@ -254,7 +303,31 @@
         "role": "key_exchange",
         "current": "ECDH-P-256",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "X25519",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 90.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "core-banking-db",
@@ -266,7 +339,7 @@
         "role": "key_exchange",
         "current": "RSA-2048",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "mobile-api",
@@ -278,7 +351,7 @@
         "role": "key_exchange",
         "current": "X25519",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
       }
     ]
   },
@@ -295,9 +368,9 @@
       "Add CBOM generation to the build pipeline so new code cannot add vulnerable crypto unnoticed."
     ],
     "exit_criteria": "All cipher/hash components are quantum-resistant and no high-risk asset has hard-coded crypto.",
-    "progress_pct": 85.7,
-    "in_scope": 14,
-    "ready": 12,
+    "progress_pct": 86.7,
+    "in_scope": 15,
+    "ready": 13,
     "items": [
       {
         "asset_id": "swift-gateway",

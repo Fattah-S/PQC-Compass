@@ -1,0 +1,170 @@
+[
+  {
+    "asset_id": "swift-gateway",
+    "asset_name": "Payments messaging gateway",
+    "platform": "java",
+    "where": [
+      "JVM options of the service (e.g. JAVA_OPTS / systemd unit / setenv.sh)",
+      "or code: SSLParameters.setNamedGroups(...)"
+    ],
+    "prerequisites": [
+      "JDK 27+ (JEP 527) enables X25519MLKEM768 by default for javax.net.ssl, unless jdk.tls.namedGroups overrides it. Older JDKs need a provider such as Bouncy Castle or a TLS-terminating proxy in front."
+    ],
+    "stages": [
+      {
+        "key": "observe",
+        "title": "See what is negotiated",
+        "config": "-Djavax.net.debug=ssl:handshake   # temporarily, on a test instance",
+        "verify": "grep -i 'named group' in the debug output",
+        "exit_when": "You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception."
+      },
+      {
+        "key": "hybrid",
+        "title": "Upgrade to JDK 27+ and keep a classical fallback",
+        "config": "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1",
+        "verify": "Remove any older jdk.tls.namedGroups override that omits X25519MLKEM768",
+        "exit_when": "Most handshakes negotiate X25519MLKEM768 and no client broke."
+      },
+      {
+        "key": "enforce",
+        "title": "PQC-only (optional)",
+        "config": "-Djdk.tls.namedGroups=X25519MLKEM768,SecP256r1MLKEM768\n-Djdk.tls.server.protocols=TLSv1.3",
+        "verify": "Restart and test old clients",
+        "exit_when": "Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners)."
+      }
+    ],
+    "notes": [
+      "Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).",
+      "The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path."
+    ],
+    "legacy_clients": []
+  },
+  {
+    "asset_id": "online-banking",
+    "asset_name": "Online banking portal",
+    "platform": "nginx",
+    "where": [
+      "/etc/nginx/nginx.conf (http{} block, all sites)",
+      "or /etc/nginx/sites-enabled/<site> (server{} block)"
+    ],
+    "prerequisites": [
+      "nginx built against OpenSSL 3.5+: `nginx -V 2>&1 | grep 'built with'` (Debian 13, RHEL 9.8/10, Alpine 3.22 ship it; Ubuntu 24.04 / Debian 12 ship OpenSSL 3.0 and need a newer build)."
+    ],
+    "stages": [
+      {
+        "key": "observe",
+        "title": "Log what clients negotiate",
+        "config": "log_format tls '$remote_addr $ssl_protocol $ssl_cipher $ssl_curve \"$http_user_agent\"';\naccess_log /var/log/nginx/tls.log tls;",
+        "verify": "awk '{print $2, $4}' /var/log/nginx/tls.log | sort | uniq -c | sort -rn",
+        "exit_when": "You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception."
+      },
+      {
+        "key": "hybrid",
+        "title": "Offer hybrid ML-KEM first, keep classical fallback",
+        "config": "ssl_protocols TLSv1.2 TLSv1.3;\nssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;\nssl_ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;\nssl_prefer_server_ciphers off;",
+        "verify": "nginx -t && systemctl reload nginx\nopenssl s_client -connect HOST:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null | grep -i 'group'",
+        "exit_when": "Most handshakes negotiate X25519MLKEM768 and no client broke."
+      },
+      {
+        "key": "enforce",
+        "title": "PQC-only (optional)",
+        "config": "ssl_protocols TLSv1.3;\nssl_ecdh_curve X25519MLKEM768:SecP256r1MLKEM768;",
+        "verify": "nginx -t && systemctl reload nginx",
+        "exit_when": "Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners)."
+      }
+    ],
+    "notes": [
+      "An explicit classical-only ssl_ecdh_curve (e.g. X25519:prime256v1) silently disables the hybrid on OpenSSL 3.5+.",
+      "One unknown group name makes nginx refuse to start: always run `nginx -t`.",
+      "On OpenSSL 3.5+ leaving ssl_ecdh_curve unset already offers X25519MLKEM768 by default.",
+      "Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).",
+      "The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.",
+      "Fix first: TLS 1.1 is offered. Disable TLS 1.1; allow only TLS 1.2 and TLS 1.3.",
+      "Fix first: TLS 1.3 is not offered, so hybrid ML-KEM cannot be negotiated. Enable TLS 1.3 (required for US agencies by 2 Jan 2030).",
+      "Fix first: No hybrid ML-KEM key-exchange group is offered. Offer X25519MLKEM768 first, with X25519 as fallback (see remediation playbook).",
+      "Known legacy clients to handle in the observe stage: Branch kiosks on Windows Embedded (TLS 1.1)."
+    ],
+    "legacy_clients": [
+      "Branch kiosks on Windows Embedded (TLS 1.1)"
+    ]
+  },
+  {
+    "asset_id": "branch-vpn",
+    "asset_name": "Branch site-to-site VPN",
+    "platform": "appliance",
+    "where": [
+      "Vendor management console / firmware"
+    ],
+    "prerequisites": [
+      "A vendor release that supports TLS 1.3 hybrid ML-KEM (or IKEv2 + ML-KEM). Check the CISA PQC product-categories list."
+    ],
+    "stages": [
+      {
+        "key": "observe",
+        "title": "Inventory clients and ask the vendor",
+        "config": "# no config change",
+        "verify": "Get the vendor's PQC roadmap in writing (version and date)",
+        "exit_when": "You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception."
+      },
+      {
+        "key": "hybrid",
+        "title": "Upgrade firmware and enable the hybrid group",
+        "config": "# vendor-specific setting",
+        "verify": "openssl s_client -connect HOST:443 -tls1_3 -groups X25519MLKEM768 </dev/null",
+        "exit_when": "Most handshakes negotiate X25519MLKEM768 and no client broke."
+      },
+      {
+        "key": "enforce",
+        "title": "PQC-only (optional)",
+        "config": "# vendor-specific setting",
+        "verify": "test old clients",
+        "exit_when": "Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners)."
+      }
+    ],
+    "notes": [
+      "If no release is planned, apply interim protection and budget replacement.",
+      "Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).",
+      "The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path."
+    ],
+    "legacy_clients": []
+  },
+  {
+    "asset_id": "mobile-api",
+    "asset_name": "Mobile app API gateway",
+    "platform": "haproxy",
+    "where": [
+      "/etc/haproxy/haproxy.cfg (bind line of the TLS frontend)"
+    ],
+    "prerequisites": [
+      "HAProxy built against OpenSSL 3.5+ (`haproxy -vv | grep -i openssl`)."
+    ],
+    "stages": [
+      {
+        "key": "observe",
+        "title": "Log what clients negotiate",
+        "config": "log-format \"%ci %sslv %sslc %{+Q}[capture.req.hdr(0)]\"\nhttp-request capture req.hdr(User-Agent) len 120",
+        "verify": "grep -o 'TLSv1\\.[0-3] [A-Z0-9_-]*' /var/log/haproxy.log | sort | uniq -c",
+        "exit_when": "You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception."
+      },
+      {
+        "key": "hybrid",
+        "title": "Offer hybrid ML-KEM first, keep classical fallback",
+        "config": "bind :443 ssl crt /etc/haproxy/site.pem ssl-min-ver TLSv1.2 curves X25519MLKEM768:X25519:P-256 ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256",
+        "verify": "haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy",
+        "exit_when": "Most handshakes negotiate X25519MLKEM768 and no client broke."
+      },
+      {
+        "key": "enforce",
+        "title": "PQC-only (optional)",
+        "config": "bind :443 ssl crt /etc/haproxy/site.pem ssl-min-ver TLSv1.3 curves X25519MLKEM768:SecP256r1MLKEM768",
+        "verify": "haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy",
+        "exit_when": "Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners)."
+      }
+    ],
+    "notes": [
+      "Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).",
+      "The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path."
+    ],
+    "legacy_clients": []
+  }
+]

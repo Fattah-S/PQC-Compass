@@ -1,0 +1,112 @@
+# Remediation playbook: Nile Example Bank
+
+Where to change the crypto on each system, in three stages: **observe** (find clients that would break), **hybrid** (offer X25519MLKEM768 first with a classical fallback), **enforce** (PQC-only, optional).
+Systems are listed highest risk first. Test every change in staging before production.
+
+## Payments messaging gateway (`swift-gateway`): java
+
+**Where to change it**
+
+- JVM options of the service (e.g. JAVA_OPTS / systemd unit / setenv.sh)
+- or code: SSLParameters.setNamedGroups(...)
+
+**Prerequisites**
+
+- JDK 27+ (JEP 527) enables X25519MLKEM768 by default for javax.net.ssl, unless jdk.tls.namedGroups overrides it. Older JDKs need a provider such as Bouncy Castle or a TLS-terminating proxy in front.
+
+**Stage 1: See what is negotiated** (`observe`)
+
+```
+-Djavax.net.debug=ssl:handshake   # temporarily, on a test instance
+```
+
+Verify: `grep -i 'named group' in the debug output`
+
+Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
+
+**Stage 2: Upgrade to JDK 27+ and keep a classical fallback** (`hybrid`)
+
+```
+-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
+```
+
+Verify: `Remove any older jdk.tls.namedGroups override that omits X25519MLKEM768`
+
+Move on when: Most handshakes negotiate X25519MLKEM768 and no client broke.
+
+**Stage 3: PQC-only (optional)** (`enforce`)
+
+```
+-Djdk.tls.namedGroups=X25519MLKEM768,SecP256r1MLKEM768
+-Djdk.tls.server.protocols=TLSv1.3
+```
+
+Verify: `Restart and test old clients`
+
+Move on when: Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners).
+
+**Notes**
+
+- Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
+- The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
+
+## Online banking portal (`online-banking`): nginx
+
+**Where to change it**
+
+- /etc/nginx/nginx.conf (http{} block, all sites)
+- or /etc/nginx/sites-enabled/<site> (server{} block)
+
+**Prerequisites**
+
+- nginx built against OpenSSL 3.5+: `nginx -V 2>&1 | grep 'built with'` (Debian 13, RHEL 9.8/10, Alpine 3.22 ship it; Ubuntu 24.04 / Debian 12 ship OpenSSL 3.0 and need a newer build).
+
+**Stage 1: Log what clients negotiate** (`observe`)
+
+```
+log_format tls '$remote_addr $ssl_protocol $ssl_cipher $ssl_curve "$http_user_agent"';
+access_log /var/log/nginx/tls.log tls;
+```
+
+Verify: `awk '{print $2, $4}' /var/log/nginx/tls.log | sort | uniq -c | sort -rn`
+
+Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
+
+**Stage 2: Offer hybrid ML-KEM first, keep classical fallback** (`hybrid`)
+
+```
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
+ssl_ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
+ssl_prefer_server_ciphers off;
+```
+
+Verify:
+
+```
+nginx -t && systemctl reload nginx
+openssl s_client -connect HOST:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2>/dev/null | grep -i 'group'
+```
+
+Move on when: Most handshakes negotiate X25519MLKEM768 and no client broke.
+
+**Stage 3: PQC-only (optional)** (`enforce`)
+
+```
+ssl_protocols TLSv1.3;
+ssl_ecdh_curve X25519MLKEM768:SecP256r1MLKEM768;
+```
+
+Verify: `nginx -t && systemctl reload nginx`
+
+Move on when: Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners).
+
+**Notes**
+
+- An explicit classical-only ssl_ecdh_curve (e.g. X25519:prime256v1) silently disables the hybrid on OpenSSL 3.5+.
+- One unknown group name makes nginx refuse to start: always run `nginx -t`.
+- On OpenSSL 3.5+ leaving ssl_ecdh_curve unset already offers X25519MLKEM768 by default.
+- Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
+- The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
+- Known legacy clients to handle in the observe stage: Branch kiosks replaced 2027-04.
+

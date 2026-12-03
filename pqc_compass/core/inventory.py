@@ -16,6 +16,7 @@ from typing import Any
 import yaml
 
 from .classifier import Classification, Role, classify
+from .tls_profile import TlsIssue, TlsProfile, parse_profile
 
 ASSET_TYPES = (
     "tls_endpoint", "vpn", "ssh", "certificate", "pki", "code_signing",
@@ -24,6 +25,7 @@ ASSET_TYPES = (
 EXPOSURES = ("internet", "partner", "internal", "isolated")
 AGILITY = ("high", "medium", "low", "hardcoded")
 CRITICALITY = ("high", "medium", "low")
+PLATFORMS = ("nginx", "apache", "haproxy", "openssl", "windows", "java", "openssh", "strongswan", "appliance", "other")
 
 
 class InventoryError(ValueError):
@@ -44,11 +46,22 @@ class Asset:
     notes: str | None = None
     compensating_controls: list[str] = field(default_factory=list)
     vendor: str | None = None
+    platform: str | None = None
+    tls: TlsProfile | None = None
+    legacy_clients: list[str] = field(default_factory=list)
     components: list[Classification] = field(default_factory=list)
 
     def classify(self) -> list[Classification]:
-        self.components = [classify(alg, role) for role, algs in self.crypto.items() for alg in algs]
-        return self.components
+        comps = [classify(alg, role) for role, algs in self.crypto.items() for alg in algs]
+        if self.tls:
+            seen = {(c.role, c.name) for c in comps}
+            comps += [c for c in self.tls.components() if (c.role, c.name) not in seen]
+        self.components = comps
+        return comps
+
+    @property
+    def tls_issues(self) -> list[TlsIssue]:
+        return self.tls.issues() if self.tls else []
 
 
 @dataclass
@@ -128,7 +141,16 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             algs = _as_list(val)
             if algs:
                 crypto[role] = algs
-        if not crypto:
+        tls = parse_profile(a.get("tls")) if isinstance(a.get("tls"), dict) or a.get("tls") is None else None
+        if a.get("tls") is not None and not isinstance(a.get("tls"), dict):
+            errors.append(f"{where}: 'tls' must be a mapping with versions / cipher_suites / groups")
+        platform = a.get("platform")
+        if platform is not None:
+            platform = str(platform).strip().lower()
+            if platform not in PLATFORMS:
+                errors.append(f"{where}: platform '{platform}' must be one of {', '.join(PLATFORMS)}")
+                platform = None
+        if not crypto and not tls:
             errors.append(f"{where}: 'crypto' lists no algorithms")
 
         assets.append(Asset(
@@ -136,6 +158,7 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             data_lifetime_years=lifetime, crypto_agility=agility, criticality=criticality,
             owner=a.get("owner"), crypto=crypto, notes=a.get("notes"), vendor=a.get("vendor"),
             compensating_controls=_as_list(a.get("compensating_controls")),
+            platform=platform, tls=tls, legacy_clients=_as_list(a.get("legacy_clients")),
         ))
 
     if errors:
