@@ -119,7 +119,11 @@ PHASES: list[_PhaseSpec] = [
             "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
             "Test middleboxes and load balancers for the larger ClientHello before rollout.",
             ("Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, "
-            "then roll out in stages: observe -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md)."),
+            "then roll out in stages: observe -> visibility -> hybrid (PQC first, classical fallback) -> enforce "
+            "(see remediation.md)."),
+            ("Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive "
+             "decryption with server keys already fails under forward secrecy and will not work with PQC, so move "
+             "monitoring to logs at TLS termination points or endpoints."),
         ],
         "Every key-exchange / protocol component is hybrid or quantum-resistant.",
         scope=_is_kex,
@@ -183,7 +187,7 @@ def build_roadmap(assessment: Assessment) -> list[Phase]:
                                       "Refactor so algorithms are configurable (or plan replacement with the vendor)."))
         if spec.key == "key-establishment":
             for it in items:
-                it.action += " Platform steps (observe -> hybrid -> enforce): remediation.md."
+                it.action += " Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
         phases.append(Phase(
             number=n, key=spec.key, title=spec.title, goal=spec.goal, target=spec.target(date),
             requirements=spec.requirements, exit_criteria=spec.exit_criteria,

@@ -39,6 +39,7 @@ Assessment date: {s['assessment_date']}
 | Quantum risk removed | {s['risk_reduction_pct']}% |
 | Systems fully quantum-ready | {s['assets_ready_pct']}% |
 | Systems at harvest-now-decrypt-later risk | {s['mosca_at_risk_assets']} |
+| Systems without forward secrecy | {s['no_forward_secrecy_assets']} |
 | Total risk score | {s['total_risk_score']} |
 
 ## Executive summary
@@ -46,6 +47,15 @@ Assessment date: {s['assessment_date']}
 _{label}._
 
 {text}
+
+## Forward secrecy vs harvest-now-decrypt-later
+
+- **No forward secrecy** (static RSA key exchange): anyone who records the traffic and later gets the server's private
+  key can decrypt it, today or years later. That is also the only case where passive decryption with the server key works.
+- **Forward secrecy** (ECDHE/DHE): each session uses a throw-away key, so a stolen server key does not open old traffic
+  and passive decryption stops working. But ECDHE is elliptic-curve: a quantum computer can solve each recorded key
+  exchange, so traffic recorded today is still exposed.
+- **Hybrid ML-KEM** (X25519MLKEM768): keeps forward secrecy and resists quantum attack. This is the target state.
 
 ## Crypto status
 

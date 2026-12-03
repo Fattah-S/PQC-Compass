@@ -6,8 +6,9 @@
     "crypto_components": 40,
     "readiness_pct": 45.0,
     "assets_ready_pct": 0.0,
-    "risk_reduction_pct": 12.0,
+    "risk_reduction_pct": 11.8,
     "mosca_at_risk_assets": 4,
+    "no_forward_secrecy_assets": 2,
     "status_counts": {
       "broken": 5,
       "vulnerable": 16,
@@ -22,7 +23,7 @@
       "low": 1,
       "none": 0
     },
-    "total_risk_score": 669.3
+    "total_risk_score": 686.8
   },
   "config": {
     "crqc_year": 2035,
@@ -30,6 +31,7 @@
     "w_exposure": 0.25,
     "w_agility": 0.2,
     "w_criticality": 0.15,
+    "w_no_pfs": 0.15,
     "v_broken": 1.0,
     "v_vulnerable_confidentiality": 1.0,
     "v_vulnerable_authenticity": 0.75,
@@ -39,74 +41,6 @@
   },
   "assets": [
     {
-      "asset_id": "swift-gateway",
-      "name": "Payments messaging gateway",
-      "type": "application",
-      "owner": "Payments",
-      "exposure": "partner",
-      "data_lifetime_years": 10.0,
-      "crypto_agility": "hardcoded",
-      "criticality": "high",
-      "score": 92.5,
-      "priority": "critical",
-      "worst_status": "vulnerable",
-      "readiness_pct": 25.0,
-      "mosca_at_risk": true,
-      "migration_years_estimate": 6,
-      "factors": {
-        "vulnerability": 1.0,
-        "lifetime": 1.0,
-        "exposure": 0.7,
-        "agility": 1.0,
-        "criticality": 1.0
-      },
-      "findings": [
-        {
-          "asset_id": "swift-gateway",
-          "role": "protocol",
-          "algorithm": "TLS 1.2",
-          "status": "vulnerable",
-          "reason": "TLS 1.2 cannot negotiate the standard hybrid PQC key exchange.",
-          "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
-          "references": [
-            "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
-          ]
-        },
-        {
-          "asset_id": "swift-gateway",
-          "role": "key_exchange",
-          "algorithm": "RSA-2048",
-          "status": "vulnerable",
-          "reason": "RSA is broken by Shor's algorithm at any key size.",
-          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
-          "references": [
-            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
-        },
-        {
-          "asset_id": "swift-gateway",
-          "role": "signature",
-          "algorithm": "RSA-2048",
-          "status": "vulnerable",
-          "reason": "RSA is broken by Shor's algorithm at any key size.",
-          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
-          "references": [
-            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
-        }
-      ],
-      "interim_controls": [
-        "Isolate the system: put it in its own network segment and allow-list who and what can reach it.",
-        "Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.",
-        "Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.",
-        "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
-        "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
-      ],
-      "compensating_controls_applied": [],
-      "platform": "java",
-      "tls_issues": []
-    },
-    {
       "asset_id": "online-banking",
       "name": "Online banking portal",
       "type": "tls_endpoint",
@@ -115,11 +49,12 @@
       "data_lifetime_years": 10.0,
       "crypto_agility": "medium",
       "criticality": "high",
-      "score": 90.0,
+      "score": 100.0,
       "priority": "critical",
       "worst_status": "broken",
       "readiness_pct": 33.3,
       "mosca_at_risk": true,
+      "no_forward_secrecy": true,
       "migration_years_estimate": 2,
       "factors": {
         "vulnerability": 1.0,
@@ -129,6 +64,17 @@
         "criticality": 1.0
       },
       "findings": [
+        {
+          "asset_id": "online-banking",
+          "role": "key_exchange",
+          "algorithm": "No forward secrecy",
+          "status": "vulnerable",
+          "reason": "Static key exchange (RSA key transport or static (EC)DH): anyone who records the traffic and later obtains the server's private key (theft, legal demand, or a quantum computer) can decrypt every past session.",
+          "recommendation": "Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer.",
+          "references": [
+            "NIST SP 800-52 Rev.2 (TLS 1.2 servers should prefer ephemeral key exchange; TLS 1.3 requires it)"
+          ]
+        },
         {
           "asset_id": "online-banking",
           "role": "signature",
@@ -244,6 +190,86 @@
       ]
     },
     {
+      "asset_id": "swift-gateway",
+      "name": "Payments messaging gateway",
+      "type": "application",
+      "owner": "Payments",
+      "exposure": "partner",
+      "data_lifetime_years": 10.0,
+      "crypto_agility": "hardcoded",
+      "criticality": "high",
+      "score": 100.0,
+      "priority": "critical",
+      "worst_status": "vulnerable",
+      "readiness_pct": 25.0,
+      "mosca_at_risk": true,
+      "no_forward_secrecy": true,
+      "migration_years_estimate": 6,
+      "factors": {
+        "vulnerability": 1.0,
+        "lifetime": 1.0,
+        "exposure": 0.7,
+        "agility": 1.0,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "swift-gateway",
+          "role": "key_exchange",
+          "algorithm": "No forward secrecy",
+          "status": "vulnerable",
+          "reason": "Static key exchange (RSA key transport or static (EC)DH): anyone who records the traffic and later obtains the server's private key (theft, legal demand, or a quantum computer) can decrypt every past session.",
+          "recommendation": "Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer.",
+          "references": [
+            "NIST SP 800-52 Rev.2 (TLS 1.2 servers should prefer ephemeral key exchange; TLS 1.3 requires it)"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "protocol",
+          "algorithm": "TLS 1.2",
+          "status": "vulnerable",
+          "reason": "TLS 1.2 cannot negotiate the standard hybrid PQC key exchange.",
+          "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
+          "references": [
+            "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "key_exchange",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "signature",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ],
+      "interim_controls": [
+        "Isolate the system: put it in its own network segment and allow-list who and what can reach it.",
+        "Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.",
+        "Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.",
+        "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
+        "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      ],
+      "compensating_controls_applied": [],
+      "platform": "java",
+      "tls_issues": []
+    },
+    {
       "asset_id": "branch-vpn",
       "name": "Branch site-to-site VPN",
       "type": "vpn",
@@ -257,6 +283,7 @@
       "worst_status": "broken",
       "readiness_pct": 0.0,
       "mosca_at_risk": true,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 4,
       "factors": {
         "vulnerability": 1.0,
@@ -345,6 +372,7 @@
       "worst_status": "vulnerable",
       "readiness_pct": 66.7,
       "mosca_at_risk": true,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 4,
       "factors": {
         "vulnerability": 1.0,
@@ -390,6 +418,7 @@
       "worst_status": "vulnerable",
       "readiness_pct": 60.0,
       "mosca_at_risk": false,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 1,
       "factors": {
         "vulnerability": 1.0,
@@ -441,6 +470,7 @@
       "worst_status": "vulnerable",
       "readiness_pct": 50.0,
       "mosca_at_risk": false,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 4,
       "factors": {
         "vulnerability": 0.75,
@@ -485,6 +515,7 @@
       "worst_status": "vulnerable",
       "readiness_pct": 50.0,
       "mosca_at_risk": false,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 6,
       "factors": {
         "vulnerability": 0.75,
@@ -529,6 +560,7 @@
       "worst_status": "vulnerable",
       "readiness_pct": 75.0,
       "mosca_at_risk": false,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 2,
       "factors": {
         "vulnerability": 0.75,
@@ -569,6 +601,7 @@
       "worst_status": "unknown",
       "readiness_pct": 50.0,
       "mosca_at_risk": false,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 2,
       "factors": {
         "vulnerability": 0.6,
@@ -607,6 +640,7 @@
       "worst_status": "vulnerable",
       "readiness_pct": 75.0,
       "mosca_at_risk": false,
+      "no_forward_secrecy": false,
       "migration_years_estimate": 1,
       "factors": {
         "vulnerability": 0.75,

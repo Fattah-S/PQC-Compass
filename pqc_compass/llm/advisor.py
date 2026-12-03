@@ -55,6 +55,10 @@ class TemplateAdvisor:
         if s["mosca_at_risk_assets"]:
             lines.append(f"{s['mosca_at_risk_assets']} system(s) carry data that must stay secret beyond the time left to "
                          "migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there.")
+        no_pfs = [r.asset.name for r in assessment.risks if r.no_pfs]
+        if no_pfs:
+            lines.append(f"{len(no_pfs)} system(s) have no forward secrecy ({', '.join(no_pfs[:4])}): a single stolen private "
+                         "key would decrypt all recorded traffic, so remove static RSA key exchange first.")
         pending = [r for r in assessment.risks if r.needs_interim and not r.interim_applied]
         if pending:
             lines.append(f"{len(pending)} high-risk system(s) need interim isolation or compensating controls now, "

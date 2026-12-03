@@ -1,11 +1,11 @@
 [
   {
     "assessment_date": "2026-12-03",
-    "recorded_at": "2026-12-03T17:58:08+00:00",
+    "recorded_at": "2026-12-03T18:03:25+00:00",
     "readiness_pct": 45.0,
     "assets_ready_pct": 0.0,
-    "risk_reduction_pct": 12.0,
-    "total_risk_score": 669.3,
+    "risk_reduction_pct": 11.8,
+    "total_risk_score": 686.8,
     "status_counts": {
       "broken": 5,
       "vulnerable": 16,
@@ -24,11 +24,11 @@
   },
   {
     "assessment_date": "2027-06-03",
-    "recorded_at": "2026-12-03T17:58:08+00:00",
+    "recorded_at": "2026-12-03T18:03:25+00:00",
     "readiness_pct": 64.1,
     "assets_ready_pct": 10.0,
-    "risk_reduction_pct": 22.6,
-    "total_risk_score": 597.2,
+    "risk_reduction_pct": 22.4,
+    "total_risk_score": 604.7,
     "status_counts": {
       "broken": 0,
       "vulnerable": 14,

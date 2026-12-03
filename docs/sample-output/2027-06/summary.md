@@ -5,16 +5,26 @@ Assessment date: 2027-06-03
 | Metric | Value |
 |---|---|
 | Quantum readiness (components) | **64.1%** |
-| Quantum risk removed | 22.6% |
+| Quantum risk removed | 22.4% |
 | Systems fully quantum-ready | 10.0% |
 | Systems at harvest-now-decrypt-later risk | 3 |
-| Total risk score | 597.2 |
+| Systems without forward secrecy | 1 |
+| Total risk score | 604.7 |
 
 ## Executive summary
 
 _Deterministic summary._
 
-Nile Example Bank is 64.1% quantum-ready across 39 crypto components in 10 systems, with 22.6% of the quantum risk already removed. 3 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 4 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Branch site-to-site VPN, Internal issuing CA, ATM firmware signing. Highest-priority systems: Payments messaging gateway (critical, 92.5), Online banking portal (critical, 90.0), Core banking database (critical, 81.0). Next milestone: "Interim protection until migration", currently 33.3% done, target 2027-12-03.
+Nile Example Bank is 64.1% quantum-ready across 39 crypto components in 10 systems, with 22.4% of the quantum risk already removed. 3 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 1 system(s) have no forward secrecy (Payments messaging gateway): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 4 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Branch site-to-site VPN, Internal issuing CA, ATM firmware signing. Highest-priority systems: Payments messaging gateway (critical, 100.0), Online banking portal (critical, 90.0), Core banking database (critical, 81.0). Next milestone: "Interim protection until migration", currently 33.3% done, target 2027-12-03.
+
+## Forward secrecy vs harvest-now-decrypt-later
+
+- **No forward secrecy** (static RSA key exchange): anyone who records the traffic and later gets the server's private
+  key can decrypt it, today or years later. That is also the only case where passive decryption with the server key works.
+- **Forward secrecy** (ECDHE/DHE): each session uses a throw-away key, so a stolen server key does not open old traffic
+  and passive decryption stops working. But ECDHE is elliptic-curve: a quantum computer can solve each recorded key
+  exchange, so traffic recorded today is still exposed.
+- **Hybrid ML-KEM** (X25519MLKEM768): keeps forward secrecy and resists quantum attack. This is the target state.
 
 ## Crypto status
 

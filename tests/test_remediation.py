@@ -22,8 +22,8 @@ def _risks(**asset):
 ])
 def test_platform_snippets(platform, needle):
     [pb] = build_playbooks(_risks(platform=platform))
-    assert [s.key for s in pb.stages] == ["observe", "hybrid", "enforce"]
-    assert needle in pb.stages[1].config
+    assert [s.key for s in pb.stages] == ["observe", "visibility", "hybrid", "enforce"]
+    assert needle in pb.stages[2].config
     assert pb.where and pb.prerequisites
 
 
@@ -43,3 +43,9 @@ def test_default_platform_and_legacy_clients_noted():
     assert pb.platform == "openssl"
     notes = " ".join(pb.notes)
     assert "No `platform` set" in notes and "Java 8 partner job" in notes
+
+
+def test_visibility_stage_covers_inspection_and_passive_decryption():
+    [pb] = build_playbooks(_risks(platform="nginx"))
+    vis = pb.stages[1].config
+    assert "TLS inspection" in vis and "Passive decryption" in vis and "X25519MLKEM768" in vis

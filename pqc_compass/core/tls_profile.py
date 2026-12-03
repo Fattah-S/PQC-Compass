@@ -61,6 +61,10 @@ class TlsProfile:
         for s in self.suites:
             if s.kex == "RSA":
                 add("RSA-2048 key transport", Role.KEY_EXCHANGE)
+            elif s.kex == "ECDH":
+                add("ECDH static (no forward secrecy)", Role.KEY_EXCHANGE)
+            elif s.kex == "DH":
+                add("DH static (no forward secrecy)", Role.KEY_EXCHANGE)
             elif s.kex == "DHE" and not self.groups:
                 add("DHE-2048", Role.KEY_EXCHANGE)
             elif s.kex == "ECDHE" and not self.groups:

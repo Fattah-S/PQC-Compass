@@ -88,8 +88,10 @@ path or setting for its platform (nginx, Apache, HAProxy, OpenSSL, Windows/IIS, 
 appliances), the version it needs, and a safe rollout:
 
 1. **Observe**: log what clients negotiate and list legacy clients that would break;
-2. **Hybrid**: offer `X25519MLKEM768` first with a classical fallback, remove weak suites;
-3. **Enforce** (optional): PQC-only once legacy traffic is gone.
+2. **Visibility**: check that IDS / NGFW / TLS-inspection tools support ML-KEM, or move monitoring to logs at the
+   TLS termination point (passive decryption with server keys does not work with forward secrecy or PQC);
+3. **Hybrid**: offer `X25519MLKEM768` first with a classical fallback, remove weak suites;
+4. **Enforce** (optional): PQC-only once legacy traffic is gone.
 
 ```nginx
 # nginx built with OpenSSL 3.5+
@@ -100,13 +102,18 @@ ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
 ## How the score works
 
 ```
-score = 100 × V × (0.40·L + 0.25·E + 0.20·A + 0.15·C)
+score = 100 × V × min(1, 0.40·L + 0.25·E + 0.20·A + 0.15·C + 0.15·P)
 ```
 
 - **V**: algorithm vulnerability. A gate, so quantum-safe crypto scores 0. Key exchange counts more than signatures
   because recorded traffic can be decrypted later.
 - **L**: Mosca's inequality, `(data lifetime + migration time) / years to CRQC` (default horizon 2035, `--crqc-year`).
 - **E**: exposure. **A**: crypto-agility. **C**: criticality.
+- **P**: no forward secrecy (static RSA key exchange). One stolen private key decrypts every recorded session.
+
+**Forward secrecy is not quantum safety.** ECDHE stops a stolen server key from decrypting old traffic, but it is
+elliptic-curve, so a quantum computer can still solve each recorded key exchange. Only hybrid ML-KEM
+(X25519MLKEM768) protects against both. The report explains this per system.
 
 Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md).
 

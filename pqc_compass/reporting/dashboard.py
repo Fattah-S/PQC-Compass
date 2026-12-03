@@ -109,6 +109,9 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
             f'<span class="chip" style="border-color:var(--{c.status.value});color:var(--{c.status.value})" '
             f'title="{escape(c.reason)}">{escape(c.role.value)}: {escape(c.name)}</span>' for c in a.components)
         action = escape(r.findings[0].recommendation) if r.findings else "Quantum-ready"
+        if r.no_pfs:
+            action += ('<br><span class="badge" style="background:var(--critical)" title="Static key exchange: one stolen '
+                       'private key, or a future quantum computer, decrypts every recorded session.">No forward secrecy</span>')
         tls_bad = [i for i in a.tls_issues if i.severity != "info"]
         if tls_bad:
             action += (f'<br><span class="badge" style="background:var(--medium)" '

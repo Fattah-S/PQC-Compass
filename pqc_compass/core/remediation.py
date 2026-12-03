@@ -1,11 +1,12 @@
 """Remediation playbook: *where* to change the crypto on each platform, and in what order.
 
 For every system with quantum-vulnerable key exchange (or weak TLS configuration),
-PQC-Compass emits platform-specific configuration in three stages:
+PQC-Compass emits platform-specific configuration in four stages:
 
 1. **observe**: log what clients negotiate today and find legacy clients that would break;
-2. **hybrid**: offer X25519MLKEM768 first while keeping a classical fallback;
-3. **enforce**: PQC-only once legacy traffic is gone (optional; many orgs stay hybrid).
+2. **visibility**: check that IDS / NGFW / TLS-inspection tools support ML-KEM, or replace them with logging;
+3. **hybrid**: offer X25519MLKEM768 first while keeping a classical fallback;
+4. **enforce**: PQC-only once legacy traffic is gone (optional; many orgs stay hybrid).
 
 Snippets were checked against vendor documentation in December 2026; version
 requirements are listed with each platform. Always test with ``-t`` / ``configtest``
@@ -52,6 +53,20 @@ class Playbook:
 _OBSERVE_EXIT = "You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception."
 _HYBRID_EXIT = "Most handshakes negotiate X25519MLKEM768 and no client broke."
 _ENFORCE_EXIT = "Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners)."
+
+VISIBILITY_STAGE = Stage(
+    "visibility", "Security visibility review (before hybrid)",
+    "# Checklist - for every security tool that looks at this traffic:\n"
+    "# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):\n"
+    "#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC\n"
+    "#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.\n"
+    "# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):\n"
+    "#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.\n"
+    "# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs\n"
+    "#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.",
+    "Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.",
+    "Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.",
+)
 
 _COMMON_NOTES = [
     ("Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to "
@@ -251,6 +266,7 @@ def build_playbook(r: AssetRisk) -> Playbook | None:
     platform = a.platform or _DEFAULT_PLATFORM.get(a.type) or "openssl"
     builder = _PLATFORMS.get(platform, _appliance)
     where, pre, stages, notes = builder()
+    stages = [stages[0], VISIBILITY_STAGE, *stages[1:]]
     notes = list(notes) + _COMMON_NOTES
     if not a.platform:
         notes.insert(0, f"No `platform` set for this system: showing {platform}. Add `platform:` to the inventory for exact steps.")
@@ -268,8 +284,9 @@ def build_playbooks(risks: list[AssetRisk]) -> list[Playbook]:
 
 def playbooks_markdown(playbooks: list[Playbook], organization: str) -> str:
     lines = [f"# Remediation playbook: {organization}", "",
-             ("Where to change the crypto on each system, in three stages: **observe** (find clients that would break), "
-             "**hybrid** (offer X25519MLKEM768 first with a classical fallback), **enforce** (PQC-only, optional)."),
+             ("Where to change the crypto on each system, in four stages: **observe** (find clients that would break), "
+              "**visibility** (make sure security monitoring survives PQC), **hybrid** (offer X25519MLKEM768 first with a "
+              "classical fallback), **enforce** (PQC-only, optional)."),
              "Systems are listed highest risk first. Test every change in staging before production.", ""]
     for p in playbooks:
         lines += [f"## {p.asset_name} (`{p.asset_id}`): {p.platform}", "", "**Where to change it**", ""]

@@ -1,6 +1,6 @@
 # Remediation playbook: Nile Example Bank
 
-Where to change the crypto on each system, in three stages: **observe** (find clients that would break), **hybrid** (offer X25519MLKEM768 first with a classical fallback), **enforce** (PQC-only, optional).
+Where to change the crypto on each system, in four stages: **observe** (find clients that would break), **visibility** (make sure security monitoring survives PQC), **hybrid** (offer X25519MLKEM768 first with a classical fallback), **enforce** (PQC-only, optional).
 Systems are listed highest risk first. Test every change in staging before production.
 
 ## Payments messaging gateway (`swift-gateway`): java
@@ -24,7 +24,24 @@ Verify: `grep -i 'named group' in the debug output`
 
 Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
 
-**Stage 2: Upgrade to JDK 27+ and keep a classical fallback** (`hybrid`)
+**Stage 2: Security visibility review (before hybrid)** (`visibility`)
+
+```
+# Checklist - for every security tool that looks at this traffic:
+# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):
+#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC
+#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.
+# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):
+#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
+# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
+#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+```
+
+Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
+
+Move on when: Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.
+
+**Stage 3: Upgrade to JDK 27+ and keep a classical fallback** (`hybrid`)
 
 ```
 -Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1
@@ -34,7 +51,7 @@ Verify: `Remove any older jdk.tls.namedGroups override that omits X25519MLKEM768
 
 Move on when: Most handshakes negotiate X25519MLKEM768 and no client broke.
 
-**Stage 3: PQC-only (optional)** (`enforce`)
+**Stage 4: PQC-only (optional)** (`enforce`)
 
 ```
 -Djdk.tls.namedGroups=X25519MLKEM768,SecP256r1MLKEM768
@@ -72,7 +89,24 @@ Verify: `awk '{print $2, $4}' /var/log/nginx/tls.log | sort | uniq -c | sort -rn
 
 Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
 
-**Stage 2: Offer hybrid ML-KEM first, keep classical fallback** (`hybrid`)
+**Stage 2: Security visibility review (before hybrid)** (`visibility`)
+
+```
+# Checklist - for every security tool that looks at this traffic:
+# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):
+#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC
+#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.
+# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):
+#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
+# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
+#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+```
+
+Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
+
+Move on when: Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.
+
+**Stage 3: Offer hybrid ML-KEM first, keep classical fallback** (`hybrid`)
 
 ```
 ssl_protocols TLSv1.2 TLSv1.3;
@@ -90,7 +124,7 @@ openssl s_client -connect HOST:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2>/
 
 Move on when: Most handshakes negotiate X25519MLKEM768 and no client broke.
 
-**Stage 3: PQC-only (optional)** (`enforce`)
+**Stage 4: PQC-only (optional)** (`enforce`)
 
 ```
 ssl_protocols TLSv1.3;

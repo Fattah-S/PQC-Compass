@@ -95,3 +95,24 @@ def test_applied_controls_move_interim_phase_but_not_score():
     p_before = next(p for p in build_roadmap(before) if p.key == "interim-protection")
     p_after = next(p for p in build_roadmap(after) if p.key == "interim-protection")
     assert p_before.progress_pct == 0 and p_after.progress_pct == 100 and not p_after.items
+
+
+def test_no_forward_secrecy_raises_score_and_is_explained():
+    pfs = assess(_inv(crypto_agility="high", data_lifetime_years=1, exposure="internal",
+                      crypto={"key_exchange": "ECDHE-P256"})).risks[0]
+    static = assess(_inv(crypto_agility="high", data_lifetime_years=1, exposure="internal",
+                         crypto={"key_exchange": "RSA-2048"})).risks[0]
+    assert static.no_pfs and not pfs.no_pfs
+    assert static.score > pfs.score
+    assert static.findings[0].algorithm == "No forward secrecy"
+    assert "quantum" in static.findings[0].recommendation
+
+
+def test_static_suites_in_tls_profile_mean_no_pfs():
+    r = assess(_inv(crypto={"signature": "ML-DSA-65"},
+                    tls={"versions": ["TLS 1.2"], "cipher_suites": ["AES256-GCM-SHA384"]})).risks[0]
+    assert r.no_pfs
+
+
+def test_pfs_only_applies_to_session_systems():
+    assert not assess(_inv(type="database", crypto={"key_exchange": "RSA-2048"})).risks[0].no_pfs

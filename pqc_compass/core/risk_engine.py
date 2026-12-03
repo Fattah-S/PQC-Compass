@@ -34,6 +34,9 @@ class RiskConfig:
     w_exposure: float = 0.25
     w_agility: float = 0.20
     w_criticality: float = 0.15
+    #: added to the context (capped at 1) when a session system has no forward secrecy: one stolen
+    #: private key - today, or by a quantum computer later - decrypts every recorded session.
+    w_no_pfs: float = 0.15
     #: vulnerability weight per (status, confidentiality?) - see docs/methodology.md
     v_broken: float = 1.0
     v_vulnerable_confidentiality: float = 1.0   # harvest-now-decrypt-later applies today
@@ -77,6 +80,7 @@ class AssetRisk:
     mosca_at_risk: bool          # x + y > z with vulnerable confidentiality crypto
     readiness: float             # 0..1 share of this asset's crypto components that are quantum-ready
     findings: list[Finding] = field(default_factory=list)
+    no_pfs: bool = False
     interim_controls: list[str] = field(default_factory=list)  # recommended until the system can be migrated
 
     @property
@@ -101,7 +105,7 @@ class AssetRisk:
             "data_lifetime_years": a.data_lifetime_years, "crypto_agility": a.crypto_agility,
             "criticality": a.criticality, "score": self.score, "priority": self.priority,
             "worst_status": self.worst_status.value, "readiness_pct": round(self.readiness * 100, 1),
-            "mosca_at_risk": self.mosca_at_risk, "migration_years_estimate": self.migration_years,
+            "mosca_at_risk": self.mosca_at_risk, "no_forward_secrecy": self.no_pfs, "migration_years_estimate": self.migration_years,
             "factors": {"vulnerability": self.vulnerability, "lifetime": self.lifetime_factor,
                         "exposure": self.exposure_factor, "agility": self.agility_factor,
                         "criticality": self.criticality_factor},
@@ -137,8 +141,9 @@ class Assessment:
 
     def _context(self, r: AssetRisk) -> float:
         c = self.config
-        return (c.w_lifetime * r.lifetime_factor + c.w_exposure * r.exposure_factor
-                + c.w_agility * r.agility_factor + c.w_criticality * r.criticality_factor)
+        return min(1.0, c.w_lifetime * r.lifetime_factor + c.w_exposure * r.exposure_factor
+                   + c.w_agility * r.agility_factor + c.w_criticality * r.criticality_factor
+                   + (c.w_no_pfs if r.no_pfs else 0.0))
 
     def counts(self) -> dict[str, int]:
         out = {s.value: 0 for s in QuantumStatus}
@@ -163,6 +168,7 @@ class Assessment:
             "assets_ready_pct": self.assets_ready_pct,
             "risk_reduction_pct": self.risk_reduction_pct,
             "mosca_at_risk_assets": sum(r.mosca_at_risk for r in self.risks),
+            "no_forward_secrecy_assets": sum(r.no_pfs for r in self.risks),
             "status_counts": self.counts(),
             "priority_counts": self.priority_counts(),
             "total_risk_score": round(sum(r.score for r in self.risks), 1),
@@ -190,8 +196,9 @@ def score_asset(asset: Asset, config: RiskConfig, year: int) -> AssetRisk:
     e = EXPOSURE_FACTOR[asset.exposure]
     a = AGILITY_FACTOR[asset.crypto_agility]
     c = CRITICALITY_FACTOR[asset.criticality]
-    context = (config.w_lifetime * lifetime + config.w_exposure * e
-               + config.w_agility * a + config.w_criticality * c)
+    no_pfs = lacks_forward_secrecy(asset)
+    context = min(1.0, config.w_lifetime * lifetime + config.w_exposure * e
+                  + config.w_agility * a + config.w_criticality * c + (config.w_no_pfs if no_pfs else 0.0))
     score = round(100 * vuln * context, 1)
     conf_vulnerable = any(
         comp.role in CONFIDENTIALITY_ROLES and comp.status in (QuantumStatus.VULNERABLE, QuantumStatus.BROKEN)
@@ -202,10 +209,30 @@ def score_asset(asset: Asset, config: RiskConfig, year: int) -> AssetRisk:
         Finding(asset.id, comp.role.value, comp.name, comp.status.value, comp.reason, comp.recommendation, list(comp.references))
         for comp in comps if not comp.status.is_ready
     ]
+    if no_pfs:
+        findings.insert(0, Finding(asset.id, "key_exchange", "No forward secrecy", "vulnerable", PFS_REASON, PFS_FIX, list(PFS_REFS)))
     risk = AssetRisk(asset, score, priority_band(score), round(vuln, 2), round(lifetime, 2), e, a, c,
-                     migration, mosca, round(readiness, 3), findings)
+                     migration, mosca, round(readiness, 3), findings, no_pfs)
     risk.interim_controls = interim_controls(risk, year, config)
     return risk
+
+
+#: System types that carry interactive sessions, where forward secrecy applies.
+SESSION_TYPES = {"tls_endpoint", "vpn", "ssh", "email", "application", "iot", "other"}
+PFS_REASON = ("Static key exchange (RSA key transport or static (EC)DH): anyone who records the traffic and later "
+              "obtains the server's private key (theft, legal demand, or a quantum computer) can decrypt every past session.")
+PFS_FIX = ("Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid "
+           "X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer.")
+PFS_REFS = ("NIST SP 800-52 Rev.2 (TLS 1.2 servers should prefer ephemeral key exchange; TLS 1.3 requires it)",)
+
+
+def lacks_forward_secrecy(asset: Asset) -> bool:
+    """True when a session system negotiates without ephemeral key exchange."""
+    if asset.type not in SESSION_TYPES:
+        return False
+    if any(c.role == Role.KEY_EXCHANGE and c.family == "RSA" for c in asset.components):
+        return True
+    return bool(asset.tls and any(s.kex in ("RSA", "ECDH", "DH") for s in asset.tls.suites))
 
 
 def interim_controls(r: AssetRisk, year: int, config: RiskConfig) -> list[str]:

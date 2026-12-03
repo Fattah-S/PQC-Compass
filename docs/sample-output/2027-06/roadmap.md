@@ -1,6 +1,6 @@
 # PQC migration roadmap: Nile Example Bank
 
-Assessment date: 2027-06-03 · Overall readiness: **64.1%** · Risk removed: **22.6%**
+Assessment date: 2027-06-03 · Overall readiness: **64.1%** · Risk removed: **22.4%**
 
 | Phase | Target | Progress | Open items |
 |---|---|---|---|
@@ -78,18 +78,19 @@ _No open work items in this phase._
 - [ ] VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.
 - [ ] SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).
 - [ ] Test middleboxes and load balancers for the larger ClientHello before rollout.
-- [ ] Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md).
+- [ ] Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> visibility -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md).
+- [ ] Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive decryption with server keys already fails under forward secrecy and will not work with PQC, so move monitoring to logs at TLS termination points or endpoints.
 
 **Work items (highest risk first)**
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md. |
-| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
-| 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md. |
-| 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
-| 5 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
-| 6 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md. |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 5 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 6 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 
 ## Phase 4: Data at rest, applications and crypto-agility
 
@@ -108,7 +109,7 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 2 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 4 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
@@ -131,7 +132,7 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (92.5) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 2 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 4 | Mobile app API gateway (`mobile-api`) | Digital Channels | high (63.0) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |

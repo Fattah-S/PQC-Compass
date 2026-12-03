@@ -52,7 +52,7 @@ ML-DSA-44/65/87 = 2/3/5, AES-128/192/256 = 1/3/5). Quantum-vulnerable algorithms
 ## 3. Risk score (`core/risk_engine.py`)
 
 ```
-score = 100 × V × (0.40·L + 0.25·E + 0.20·A + 0.15·C)
+score = 100 × V × min(1, 0.40·L + 0.25·E + 0.20·A + 0.15·C + 0.15·P)
 ```
 
 | Factor | Values | Why |
@@ -62,6 +62,7 @@ score = 100 × V × (0.40·L + 0.25·E + 0.20·A + 0.15·C)
 | **E** exposure | internet 1.0 · partner 0.7 · internal 0.4 · isolated 0.15 | Exposed traffic is easier to record. |
 | **A** agility difficulty | high 0.2 · medium 0.5 · low 0.8 · hard-coded 1.0 | Hard-to-change systems must start first. |
 | **C** criticality | high 1.0 · medium 0.6 · low 0.3 | Business impact. |
+| **P** no forward secrecy | 1 if a session system (TLS, VPN, SSH, email, app) uses static RSA key transport or static (EC)DH, else 0 | One stolen private key, today or via a quantum computer later, decrypts every recorded session. See section 3b. |
 
 Priority bands: **critical** ≥ 70, **high** ≥ 50, **medium** ≥ 30, **low** > 0, **none** = 0.
 
@@ -70,6 +71,25 @@ exchange, cipher) is broken or vulnerable *and* x + y > z. Traffic recorded toda
 system is migrated.
 
 All weights are fields of `RiskConfig` and can be changed in code. Document any change with the results.
+
+### 3b. Forward secrecy vs harvest-now-decrypt-later
+
+Recorded TLS traffic can be decrypted later in two ways, and they need different fixes:
+
+| Key exchange | Stolen server private key | Quantum computer | Passive decryption with the server key |
+|---|---|---|---|
+| Static RSA key transport (no PFS) | decrypts **all** recorded sessions | decrypts all recorded sessions | works (this is how Wireshark / IDS key-based decryption works) |
+| ECDHE / DHE (forward secrecy) | old sessions stay safe | each recorded key exchange can be solved | does not work |
+| Hybrid X25519MLKEM768 | old sessions stay safe | old sessions stay safe | does not work |
+
+So forward secrecy protects against key theft, but **not** against a quantum computer, because ECDHE is elliptic-curve
+cryptography. Systems without forward secrecy get the extra factor P and a dedicated finding ("No forward secrecy");
+the fix is to remove non-ephemeral suites now and then move to hybrid ML-KEM.
+
+The same fact matters for security operations: passive decryption by an IDS or network monitor already fails for most
+traffic (most sites use forward secrecy) and cannot work with ML-KEM. Only an authorised inline inspection device that
+itself supports ML-KEM, or logging at the TLS termination point / endpoint, keeps visibility. The remediation playbook
+therefore has a *visibility* stage before hybrid rollout (section 7).
 
 ### Interim protection (compensating controls)
 
@@ -156,13 +176,17 @@ not tested rather than guessed; use testssl.sh for a complete legacy sweep. Only
 
 Strong settings break old clients: both sides must share a protocol, suite and group. So every system with
 quantum-vulnerable key exchange gets a playbook in `remediation.md` with **where to change it** for its
-`platform` and three stages:
+`platform` and four stages:
 
 1. **Observe**: log negotiated protocol / suite / group (e.g. nginx `$ssl_protocol $ssl_cipher $ssl_curve`), list
    legacy clients (`legacy_clients:` in the inventory), give each an owner and an upgrade or exception.
-2. **Hybrid**: offer X25519MLKEM768 first with a classical fallback (X25519, P-256) and remove weak suites. Old
+2. **Visibility**: review every security tool that sees this traffic. Inline TLS inspection (NGFW, TLS proxy, WAF,
+   re-encrypting load balancer) must support ML-KEM on both sides, or it will strip PQC or drop the larger handshake.
+   Passive decryption with server keys already fails under forward secrecy and will not work with PQC: replace it with
+   logs at the TLS termination point (protocol, cipher, group, SNI) or endpoint telemetry. The SOC signs off.
+3. **Hybrid**: offer X25519MLKEM768 first with a classical fallback (X25519, P-256) and remove weak suites. Old
    clients keep working; new clients get quantum-safe key exchange.
-3. **Enforce** (optional): TLS 1.3 + ML-KEM groups only, once legacy traffic is ~0 for a full business cycle.
+4. **Enforce** (optional): TLS 1.3 + ML-KEM groups only, once legacy traffic is ~0 for a full business cycle.
 
 | Platform | Where | Hybrid setting | Requirement |
 |---|---|---|---|

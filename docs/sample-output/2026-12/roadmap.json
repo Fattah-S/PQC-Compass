@@ -54,7 +54,7 @@
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "protocol",
         "current": "TLS 1.1",
@@ -66,7 +66,7 @@
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "tls-config",
         "current": "ECDHE-RSA-AES128-SHA: CBC mode with HMAC-SHA1.",
@@ -78,7 +78,7 @@
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "tls-config",
         "current": "AES128-SHA: no forward secrecy.",
@@ -90,7 +90,7 @@
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "tls-config",
         "current": "AES128-SHA: CBC mode with HMAC-SHA1.",
@@ -165,28 +165,28 @@
     "ready": 0,
     "items": [
       {
-        "asset_id": "swift-gateway",
-        "asset_name": "Payments messaging gateway",
-        "asset_type": "application",
-        "owner": "Payments",
-        "score": 92.5,
-        "priority": "critical",
-        "role": "interim",
-        "current": "crypto_agility=hardcoded, HNDL at risk",
-        "status": "interim",
-        "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>\u2022 Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
-      },
-      {
         "asset_id": "online-banking",
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "interim",
         "current": "crypto_agility=medium, HNDL at risk",
         "status": "interim",
         "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      },
+      {
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 100.0,
+        "priority": "critical",
+        "role": "interim",
+        "current": "crypto_agility=hardcoded, HNDL at risk",
+        "status": "interim",
+        "action": "\u2022 Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>\u2022 Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>\u2022 Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.<br>\u2022 Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>\u2022 Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       },
       {
         "asset_id": "branch-vpn",
@@ -250,7 +250,8 @@
       "VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.",
       "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
       "Test middleboxes and load balancers for the larger ClientHello before rollout.",
-      "Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md)."
+      "Client compatibility first: log negotiated protocol/group, list legacy clients that cannot do TLS 1.3 + ML-KEM, then roll out in stages: observe -> visibility -> hybrid (PQC first, classical fallback) -> enforce (see remediation.md).",
+      "Security visibility review: confirm inline TLS inspection (NGFW, proxies, WAF) supports ML-KEM; passive decryption with server keys already fails under forward secrecy and will not work with PQC, so move monitoring to logs at TLS termination points or endpoints."
     ],
     "exit_criteria": "Every key-exchange / protocol component is hybrid or quantum-resistant.",
     "progress_pct": 29.4,
@@ -258,76 +259,76 @@
     "ready": 5,
     "items": [
       {
-        "asset_id": "swift-gateway",
-        "asset_name": "Payments messaging gateway",
-        "asset_type": "application",
-        "owner": "Payments",
-        "score": 92.5,
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 100.0,
         "priority": "critical",
         "role": "protocol",
         "current": "TLS 1.2",
         "status": "vulnerable",
-        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md."
-      },
-      {
-        "asset_id": "swift-gateway",
-        "asset_name": "Payments messaging gateway",
-        "asset_type": "application",
-        "owner": "Payments",
-        "score": 92.5,
-        "priority": "critical",
-        "role": "key_exchange",
-        "current": "RSA-2048",
-        "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "online-banking",
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
-        "priority": "critical",
-        "role": "protocol",
-        "current": "TLS 1.2",
-        "status": "vulnerable",
-        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> hybrid -> enforce): remediation.md."
-      },
-      {
-        "asset_id": "online-banking",
-        "asset_name": "Online banking portal",
-        "asset_type": "tls_endpoint",
-        "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "key_exchange",
         "current": "ECDH-P-256",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "online-banking",
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "key_exchange",
         "current": "X25519",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "online-banking",
         "asset_name": "Online banking portal",
         "asset_type": "tls_endpoint",
         "owner": "Digital Channels",
-        "score": 90.0,
+        "score": 100.0,
         "priority": "critical",
         "role": "key_exchange",
         "current": "RSA-2048",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 100.0,
+        "priority": "critical",
+        "role": "protocol",
+        "current": "TLS 1.2",
+        "status": "vulnerable",
+        "action": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
+      },
+      {
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 100.0,
+        "priority": "critical",
+        "role": "key_exchange",
+        "current": "RSA-2048",
+        "status": "vulnerable",
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "core-banking-db",
@@ -339,7 +340,7 @@
         "role": "key_exchange",
         "current": "RSA-2048",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       },
       {
         "asset_id": "mobile-api",
@@ -351,7 +352,7 @@
         "role": "key_exchange",
         "current": "X25519",
         "status": "vulnerable",
-        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> hybrid -> enforce): remediation.md."
+        "action": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
       }
     ]
   },
@@ -377,7 +378,7 @@
         "asset_name": "Payments messaging gateway",
         "asset_type": "application",
         "owner": "Payments",
-        "score": 92.5,
+        "score": 100.0,
         "priority": "critical",
         "role": "agility",
         "current": "crypto_agility=hardcoded",
@@ -452,11 +453,11 @@
     "ready": 0,
     "items": [
       {
-        "asset_id": "swift-gateway",
-        "asset_name": "Payments messaging gateway",
-        "asset_type": "application",
-        "owner": "Payments",
-        "score": 92.5,
+        "asset_id": "online-banking",
+        "asset_name": "Online banking portal",
+        "asset_type": "tls_endpoint",
+        "owner": "Digital Channels",
+        "score": 100.0,
         "priority": "critical",
         "role": "signature",
         "current": "RSA-2048",
@@ -464,11 +465,11 @@
         "action": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing."
       },
       {
-        "asset_id": "online-banking",
-        "asset_name": "Online banking portal",
-        "asset_type": "tls_endpoint",
-        "owner": "Digital Channels",
-        "score": 90.0,
+        "asset_id": "swift-gateway",
+        "asset_name": "Payments messaging gateway",
+        "asset_type": "application",
+        "owner": "Payments",
+        "score": 100.0,
         "priority": "critical",
         "role": "signature",
         "current": "RSA-2048",
