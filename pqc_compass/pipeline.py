@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +20,7 @@ from .reporting.bi import build_tables, write_csvs, write_xlsx, zip_tables
 from .reporting.cbom import build_cbom
 from .reporting.dashboard import write_dashboard
 from .reporting.executive import executive_summary
+from .reporting.workbook import build_workbook, cycle_for
 from .reporting.writers import update_history, write_risk_register, write_roadmap
 
 
@@ -173,6 +175,9 @@ def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConf
         "Systems": s_["assets"], "Systems at HNDL risk": s_["mosca_at_risk_assets"],
         "Time to recover if RSA/ECC broke (days)": sims["crqc"].time_to_recover_days,
         "High-risk vendors": sum(v.rating == "high" for v in vendors)})
+    prev_dates = [dt.date.fromisoformat(h["assessment_date"]) for h in prev if h.get("assessment_date")]
+    files["assessment_xlsx"] = build_workbook(out / "assessment.xlsx", inv, cycle_for(prev_dates, inv.assessment_date),
+                                              assessment.config.crqc_year)
     files["summary"] = out / "summary.md"
     files["summary"].write_text(summary_markdown(assessment, phases, text, hardware, agility, sims, vendors), encoding="utf-8")
     if history_path:

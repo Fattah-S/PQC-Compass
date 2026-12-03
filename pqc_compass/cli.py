@@ -60,6 +60,22 @@ def cmd_assess(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_workbook(args: argparse.Namespace) -> int:
+    from .core.cbom_import import load_any
+    from .reporting.workbook import build_workbook
+
+    try:
+        inv = load_any(args.inventory) if args.inventory else None
+    except (InventoryError, ValueError) as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    path = build_workbook(args.out, inv, crqc_year=args.crqc_year)
+    what = f"prefilled with {len(inv.assets)} systems from {args.inventory}" if inv else "blank"
+    print(f"Wrote the live Excel assessment ({what}) to {path}. Open it in Excel or LibreOffice: "
+          "fill the Systems and Crypto sheets, results update on the Dashboard.")
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     try:
         from .web import create_app
@@ -123,6 +139,12 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--crqc-year", type=int, default=2035, help="planning horizon for a quantum computer (default 2035)")
     a.add_argument("--fail-under", type=float, help="exit non-zero if readiness %% is below this (for CI)")
     a.set_defaults(func=cmd_assess)
+
+    x = sub.add_parser("workbook", help="write the live Excel assessment (enter systems and algorithms, results recalculate)")
+    x.add_argument("inventory", nargs="?", help="optional inventory or CBOM to prefill it with")
+    x.add_argument("-o", "--out", default="PQC-Compass-Assessment.xlsx")
+    x.add_argument("--crqc-year", type=int, default=2035)
+    x.set_defaults(func=cmd_workbook)
 
     c = sub.add_parser("scan-certs", help="turn local certificate files into inventory entries (offline)")
     c.add_argument("path")

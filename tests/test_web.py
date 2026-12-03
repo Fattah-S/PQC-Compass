@@ -92,3 +92,18 @@ def test_bi_api_and_excel(client):
     z = client.get("/api/org/nile-example-bank/bi.zip")
     assert z.status_code == 200 and z.data[:2] == b"PK"
     assert client.get("/api/org/nile-example-bank/bi/nope.csv").status_code == 404
+
+
+def test_live_excel_downloads(client):
+    import io
+
+    from openpyxl import load_workbook
+
+    t = client.get("/template.xlsx")
+    assert t.status_code == 200 and t.data[:2] == b"PK"
+    assert "Download the Excel assessment" in client.get("/").get_data(as_text=True)
+    loc = client.post("/example").headers["Location"]
+    r = client.get(loc + "/file/assessment.xlsx")
+    assert r.status_code == 200
+    wb = load_workbook(io.BytesIO(r.data))
+    assert wb["Systems"]["A5"].value and wb["Settings"]["B6"].value.startswith("Repeat")  # second run of the example

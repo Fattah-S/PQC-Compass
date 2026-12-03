@@ -15,6 +15,17 @@ jobs:
       - run: ruff check .
       - run: pytest -q
       - run: pqc-compass assess examples/nile_bank.yaml -o output
+  excel:
+    # Recalculates the live Excel assessment in LibreOffice and checks it against the Python engine.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-calc
+      - run: pip install -e '.[dev]'
+      - run: pytest -q tests/test_workbook.py -rs
   docker:
     runs-on: ubuntu-latest
     steps:

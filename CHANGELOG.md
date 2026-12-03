@@ -29,6 +29,9 @@ First public release.
 
 ### Delivery
 - Self-hosted web app: upload, every run stored (SQLite), journey dashboard, break-simulation page, optional login.
-- Static HTML dashboard, Markdown and JSON reports, Excel workbook, tidy CSV tables and a read-only BI API, with
-  Power BI and Tableau guides.
-- Docker image definition; CLI `init`, `assess`, `scan-certs`, `scan-tls`, `serve`.
+- Live Excel assessment (`templates/PQC-Compass-Assessment.xlsx`, `pqc-compass workbook`, web download): input
+  sheets with dropdowns and formula-driven results, roadmap progress, agility level, break simulation and a
+  dashboard with charts; no macros. Checked against the Python engine by recalculating it in LibreOffice in CI.
+- Static HTML dashboard, Markdown and JSON reports, a static results workbook, tidy CSV tables and a read-only API
+  for BI tools.
+- Docker image definition; CLI `init`, `assess`, `workbook`, `scan-certs`, `scan-tls`, `serve`.

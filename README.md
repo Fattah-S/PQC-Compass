@@ -34,8 +34,8 @@ For each upload it produces:
 7. a **break simulation** ("what if RSA / ECC / ML-KEM / SHA-256 broke today?") with time to recover, and an
    **emergency replacement playbook** for tabletop exercises and the Business Continuity Plan;
 8. **third-party / vendor risk**: each vendor's PQC roadmap, dates and crypto-agility commitment, with contract actions;
-9. **Excel and BI exports**: a filterable Excel workbook and tidy CSV tables (plus a read-only API) for interactive
-   dashboards in Power BI, Tableau or Excel.
+9. a **live Excel assessment**: the same assessment as a workbook. Enter systems and algorithms, and the scores,
+   roadmap progress, agility level and break simulation recalculate in Excel itself (no macros, nothing to install).
 
 Classification and scoring are **rule-based and deterministic** (NIST IR 8547 final, FIPS 203/204/205): the same
 inventory always gives the same result, and every number can be traced to a rule. Everything runs **offline**.
@@ -53,9 +53,33 @@ flowchart LR
     C --> E[Crypto-agility score<br/>and maturity level]
     C --> F[Break simulation and<br/>emergency playbook]
     C --> G[Vendor and<br/>hardware plans]
-    D & E & F & G --> H[Web dashboard, HTML, CBOM,<br/>Excel, CSV / BI API]
+    D & E & F & G --> H[Web dashboard, HTML, CBOM,<br/>live Excel assessment, CSV]
     H -. next cycle: fix, re-upload .-> A
 ```
+
+## Quick start: Excel only
+
+No Python, no server: download [`templates/PQC-Compass-Assessment.xlsx`](templates/PQC-Compass-Assessment.xlsx)
+and open it in Excel (2019 or later, or Microsoft 365) or LibreOffice.
+
+1. **Settings**: organisation, assessment date, assessment cycle.
+2. **Systems**: one row per system (exposure, data lifetime, crypto-agility, criticality, owner, vendor, hardware).
+3. **Crypto**: one row per algorithm a system uses; pick role and algorithm from the dropdowns.
+4. Read **Dashboard** and **Results**.
+
+![Excel dashboard](docs/excel-dashboard.png)
+
+Everything is an ordinary formula, so results change as you type: per-system risk score, priority, readiness,
+harvest-now-decrypt-later flag, next roadmap step and crypto-agility factors; organisation readiness, risk removed,
+crypto-agility score and maturity level, roadmap progress by phase, the top 10 risks and days to recover if a quantum
+computer arrived (or RSA broke) today. The **Algorithms** sheet is generated from the PQC-Compass classifier; add your
+own names there. The formulas implement the same methodology as the Python engine, and CI recalculates the workbook in
+LibreOffice and checks it against the engine on the example bank.
+
+To get the workbook prefilled from an inventory or CBOM: `pqc-compass workbook my_org.yaml -o my_org.xlsx`, or the
+*Live Excel assessment* button on a web report. The workbook covers the assessment; the web app and CLI add what
+formulas cannot do: TLS scanning, CBOM import and export, per-platform remediation playbooks, the hardware plan and
+the run history.
 
 ## Quick start: web app
 
@@ -251,7 +275,8 @@ crypto vulnerabilities. Vendors named on systems but not described are flagged a
 | `break_simulation.json` | Every break scenario: systems hit, days per system, owners, time to recover |
 | `emergency_playbook.md` | Emergency replacement playbook for the quantum-computer scenario (roles, timeline, order, rollback) |
 | `vendor_risk.json` | Vendor ratings, issues and contract / procurement actions (also in `roadmap.md`) |
-| `results.xlsx` | Excel workbook with every table, filterable and colour-coded |
+| `assessment.xlsx` | Live Excel assessment prefilled with this inventory: edit it and the results recalculate |
+| `results.xlsx` | Static workbook with every result table, filterable and colour-coded |
 | `bi/*.csv`, `bi-data.zip` | Tidy tables for Power BI / Tableau (schema in docs/bi/schema.md) |
 | `agility.json` | Crypto-agility score, maturity level, next-level requirements, per-system factors and blockers |
 | `hardware_plan.json` | Devices that need a PQC update or replacement, due dates aligned to end of support, budget per year (also in `roadmap.md`) |
@@ -261,27 +286,13 @@ crypto vulnerabilities. Vendors named on systems but not described are flagged a
 
 Use `--fail-under 80` in CI to fail a pipeline when readiness drops below a target.
 
-## Excel, Power BI and Tableau
+## Data for Power BI or Tableau
 
-Every assessment also writes `results.xlsx` (Summary, Inventory, Crypto components, Risk register, TLS issues,
-Roadmap, Hardware, Vendors, Simulation, Journey; each sheet filterable, priorities and statuses colour-coded) and
-`bi/*.csv` (also as `bi-data.zip`). The CSV tables are tidy, with `organization` and `assessment_date` on every row,
-so runs can be appended for trends. The web app serves the same tables live:
-
-```
-GET /api/org/<org>/bi/<table>.csv          latest assessment (or ?run=<id>)
-GET /api/org/<org>/bi/<table>.csv?scope=all every assessment, for trends
-GET /api/org/<org>/bi.zip                  all tables
-```
-
-- **Schema:** [`docs/bi/schema.md`](docs/bi/schema.md) (columns are only added, never renamed).
-- **Power BI:** [`docs/bi/powerbi.md`](docs/bi/powerbi.md) with a ready Power Query script
-  ([`pqc_compass.pq`](docs/bi/pqc_compass.pq)) and DAX measures ([`measures.dax`](docs/bi/measures.dax)).
-- **Tableau:** [`docs/bi/tableau.md`](docs/bi/tableau.md).
-
-These are guides plus ready-to-paste queries and measures, not generated `.pbit` / `.twb` template files: those
-formats cannot be validated here without Power BI or Tableau, so the guides walk through building the dashboards
-from the tables in a few minutes.
+Each assessment also writes `results.xlsx` (every table, filterable) and tidy CSV tables in `bi/` / `bi-data.zip`,
+with `organization` and `assessment_date` on every row so runs can be appended. The web app serves them at
+`GET /api/org/<org>/bi/<table>.csv` (`?run=<id>`, `?scope=all` for every run) and `GET /api/org/<org>/bi.zip`.
+Columns are described in [`docs/bi/schema.md`](docs/bi/schema.md) and are only added, never renamed. Connect
+Power BI or Tableau to these files or URLs if you already use them; the live Excel assessment above needs neither.
 
 ## Status and roadmap
 

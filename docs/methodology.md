@@ -368,8 +368,18 @@ strict Content-Security-Policy.
 
 **BI exports (`reporting/bi.py`).** Twelve tidy tables (systems, components, findings, tls_issues, phases,
 work_items, hardware, vendors, simulation_summary, simulation, agility, history) are written as CSV and as an Excel
-workbook, and served by the web API for the latest run or every assessment. Schema and Power BI / Tableau guides
-are in `docs/bi/`.
+workbook, and served by the web API for the latest run or every assessment. The schema is in `docs/bi/schema.md`.
+
+**Live Excel assessment (`reporting/workbook.py`).** The same method as spreadsheet formulas, for teams that work in
+Excel. The Algorithms sheet is generated from the classifier (role|name key, with a name-only fallback; names not
+in it count as unknown), including the WireGuard-with-PSK rule. Results recompute sections 3-10 per system and for
+the organisation: risk score, priority, readiness, HNDL, next roadmap step, agility factors, score and level,
+roadmap progress, and the quantum-computer and RSA break scenarios (days, busiest team, recoverability). Inputs the
+engine derives from scans are entered directly: "Measured by scanner", the number of high-severity TLS issues and
+whether interim controls are applied; the assessment cycle replaces the run history for the cadence factor. The
+vendor rating in the workbook is a simplified version of section 10. Spreadsheets round half-up where Python rounds
+binary floats half-to-even, so a score can differ by 0.1. `tests/test_workbook.py` recalculates the workbook with
+LibreOffice and compares every per-system and organisation figure with the engine on both example runs.
 
 ## 12. Limitations
 

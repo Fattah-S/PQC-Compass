@@ -17,7 +17,9 @@ Routes
 
 from __future__ import annotations
 
+import datetime as dt
 import hmac
+import io
 import json
 import os
 import secrets
@@ -43,6 +45,7 @@ from ..core.vendors import assess_vendors
 from ..pipeline import run as run_pipeline
 from ..reporting.bi import TABLES, build_tables, to_csv, zip_tables
 from ..reporting.dashboard import CSS, render_dashboard
+from ..reporting.workbook import build_workbook, cycle_for
 from .store import Store, slugify
 
 MAX_UPLOAD = 5 * 1024 * 1024
@@ -56,7 +59,7 @@ class Context:
     hardware: list
     agility: object
 DOWNLOADS = {
-    "results.xlsx": "Excel workbook", "bi-data.zip": "BI data (CSV for Power BI / Tableau)",
+    "assessment.xlsx": "Live Excel assessment (edit it, results recalculate)", "results.xlsx": "Results workbook (static)", "bi-data.zip": "BI data (CSV for Power BI / Tableau)",
     "dashboard.html": "Dashboard (static HTML)", "summary.md": "Executive summary", "cbom.cdx.json": "CBOM (CycloneDX 1.7)",
     "risk_register.csv": "Risk register (CSV)", "risk_register.json": "Risk register (JSON)", "roadmap.md": "Roadmap",
     "roadmap.json": "Roadmap (JSON)", "remediation.md": "Remediation playbooks", "remediation.json": "Remediation (JSON)",
@@ -239,8 +242,20 @@ to swap algorithms by configuration, quickly and verifiably. Every upload is kep
 {cycle()}{err}
 <h2>New assessment</h2><div class="card">{upload_form()}
 <form method="post" action="{url_for("example")}" style="margin-top:8px"><button class="ghost" type="submit">Load the example bank (two runs)</button></form></div>
+<h2>Prefer Excel?</h2><div class="card"><p class="sub">Download the live assessment workbook, list your systems and their algorithms,
+and the risk scores, roadmap progress, crypto-agility level and break simulation calculate in the workbook itself (no macros).</p>
+<a class="btn" href="{url_for("workbook_template")}">Download the Excel assessment</a></div>
 <h2>Organisations</h2>{orgs}"""
         return page("PQC-Compass", body)
+
+    @app.get("/template.xlsx")
+    def workbook_template():
+        data = io.BytesIO()
+        with tempfile.TemporaryDirectory() as d:
+            data.write(build_workbook(Path(d) / "t.xlsx").read_bytes())
+        data.seek(0)
+        return send_file(data, as_attachment=True, download_name="PQC-Compass-Assessment.xlsx",
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
     @app.post("/assess")
     def upload():
@@ -284,8 +299,8 @@ to swap algorithms by configuration, quickly and verifiably. Every upload is kep
                          f'<span class="sub">{escape(g.user)}</span>' if g.user else "")
         actions = (f'<div style="max-width:1100px;margin:12px auto 0;padding:0 16px;display:flex;gap:8px;flex-wrap:wrap">'
                    f'<a class="btn" href="{url_for("simulation", slug=slug, run_id=run_id)}">Break simulation</a>'
-                   f'<a class="btn ghost" href="{url_for("download", slug=slug, run_id=run_id, name="results.xlsx")}">'
-                   f'Excel workbook</a></div>')
+                   f'<a class="btn ghost" href="{url_for("download", slug=slug, run_id=run_id, name="assessment.xlsx")}">'
+                   f'Live Excel assessment</a></div>')
         html = render_dashboard(ctx.assessment, ctx.phases, hist, ctx.hardware, ctx.agility,
                                 header_html=header + actions + f'<div style="max-width:1100px;margin:0 auto;padding:0 16px">'
                                 f'{cycle("Re-assess" if len(hist) > 1 else "Evaluate")}</div>', extra_html=extra,
@@ -299,6 +314,16 @@ to swap algorithms by configuration, quickly and verifiably. Every upload is kep
         r = store.run(slug, run_id)
         if r is None or (name not in DOWNLOADS and name not in ("input.yaml", "input.json")):
             abort(404)
+        if name == "assessment.xlsx":  # built on demand so the cycle reflects this organisation's earlier runs
+            ctx, hist = context_for(slug, run_id)
+            today = ctx.assessment.inventory.assessment_date
+            prev = [dt.date.fromisoformat(h["assessment_date"]) for h in hist]
+            data = io.BytesIO()
+            with tempfile.TemporaryDirectory() as d:
+                data.write(build_workbook(Path(d) / name, ctx.assessment.inventory, cycle_for(prev, today)).read_bytes())
+            data.seek(0)
+            return send_file(data, as_attachment=True, download_name=f"{slugify(slug)}-{r['assessment_date']}-{name}",
+                             mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         path = store.run_dir(slug, run_id) / name
         if not path.is_file():
             abort(404)
