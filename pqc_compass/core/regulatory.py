@@ -37,7 +37,8 @@ APPETITES = ("low", "medium", "high")
 APPETITE_SCENARIO = {"low": "early", "medium": "moderate", "high": "moderate"}
 SECTORS = ("financial", "government", "defense", "critical-infrastructure", "telecom", "health", "technology", "other")
 CRITICAL_SECTORS = {"financial", "government", "defense", "critical-infrastructure", "telecom", "health"}
-MILESTONES = ("plan", "key_establishment", "data", "signatures", "complete")
+#: trust_anchors: signatures of PKI roots and code/firmware signing, when a regulator sets an earlier date for them.
+MILESTONES = ("plan", "key_establishment", "data", "signatures", "trust_anchors", "complete")
 
 
 @dataclass(frozen=True)
@@ -73,7 +74,7 @@ PROFILES: dict[str, Profile] = {p.key: p for p in (
     Profile("eu", "European Union", "EU Member States (NIS Cooperation Group)",
             "Coordinated roadmap for Member States, expected to flow into national rules and sector supervision.",
             {"plan": "2026-12-31", "key_establishment": "2030-12-31", "data": "2030-12-31", "signatures": "2035-12-31",
-             "complete": "2035-12-31"},
+             "trust_anchors": "2030-12-31", "complete": "2035-12-31"},
             (("A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography (23 June 2025): "
              "start and national roadmaps by end 2026, high-risk use cases by end 2030, as many systems as feasible "
              "by 2035"),),
@@ -125,6 +126,11 @@ class Regulation:
     @property
     def signatures(self) -> dt.date:
         return self.milestones["signatures"] or dt.date(2031, 12, 31)
+
+    @property
+    def trust_anchors(self) -> dt.date:
+        """Signature deadline for PKI and code/firmware signing; the general signature date unless set earlier."""
+        return self.milestones.get("trust_anchors") or self.signatures
 
     @property
     def complete(self) -> dt.date:

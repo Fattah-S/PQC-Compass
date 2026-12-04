@@ -88,7 +88,8 @@ def test_nist_tables_are_monotonic_and_match_sp800_30():
             assert [table[r][i] for r in range(5)] == sorted(table[r][i] for r in range(5))
     # spot checks against SP 800-30 Rev.1 Table I-2 and G-5
     assert I2[4][4] == 4 and I2[4][3] == 3 and I2[2][4] == 3 and I2[1][4] == 2 and I2[0][3] == 1
-    assert G5[4][4] == 4 and G5[0][4] == 1 and G5[2][2] == 2 and G5[1][3] == 2
+    # Table G-5 as reproduced in NIST SP 1800-1E (Table 5-5), row by row from Very Low initiation
+    assert G5 == ((0, 0, 0, 1, 1), (0, 1, 1, 2, 2), (1, 1, 2, 2, 3), (1, 2, 2, 3, 4), (1, 2, 3, 4, 4))
     assert LEVEL_RANGE == ((0, 4), (5, 20), (21, 79), (80, 95), (96, 100))
 
 
@@ -200,3 +201,16 @@ def test_fips199_impact_overrides():
     assert low.risk_level == "Low" and low.score < default.score < vh.score
     with pytest.raises(InventoryError):
         _assess({**sys, "impact_integrity": "extreme"})
+
+
+def test_trust_anchor_deadline_and_worst_case():
+    root = SCENARIOS[4]
+    eu = _assess(root, org={"jurisdiction": "eu"})
+    assert eu.regulation.trust_anchors == dt.date(2030, 12, 31) and eu.risks[0].needed_by == dt.date(2030, 12, 31)
+    app = _assess({**SCENARIOS[0], "id": "app"}, org={"jurisdiction": "eu"}).risks[0]
+    assert app.needed_by == dt.date(2030, 12, 31)                 # key establishment date
+    sig_only = _assess({**SCENARIOS[0], "crypto": {"signature": "RSA-2048"}}, org={"jurisdiction": "eu"}).risks[0]
+    assert sig_only.needed_by == dt.date(2035, 12, 31)            # ordinary signatures keep the later date
+    # worst case only counts objectives the system has crypto for: a cipher-only archive ignores integrity impact
+    arch = _assess({**SCENARIOS[6], "type": "pki", "crypto": {"cipher": "AES-256-XTS"}}).risks[0]
+    assert arch.worst_score < 80

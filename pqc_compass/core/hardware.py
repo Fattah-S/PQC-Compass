@@ -24,8 +24,6 @@ from .classifier import CONFIDENTIALITY_ROLES, Role
 from .risk_engine import Assessment, AssetRisk
 
 # Fallbacks only; the real dates come from the regulatory profile (core/regulatory.py).
-KEX_DEADLINE = dt.date(2029, 12, 31)
-SIG_DEADLINE = dt.date(2031, 12, 31)
 #: Types where an unrecorded hardware status is reported as "ask the vendor".
 HARDWARE_TYPES = {"network_device", "iot", "macsec"}
 
@@ -50,12 +48,10 @@ class HardwareItem:
 
 
 def _needed_by(r: AssetRisk, assessment: Assessment) -> dt.date | None:
-    open_comps = [c for c in r.asset.components if not c.status.is_ready]
-    reg = assessment.regulation
-    if any(c.role in CONFIDENTIALITY_ROLES for c in open_comps):
-        return reg.key_establishment if reg else KEX_DEADLINE
-    if any(c.role == Role.SIGNATURE for c in open_comps):
-        return reg.signatures if reg else SIG_DEADLINE
+    """The system's regulatory date (core/risk_engine.py) when key establishment or signatures are open."""
+    if any(not c.status.is_ready and (c.role in CONFIDENTIALITY_ROLES or c.role == Role.SIGNATURE)
+           for c in r.asset.components):
+        return r.needed_by
     return None
 
 

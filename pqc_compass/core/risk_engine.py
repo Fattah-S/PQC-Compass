@@ -47,7 +47,7 @@ LEVEL_RANGE = ((0, 4), (5, 20), (21, 79), (80, 95), (96, 100))
 #: SP 800-30 semi-quantitative value per level (0, 2, 5, 8, 10).
 LEVEL_VALUE = (0, 2, 5, 8, 10)
 #: Table G-5: overall likelihood [likelihood of initiation][likelihood of adverse impact].
-G5 = ((0, 0, 1, 1, 1),
+G5 = ((0, 0, 0, 1, 1),
       (0, 1, 1, 2, 2),
       (1, 1, 2, 2, 3),
       (1, 2, 2, 3, 4),
@@ -345,7 +345,9 @@ def score_asset(asset: Asset, config: RiskConfig, year: int) -> AssetRisk:
         nist[objective] = {"adverse_impact": LEVELS[adv], "likelihood": LEVELS[lik], "impact": LEVELS[imp[objective]],
                            "risk": LEVELS[risk]}
         level, score = max((level, score), (risk, level_score(risk, context, adv)))
-    worst = level_score(I2[G5[init][4]][max(imp.values())], context, 4) if comps else 0.0
+    # worst case: every algorithm broken, for the objectives this system actually has crypto for
+    present = [imp["confidentiality" if conf else "integrity"] for conf in {x.role in CONFIDENTIALITY_ROLES for x in comps}]
+    worst = level_score(I2[G5[init][4]][max(present)], context, 4) if comps else 0.0
     conf_vulnerable = any(
         comp.role in CONFIDENTIALITY_ROLES and comp.status in (QuantumStatus.VULNERABLE, QuantumStatus.BROKEN)
         for comp in comps)
@@ -427,7 +429,7 @@ def _needed_by(r: AssetRisk, reg: Regulation) -> dt.date | None:
     if any(c.role in CONFIDENTIALITY_ROLES for c in open_comps):
         return reg.key_establishment
     if any(c.role == Role.SIGNATURE for c in open_comps):
-        return reg.signatures
+        return reg.trust_anchors if r.asset.type in CRITICAL_TYPES else reg.signatures
     return reg.complete if open_comps else None
 
 

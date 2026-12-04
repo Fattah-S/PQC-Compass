@@ -83,6 +83,7 @@ organization:
   # deadlines:                   # your regulator's dates override the profile
   #   key_establishment: 2030-12-31
   #   signatures: 2032-12-31
+  #   trust_anchors: 2030-12-31  # PKI roots and code/firmware signing, if your regulator wants them earlier
   #   complete: 2035-12-31
   assessment_date: 2026-12-03    # YYYY-MM-DD; change it on every re-assessment
 

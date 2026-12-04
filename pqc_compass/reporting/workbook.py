@@ -163,7 +163,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
             lists[f"{col}{i}"] = v
         wb.defined_names[f"list_{name}"] = DefinedName(f"list_{name}", attr_text=f"Lists!${col}$2:${col}${len(values) + 1}")
     # Regulatory profile table (core/regulatory.py): key, key establishment, data, signatures, complete, status
-    for j, h in enumerate(("profile", "key_establishment", "data", "signatures", "complete", "status", "name"), 16):
+    for j, h in enumerate(("profile", "key_establishment", "data", "signatures", "complete", "status", "name",
+                           "trust_anchors"), 16):
         lists.cell(row=1, column=j, value=h)
     for i, prof in enumerate(PROFILES.values(), 2):
         lists.cell(row=i, column=16, value=prof.key)
@@ -172,9 +173,12 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
             c.number_format = "yyyy-mm-dd"
         lists.cell(row=i, column=21, value=prof.status)
         lists.cell(row=i, column=22, value=prof.name)
+        ta = lists.cell(row=i, column=23, value=dt.date.fromisoformat(prof.milestones.get("trust_anchors")
+                                                                       or prof.milestones["signatures"]))
+        ta.number_format = "yyyy-mm-dd"
     n_prof = len(PROFILES) + 1
     for name, col in (("prof_key", "P"), ("prof_kex", "Q"), ("prof_data", "R"), ("prof_sig", "S"), ("prof_done", "T"),
-                      ("prof_status", "U"), ("prof_name", "V")):
+                      ("prof_status", "U"), ("prof_name", "V"), ("prof_ta", "W")):
         wb.defined_names[name] = DefinedName(name, attr_text=f"Lists!${col}$2:${col}${n_prof}")
     # NIST SP 800-30 Rev.1 Table G-5 (initiation x adverse impact) at X2:AB6, Table I-2 (likelihood x impact) at AD2:AH6.
     lists["X1"], lists["AD1"] = "SP 800-30 Table G-5 (rows initiation VL..VH, columns adverse impact VL..VH)", \
@@ -225,6 +229,12 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         c.number_format, c.fill, c.border = "yyyy-mm-dd", calc_fill, box
         o = st.cell(row=row, column=3, value=reg.milestones[key] if key in reg.overridden else None)
         o.number_format, o.border = "yyyy-mm-dd", box
+    st["A17"], st["A17"].font = "Trust anchor (PKI, code signing) signatures deadline", Font(bold=True)
+    st["B17"] = f'=IF(C17<>"",C17,{shift.format(x="INDEX(prof_ta,MATCH($B$7,prof_key,0))")})'
+    st["C17"] = reg.milestones["trust_anchors"] if "trust_anchors" in reg.overridden else None
+    for ref in ("B17", "C17"):
+        st[ref].number_format, st[ref].border = "yyyy-mm-dd", box
+    st["B17"].fill = calc_fill
     st["A16"], st["A16"].font = "Profile status", Font(bold=True)
     st["B16"] = '=INDEX(prof_status,MATCH($B$7,prof_key,0))'
     st["B16"].alignment = Alignment(wrap_text=True, vertical="top")
@@ -242,7 +252,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
             st.cell(row=i, column=2, value=v)
     st.conditional_formatting.add("B24", FormulaRule(formula=["ABS(B24-1)>0.0001"], fill=PatternFill("solid", fgColor=COLORS["critical"])))
     for name, ref in (("org_name", "$B$3"), ("assess_date", "$B$4"), ("cycle", "$B$5"), ("crqc_year", "$B$11"),
-                      ("dl_kex", "$B$12"), ("dl_data", "$B$13"), ("dl_sig", "$B$14"), ("dl_done", "$B$15"),
+                      ("dl_kex", "$B$12"), ("dl_data", "$B$13"), ("dl_sig", "$B$14"), ("dl_done", "$B$15"), ("dl_ta", "$B$17"),
                       ("w_life", "$B$19"), ("w_exp", "$B$20"), ("w_agi", "$B$21"), ("w_crit", "$B$22"), ("w_pfs", "$B$23")):
         wb.defined_names[name] = DefinedName(name, attr_text=f"Settings!{ref}")
 
@@ -271,21 +281,27 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                 "vendor was not assessed. A 'yes' counts in full only once verified (release notes, own test, CMVP).")
     header(vd, [("Vendor", 28), ("PQC roadmap", 12), ("Roadmap verified", 11), ("PQC available (date)", 14),
                 ("Agility commitment in contract", 14), ("Support until", 14), ("Contract renewal", 14), ("Systems", 10),
-                ("Rating", 10), ("Action", 70)], calc_from=8)
+                ("Rating", 10), ("Action", 70), ("Needed by", 12), ("Highest system score", 9)], calc_from=8)
     v_last = FIRST + VENDOR_ROWS - 1
     for r in range(FIRST, v_last + 1):
         vd[f"H{r}"] = f'=IF(A{r}="","",COUNTIF({_rng("Systems", "J", SYS_ROWS)},A{r}))'
-        vd[f"I{r}"] = (f'=IF(A{r}="","",IF(OR(B{r}="no",AND(D{r}<>"",D{r}>dl_kex)),"high",'
-                       f'IF(OR(B{r}<>"yes",C{r}<>"yes",E{r}<>"yes",D{r}="",AND(F{r}<>"",F{r}<dl_kex)),"medium","low")))')
+        # same rules as core/vendors.py: K = earliest deadline of its systems with open key establishment/signatures
+        nd = f"_xlfn.MINIFS(res_vdl,{_rng('Systems', 'J', SYS_ROWS)},A{r},res_vdl,\">0\")"
+        vd[f"K{r}"] = f'=IF(A{r}="","",IF({nd}=0,"",{nd}))'
+        vd[f"L{r}"] = f'=IF(A{r}="","",IFERROR(_xlfn.MAXIFS(res_score,{_rng("Systems", "J", SYS_ROWS)},A{r}),0))'
+        med = (f'OR(B{r}="",B{r}="unknown",AND(K{r}<>"",OR(AND(B{r}="yes",OR(C{r}<>"yes",D{r}="")),'
+               f'AND(F{r}<>"",F{r}<K{r}),E{r}<>"yes")))')
+        vd[f"I{r}"] = (f'=IF(A{r}="","",IF(OR(B{r}="no",AND(D{r}<>"",K{r}<>"",D{r}>K{r}),AND({med},L{r}>=80,B{r}<>"yes")),"high",'
+                       f'IF({med},"medium","low")))')
         vd[f"J{r}"] = (f'=IF(A{r}="","",IF(B{r}="no","No PQC roadmap: escalate; select a replacement if no plan by renewal.",'
                        f'IF(B{r}<>"yes","Ask for the PQC roadmap and a delivery date.",'
                        f'IF(C{r}<>"yes","Verify the claim: release notes naming ML-KEM/ML-DSA, own test, crypto module validation.",'
                        f'IF(D{r}="","Get a committed PQC delivery date.",'
                        f'IF(E{r}<>"yes","At renewal add clauses: PQC by a date, algorithms changeable by configuration, CBOM per release.",'
                        f'"Roadmap verified and agility commitment in place."))))))')
-        for col in "HIJ":
+        for col in "HIJKL":
             vd[f"{col}{r}"].fill = calc_fill
-        for col in "DFG":
+        for col in "DFGK":
             vd[f"{col}{r}"].number_format = "yyyy-mm-dd"
     validation(vd, "=list_ynu", f"B{FIRST}:B{v_last}")
     validation(vd, "=list_yesno", f"C{FIRST}:C{v_last}")
@@ -389,7 +405,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                 ("Agility x weight", 8), ("Recoverability x weight", 9), ("Weight if hit", 8), ("Score if all broken", 8),
                 ("Likelihood of initiation", 9), ("Confidentiality impact", 9), ("Integrity impact", 9), ("Mosca level", 8),
                 ("Adverse impact (confidentiality)", 9), ("Adverse impact (integrity)", 9), ("Risk (confidentiality)", 9),
-                ("Risk (integrity)", 9), ("Score (confidentiality)", 9), ("Score (integrity)", 9), ("Risk level index", 8)]
+                ("Risk (integrity)", 9), ("Score (confidentiality)", 9), ("Score (integrity)", 9), ("Risk level index", 8),
+                ("Vendor deadline", 8)]
     header(rs, res_cols, calc_from=1)
     for r in range(FIRST, s_last + 1):
         sid = f"Systems!A{r}"
@@ -472,8 +489,11 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"AC{r}"] = f(f"IF({typed_c},1,0)")
         rs[f"AD{r}"] = f(f"IF(COUNTIFS(cr_sys,A{r},cr_asym,1,cr_ready,0)=0,1,0)")
         rs[f"AE{r}"] = f(f'IF(COUNTIFS(cr_sys,A{r},cr_openconf,1)>0,dl_kex,IF(COUNTIFS(cr_sys,A{r},cr_role,"signature",cr_ready,0)>0,'
-                         f'dl_sig,IF(COUNTIFS(cr_sys,A{r},cr_ready,0)>0,dl_done,"")))')
+                         f'IF(OR({S("C")}="pki",{S("C")}="code_signing"),dl_ta,dl_sig),IF(COUNTIFS(cr_sys,A{r},cr_ready,0)>0,dl_done,"")))')
         rs[f"AE{r}"].number_format = "yyyy-mm-dd"
+        # numeric 0 when nothing in key establishment or signatures is open (MINIFS on the Vendors sheet skips 0)
+        rs[f"AZ{r}"] = (f'=IF({blank},0,IF(COUNTIFS(cr_sys,A{r},cr_openconf,1)+COUNTIFS(cr_sys,A{r},cr_role,"signature",'
+                        f'cr_ready,0)>0,AE{r},0))')
         finish = f"DATE(YEAR(assess_date)+{mig},MONTH(assess_date),MIN(DAY(assess_date),28))"
         rs[f"AF{r}"] = f(f'IF(AE{r}="","no",IF({finish}>AE{r},"yes","no"))')
         vtxt = (f'IF(OR({S("J")}="",AND({vroad}="yes",{vver}="yes")),"","; vendor PQC roadmap "&IF({vroad}="","not assessed",'
@@ -493,7 +513,9 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"AL{r}"] = (f'=IF({blank},0,IF(V{r}=1,AJ{r}*IF(U{r}<=3,1,IF(U{r}<=30,0.75,IF(U{r}<=90,0.4,'
                         f'IF(U{r}<=180,0.1,0)))),0))')
         rs[f"AM{r}"] = f'=IF({blank},0,IF(V{r}=1,AJ{r},0))'
-        worst = f"INDEX(nist_i2,INDEX(nist_g5,AO{r}+1,5)+1,MAX(AP{r},AQ{r})+1)"
+        worst_imp = (f"MAX(IF(COUNTIFS(cr_sys,A{r},cr_confrole,1)>0,AP{r},0),"
+                     f"IF(COUNTIFS(cr_sys,A{r},cr_confrole,0)>0,AQ{r},0))")
+        worst = f"INDEX(nist_i2,INDEX(nist_g5,AO{r}+1,5)+1,{worst_imp}+1)"
         rs[f"AN{r}"] = f'=IF({blank},0,IF(C{r}>0,{pos(worst, "4")},0))'
         for col in range(1, len(res_cols) + 1):
             rs.cell(row=r, column=col).fill = calc_fill
@@ -502,11 +524,12 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                       ("res_rsa", "W"), ("res_owner", "X"), ("res_team_q", "Y"), ("res_team_r", "Z"), ("res_rank", "AA"),
                       ("res_ctx", "AB"), ("res_next", "N"), ("res_crit", "AC"), ("res_asym", "AD"), ("res_needed", "AE"),
                       ("res_dlrisk", "AF"), ("res_blockers", "AG"), ("res_blocked", "AH"), ("res_brank", "AI"),
-                      ("res_critw", "AJ"), ("res_agw", "AK"), ("res_recw", "AL"), ("res_hitw", "AM"), ("res_ctxn", "AN")):
+                      ("res_critw", "AJ"), ("res_agw", "AK"), ("res_recw", "AL"), ("res_hitw", "AM"), ("res_ctxn", "AN"),
+                      ("res_vdl", "AZ")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Results", col, SYS_ROWS))
     color_rules(rs, f"K{FIRST}:K{s_last}")
     rs.auto_filter.ref = f"A{FIRST - 1}:{rs.cell(row=1, column=len(res_cols)).column_letter}{s_last}"
-    for col in ("AA", "AI", "AJ", "AK", "AL", "AM", "AN"):
+    for col in ("AA", "AI", "AJ", "AK", "AL", "AM", "AN", "AZ"):
         rs.column_dimensions[col].hidden = True
 
     # ---- Dashboard -----------------------------------------------------------------------------------
@@ -738,7 +761,9 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
           "module); mark it in 'PQC support verified' / 'Roadmap verified'."), None),
         (("White cells are input, grey cells are calculated. Unknown algorithm names show as 'unknown': add them on the "
          "Algorithms sheet with their status."), None),
-        (("Scores follow the PQC-Compass methodology (NIST IR 8547, FIPS 203/204/205). For per-platform remediation steps, "
+        (("Risk levels follow NIST SP 800-30 (likelihood x impact) with FIPS 199 impact; algorithm status follows NIST IR "
+          "8547 and FIPS 203/204/205. Optional FIPS 199 impact columns on Systems override the criticality default. "
+          "For per-platform remediation steps, "
          "TLS scanning, CBOM import and the full report, run the PQC-Compass web app or CLI on the same data."), None),
         (("Planning numbers (days to replace: high 2, medium 10, low 60, hard-coded 180; hardware and vendor delays) are "
          "assumptions: replace them with times measured in your own exercises."), None),

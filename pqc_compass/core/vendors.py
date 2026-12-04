@@ -7,7 +7,6 @@ and turns gaps into procurement and contract actions.
 
 from __future__ import annotations
 
-import datetime as dt
 from dataclasses import dataclass, field
 
 from .classifier import Role
@@ -51,13 +50,10 @@ def assess_vendors(assessment: Assessment) -> list[VendorRisk]:
     out: list[VendorRisk] = []
     for v in inv.vendors:
         risks = [r for r in assessment.risks if r.asset.vendor and str(r.asset.vendor).strip().lower() == v.name.lower()]
-        open_comps = [c for r in risks for c in r.asset.components if not c.status.is_ready]
-        needed: dt.date | None = None
-        reg = assessment.regulation
-        if any(c.role in (Role.KEY_EXCHANGE, Role.PROTOCOL, Role.CIPHER) for c in open_comps):
-            needed = reg.key_establishment if reg else dt.date(2029, 12, 31)
-        elif any(c.role == Role.SIGNATURE for c in open_comps):
-            needed = reg.signatures if reg else dt.date(2031, 12, 31)
+        # earliest regulatory date among its systems with open key establishment or signatures
+        needed = min((r.needed_by for r in risks if r.needed_by and any(
+            not c.status.is_ready and c.role in (Role.KEY_EXCHANGE, Role.PROTOCOL, Role.CIPHER, Role.SIGNATURE)
+            for c in r.asset.components)), default=None)
         issues: list[str] = []
         actions: list[str] = []
         level = 2

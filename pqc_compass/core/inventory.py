@@ -174,8 +174,9 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
         exposure = pick("exposure", EXPOSURES, "internal")
         agility = pick("crypto_agility", AGILITY, "medium")
         criticality = pick("criticality", CRITICALITY, "medium")
-        impacts = {k: pick(k, IMPACT_LEVELS, "moderate") if a.get(k) not in (None, "") else None
-                   for k in ("impact_confidentiality", "impact_integrity")}
+        impacts = {k: pick(k, IMPACT_LEVELS, "moderate",
+                           {k: str(a[k]).strip().lower().replace("_", "-").replace(" ", "-")})
+                   if a.get(k) not in (None, "") else None for k in ("impact_confidentiality", "impact_integrity")}
         try:
             lifetime = float(a.get("data_lifetime_years", 5))
             if lifetime < 0:

@@ -14,6 +14,7 @@ from pqc_compass.core.agility import asset_agility, org_agility
 from pqc_compass.core.breaksim import simulate
 from pqc_compass.core.inventory import load_inventory
 from pqc_compass.core.risk_engine import assess
+from pqc_compass.core.vendors import assess_vendors
 from pqc_compass.reporting.workbook import CYCLES, build_workbook, cycle_for
 
 NEWER_FUNCTIONS = re.compile(r"(?<![A-Z.])(IFS|SWITCH|TEXTJOIN|FILTER|XLOOKUP|LET|SORT|UNIQUE)\(")
@@ -116,6 +117,13 @@ def test_recalculated_results_match_engine(fixture, previous, request, tmp_path)
     assert m["crit72"] == pytest.approx(sim.critical_in_72h_pct, abs=0.01)
     assert m["recover"] == pytest.approx(sim.recoverability, abs=0.001)
     assert m["hit_q"] == len(sim.broken) and m["hit_r"] == len(rsa.broken)
+    vendors = assess_vendors(a)
+    xv = {r[0]: (r[8], r[10]) for r in wb["Vendors"].iter_rows(min_row=5, max_col=12, values_only=True) if r[0]}
+    for v in vendors:
+        rating, needed = xv[v.name]
+        needed = needed.date().isoformat() if isinstance(needed, dt.datetime) else (needed or None)
+        assert (rating, needed) == (v.rating, v.needed_by), v.name
+    assert m["vend_high"] == sum(v.rating == "high" for v in vendors)
 
 
 @pytest.mark.skipif(SOFFICE is None, reason="LibreOffice not installed")

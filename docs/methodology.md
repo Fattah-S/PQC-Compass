@@ -94,7 +94,7 @@ Very High             L   M  H  VH VH    Very High           VL  L  M  H  VH
 High                  L   M  M  H  VH    High                VL  L  M  H  VH
 Moderate              L   L  M  M  H     Moderate            VL  L  M  M  H
 Low                   VL  L  L  M  M     Low                 VL  L  L  L  M
-Very Low              VL  VL L  L  L     Very Low            VL  VL VL L  L
+Very Low              VL  VL VL L  L     Very Low            VL  VL VL L  L
 ```
 
 **Score (0-100).** SP 800-30 gives each level a semi-quantitative range: Very Low 0-4, Low 5-20, Moderate 21-79,
@@ -130,8 +130,8 @@ risk". This is that tailoring:
 | Mosca's inequality is not NIST, but NIST IR 8547 and the NCCoE SP 1800-38 practice guide prioritise by data lifetime and exposure in the same way | The context weights that order systems *inside* one level |
 
 The context weights only move a system within its level's range; they cannot change the level or the priority.
-Table I-2 is cross-checked against a published US government reproduction (the DCSA Risk Assessment Report
-template, Table 6); Table G-5 is transcribed from SP 800-30 Rev.1 Appendix G. `tests/test_scoring_model.py`
+Both tables are checked against NIST's own reproduction in the NCCoE practice guide NIST SP 1800-1E (Tables 5-5
+and 5-6, citing SP 800-30); Table I-2 also matches the DCSA Risk Assessment Report template (Table 6). `tests/test_scoring_model.py`
 checks the tables are monotonic, that every score lies in its level's range, that no score drops when a factor
 gets worse, and the ordering on ten realistic systems.
 
@@ -168,16 +168,18 @@ moderate (a high appetite is not a reason to assume the threat comes later than 
 | reference (default) | 2029-12-31 | 2031-12-31 | 2035-12-31 | Not a legal requirement; built from NIST IR 8547 |
 | us-federal | 2029-12-31 | 2031-12-31 | 2035-12-31 | NIST IR 8547, OMB; TLS 1.3 by 2 Jan 2030 |
 | us-nss | 2030-12-31 | 2030-12-31 | 2033-12-31 | NSA CNSA 2.0 (networking and firmware signing 2030; web, cloud, OS 2033; all NSS 2035) |
-| eu | 2030-12-31 | 2035-12-31 | 2035-12-31 | Coordinated Implementation Roadmap (June 2025): start by end 2026, high-risk by end 2030 |
+| eu | 2030-12-31 | 2035-12-31 (PKI and code signing 2030-12-31) | 2035-12-31 | Coordinated Implementation Roadmap (June 2025): start by end 2026, high-risk use cases by end 2030 |
 | uk | 2031-12-31 | 2035-12-31 | 2035-12-31 | NCSC: discovery and plan by 2028, priority migrations by 2031, all by 2035 |
 | canada | 2031-12-31 | 2035-12-31 | 2035-12-31 | Government of Canada roadmap: high priority by 2031, rest by 2035 |
 | australia | 2030-12-31 | 2030-12-31 | 2030-12-31 | ASD ISM: stop traditional asymmetric cryptography by end 2030 |
 | uae | reference dates | | | National Encryption Policy (Nov 2025) requires approved transition plans for government entities; no completion dates published |
 
 A low risk appetite sets internal targets one year ahead of the regulatory dates. `organization.deadlines`
-(`plan`, `key_establishment`, `data`, `signatures`, `complete`) overrides any milestone with your regulator's date;
+(`plan`, `key_establishment`, `data`, `signatures`, `trust_anchors`, `complete`) overrides any milestone with your
+regulator's date (`trust_anchors` is the signature date for PKI and code signing, the general signature date unless set);
 the sector is recorded and flags when a sector regulator usually expects the earlier milestones. Each system gets
-`needed_by` (key-establishment date if confidentiality crypto is open, else the signature date, else completion)
+`needed_by` (key-establishment date if confidentiality crypto is open, else the signature date, or the trust-anchor
+date for PKI and code signing, else completion); vendor and hardware plans use the same dates
 and `deadline_at_risk` when assessment date + migration estimate passes it. The profiles are a starting point:
 confirm the dates with your regulator.
 
@@ -230,7 +232,7 @@ so the system stays in the register until it is really migrated.
 | **Critical systems ready %** | Share of critical systems (criticality high, or type `pki` / `code_signing`) whose asymmetric crypto (key exchange, signature, protocol) is all ready. |
 | **Risk-weighted readiness %** | Components weighted by system criticality × exposure × role (asymmetric 1.0, symmetric/hash/MAC 0.25). The 80/20 example reads 50%. |
 | **Critical blockers** | Critical systems with quantum-vulnerable asymmetric crypto and at least one reason it cannot simply be switched: broken crypto, low or hard-coded agility, hardware without (verified) PQC support, a vendor without a verified roadmap, a migration estimate past the deadline, or unclassified algorithms. Listed by name with the reasons. |
-| **Quantum risk removed %** | `1 − Σ score / Σ worst-case score`, where worst case is each system with V = 1. Reaches 100% only when no quantum-vulnerable crypto is left. |
+| **Quantum risk removed %** | `1 − Σ score / Σ worst-case score`, where worst case is the same system with every algorithm broken (likelihood of adverse impact Very High) for the objectives it has crypto for. Reaches 100% only when no quantum-vulnerable crypto is left. |
 | **Systems fully ready %** | Systems whose every component is ready. |
 | **Phase progress %** | Per roadmap phase, ready components in that phase's scope (see below). |
 
@@ -461,7 +463,8 @@ The **emergency playbook** turns one scenario into an incident plan: roles (inci
 SOC, vendor management, business continuity), timeline (hour 0-4 declare and scope, 4-24 contain, 24-72 replace
 wave 1, day 3-90 waves 2-3, lessons learned), systems in order with action and rollback, and a tabletop section.
 
-**Vendor risk.** For each vendor, the systems that depend on it set a deadline (key establishment 2029-12-31,
+**Vendor risk.** For each vendor, the systems that depend on it set a deadline (the earliest `needed_by` among them with open key
+establishment or signatures; in the reference profile key establishment 2029-12-31,
 signatures 2031-12-31). Rating *high*: no PQC roadmap, PQC date after the deadline, or roadmap not confirmed on a
 system at High risk or above (score 80+). *Medium*: roadmap unknown or not assessed, no delivery date, support ending before the deadline,
 no crypto-agility commitment. Actions include the contract clauses to add at renewal.

@@ -18,6 +18,11 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
   UAE) with sector, risk appetite and organisation overrides for roadmap, hardware and vendor dates.
 - Readiness: component, critical-system and risk-weighted readiness, critical blockers with reasons, and a
   deadline-at-risk flag per system.
+- Review fixes: Table G-5 cell (Very Low initiation x Moderate adverse impact = Very Low) corrected after checking
+  NIST SP 1800-1E; EU profile gets a 2030 signature date for PKI and code signing (`trust_anchors` milestone,
+  overridable); vendor and hardware plans reuse each system's deadline; the Excel vendor rating now follows the
+  engine's rules (it used one key-establishment date for every vendor and missed the high-risk-system rule) and is
+  checked in CI; the risk-removed worst case counts only the objectives a system has crypto for.
 - PQC claims from vendors and devices count in full only once verified (`pqc_support_verified`, vendor `verified`).
 - The Excel assessment implements all of the above and stays equal to the engine (checked in CI); its formulas no
   longer rely on array coercion of empty cells.
