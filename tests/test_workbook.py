@@ -27,11 +27,11 @@ def test_blank_template_structure(tmp_path):
     assert wb["Lists"].sheet_state == "hidden"
     assert wb["Systems"]["A5"].value is None
     assert wb["Crypto"]["D5"].value.startswith("=IF(")           # status is a formula, not a value
-    assert "_xlfn.MAXIFS" in wb["Results"]["D5"].value
+    assert "nist_i2" in wb["Results"]["AU5"].value and "nist_g5" in wb["Results"]["AU5"].value
     assert wb.calculation.fullCalcOnLoad
     assert len(wb["Dashboard"]._charts) == 4
     names = set(wb.defined_names)
-    assert {"alg_key", "cr_sys", "res_score", "crqc_year"} <= names
+    assert {"alg_key", "cr_sys", "res_score", "crqc_year", "nist_g5", "nist_i2"} <= names
     # every formula avoids functions that older Excel or LibreOffice lack
     for ws in wb.worksheets:
         for row in ws.iter_rows(min_row=1, max_row=8):
@@ -87,6 +87,7 @@ def test_recalculated_results_match_engine(fixture, previous, request, tmp_path)
         # Python rounds binary floats half-to-even, spreadsheets round half-up: allow one step of 0.1
         assert x[9] == pytest.approx(r.score, abs=0.11), r.asset.id
         assert x[10] == r.priority, r.asset.id
+        assert x[3] == r.risk_level, r.asset.id
         assert x[11] == pytest.approx(round(100 * r.readiness, 1), abs=0.11), r.asset.id
         assert x[12] == ("yes" if r.mosca_at_risk else "no"), r.asset.id
         assert x[19] == pytest.approx(asset_agility(r, inv.vendor(r.asset.vendor)).score, abs=0.11), r.asset.id

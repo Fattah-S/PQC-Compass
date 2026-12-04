@@ -1,6 +1,6 @@
 # PQC migration roadmap: Nile Example Bank
 
-Assessment date: 2027-06-03 · Readiness: **69.6%** of components, **12.5%** of critical systems, **54.7%** risk-weighted · Risk removed: **33.9%**
+Assessment date: 2027-06-03 · Readiness: **69.6%** of components, **12.5%** of critical systems, **54.7%** risk-weighted · Risk removed: **30.1%**
 
 Targets follow the **Reference timeline (no jurisdiction selected)** profile (Not a legal requirement: built from NIST IR 8547 (quantum-vulnerable algorithms deprecated 2030, disallowed 2035). Select your jurisdiction or enter your regulator's dates.) with risk appetite medium. Threat horizon for Mosca's inequality: quantum computer assumed in 2035 (moderate scenario). These are separate inputs: the threat estimate does not move regulatory dates and vice versa.
 
@@ -76,10 +76,10 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | interim: crypto_agility=medium, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
-| 2 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
-| 3 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
-| 4 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | interim: crypto_agility=hardcoded | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 1 | Online banking portal (`online-banking`) | Digital Channels | high (94.2) | interim: crypto_agility=medium, HNDL at risk | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.<br>• Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 2 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (92.6) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 3 | Internal issuing CA (`internal-pki`) | Security Engineering | high (92.1) | interim: crypto_agility=low | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
+| 4 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (91.9) | interim: crypto_agility=hardcoded | • Isolate the system: put it in its own network segment and allow-list who and what can reach it.<br>• Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.<br>• Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement). |
 
 ## Phase 3: Key establishment: stop harvest-now-decrypt-later
 
@@ -102,13 +102,13 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 5 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 6 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | tls-config: Classical groups are still accepted (X25519, prime256v1): clients that do not offer ML-KEM get a classical-only key exchange (exposed to harvest-now-decrypt-later). TLS 1.3 signs the handshake, so an attacker cannot force this downgrade today; once a quantum computer can forge the certificate's RSA/ECDSA signature, accepting classical groups allows an active downgrade. | After the hybrid stage, when the observe logs show no legacy clients, remove classical groups (enforce stage) and move the certificate to ML-DSA. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 7 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (99.9) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (99.9) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 3 | Core banking database (`core-banking-db`) | Core Systems | critical (99.6) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 4 | Online banking portal (`online-banking`) | Digital Channels | high (94.2) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 5 | Online banking portal (`online-banking`) | Digital Channels | high (94.2) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 6 | Online banking portal (`online-banking`) | Digital Channels | high (94.2) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 7 | Online banking portal (`online-banking`) | Digital Channels | high (94.2) | tls-config: Classical groups are still accepted (X25519, prime256v1): clients that do not offer ML-KEM get a classical-only key exchange (exposed to harvest-now-decrypt-later). TLS 1.3 signs the handshake, so an attacker cannot force this downgrade today; once a quantum computer can forge the certificate's RSA/ECDSA signature, accepting classical groups allows an active downgrade. | After the hybrid stage, when the observe logs show no legacy clients, remove classical groups (enforce stage) and move the certificate to ML-DSA. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 
 ## Phase 4: Data at rest, applications and crypto-agility
 
@@ -127,11 +127,11 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
-| 2 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
-| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
-| 4 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
-| 5 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (99.9) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 2 | Core banking database (`core-banking-db`) | Core Systems | critical (99.6) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (92.6) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 4 | Internal issuing CA (`internal-pki`) | Security Engineering | high (92.1) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 5 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (91.9) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 
 ## Phase 5: Signatures and PKI
 
@@ -150,14 +150,14 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
-| 2 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
-| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
-| 4 | Mobile app API gateway (`mobile-api`) | Digital Channels | high (63.0) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
-| 5 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | signature: RSA-4096 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
-| 6 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (59.1) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
-| 7 | HR SaaS (email login) (`hr-saas`) | HR IT | high (55.9) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
-| 8 | Server administration (SSH) (`admin-ssh`) | Infrastructure | low (28.5) | signature: Ed25519 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (99.9) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 2 | Online banking portal (`online-banking`) | Digital Channels | high (94.2) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (92.6) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 4 | Mobile app API gateway (`mobile-api`) | Digital Channels | high (92.3) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 5 | Internal issuing CA (`internal-pki`) | Security Engineering | high (92.1) | signature: RSA-4096 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 6 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high (91.9) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 7 | HR SaaS (email login) (`hr-saas`) | HR IT | low (14.3) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 8 | Server administration (SSH) (`admin-ssh`) | Infrastructure | low (9.4) | signature: Ed25519 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 
 ## Hardware PQC-support gaps and replacement plan
 

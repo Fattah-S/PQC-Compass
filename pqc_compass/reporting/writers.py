@@ -11,7 +11,7 @@ from ..core.risk_engine import Assessment
 from ..core.roadmap_gen import Phase
 
 REGISTER_FIELDS = [
-    "rank", "asset_id", "name", "type", "owner", "priority", "score", "worst_status", "readiness_pct",
+    "rank", "asset_id", "name", "type", "owner", "priority", "risk_level", "score", "worst_status", "readiness_pct",
     "mosca_at_risk", "exposure", "data_lifetime_years", "crypto_agility", "criticality", "open_findings", "top_action",
     "interim_controls", "compensating_controls_applied", "platform", "tls_issues",
 ]

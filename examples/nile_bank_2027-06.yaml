@@ -101,6 +101,7 @@ assets:
   data_lifetime_years: 25
   crypto_agility: low
   criticality: high
+  impact_confidentiality: very-high   # FIPS 199 / SP 800-30: a breach harms every customer
   crypto:
     key_exchange: RSA-2048
     cipher: AES-256-CBC
@@ -128,6 +129,7 @@ assets:
   data_lifetime_years: 10
   crypto_agility: hardcoded
   criticality: high
+  impact_confidentiality: very-high   # FIPS 199 / SP 800-30: a breach harms every customer
   crypto:
     protocol: TLS 1.2
     key_exchange: RSA-2048

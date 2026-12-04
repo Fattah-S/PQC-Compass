@@ -12,7 +12,7 @@
       "status": "at-risk",
       "reason": "End of support 2031-06-30 is after the PQC deadline 2029-12-31.",
       "cost": 45000.0,
-      "score": 88.5
+      "score": 94.1
     },
     {
       "asset_id": "hr-saas",
@@ -26,7 +26,7 @@
       "status": "ask-vendor",
       "reason": "PQC capability of this hardware is not known.",
       "cost": null,
-      "score": 53.0
+      "score": 11.8
     },
     {
       "asset_id": "atm-firmware",
@@ -40,7 +40,7 @@
       "status": "on-track",
       "reason": "End of support 2029-03-31 comes before the PQC deadline 2031-12-31.",
       "cost": 380000.0,
-      "score": 59.1
+      "score": 91.9
     },
     {
       "asset_id": "dc-macsec",
@@ -54,7 +54,7 @@
       "status": "on-track",
       "reason": "Hardware can support PQC after a vendor release.",
       "cost": null,
-      "score": 75.0
+      "score": 93.1
     }
   ],
   "budget_by_year": {

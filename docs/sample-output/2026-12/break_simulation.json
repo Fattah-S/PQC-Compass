@@ -34,7 +34,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 79.6,
+        "score": 92.0,
         "impact": "broken",
         "hit": [
           "key_exchange: X25519",
@@ -55,7 +55,7 @@
         "owner": "Infrastructure",
         "criticality": "medium",
         "exposure": "internet",
-        "score": 55.8,
+        "score": 51.7,
         "impact": "broken",
         "hit": [
           "protocol: WireGuard",
@@ -76,7 +76,7 @@
         "owner": "Infrastructure",
         "criticality": "medium",
         "exposure": "internal",
-        "score": 27.2,
+        "score": 9.2,
         "impact": "broken",
         "hit": [
           "signature: Ed25519"
@@ -96,7 +96,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 91.5,
+        "score": 94.4,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048",
@@ -120,7 +120,7 @@
         "owner": "Network Ops",
         "criticality": "high",
         "exposure": "internal",
-        "score": 75.0,
+        "score": 93.1,
         "impact": "broken",
         "hit": [
           "protocol: EAP-TLS 1.2",
@@ -142,7 +142,7 @@
         "owner": "HR IT",
         "criticality": "low",
         "exposure": "internet",
-        "score": 53.0,
+        "score": 11.8,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048"
@@ -163,7 +163,7 @@
         "owner": "Core Systems",
         "criticality": "high",
         "exposure": "internal",
-        "score": 81.0,
+        "score": 99.6,
         "impact": "broken",
         "hit": [
           "key_exchange: RSA-2048"
@@ -183,7 +183,7 @@
         "owner": "Security Engineering",
         "criticality": "high",
         "exposure": "internal",
-        "score": 60.8,
+        "score": 92.1,
         "impact": "broken",
         "hit": [
           "signature: RSA-4096"
@@ -203,7 +203,7 @@
         "owner": "Payments",
         "criticality": "high",
         "exposure": "partner",
-        "score": 93.6,
+        "score": 99.9,
         "impact": "broken",
         "hit": [
           "protocol: TLS 1.2",
@@ -226,7 +226,7 @@
         "owner": "Network Ops",
         "criticality": "high",
         "exposure": "partner",
-        "score": 88.5,
+        "score": 94.1,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048"
@@ -248,7 +248,7 @@
         "owner": "Channels Engineering",
         "criticality": "high",
         "exposure": "isolated",
-        "score": 59.1,
+        "score": 91.9,
         "impact": "broken",
         "hit": [
           "signature: ECDSA-P-256"
@@ -305,7 +305,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 91.5,
+        "score": 94.4,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048",
@@ -326,7 +326,7 @@
         "owner": "HR IT",
         "criticality": "low",
         "exposure": "internet",
-        "score": 53.0,
+        "score": 11.8,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048"
@@ -347,7 +347,7 @@
         "owner": "Core Systems",
         "criticality": "high",
         "exposure": "internal",
-        "score": 81.0,
+        "score": 99.6,
         "impact": "broken",
         "hit": [
           "key_exchange: RSA-2048"
@@ -367,7 +367,7 @@
         "owner": "Security Engineering",
         "criticality": "high",
         "exposure": "internal",
-        "score": 60.8,
+        "score": 92.1,
         "impact": "broken",
         "hit": [
           "signature: RSA-4096"
@@ -387,7 +387,7 @@
         "owner": "Payments",
         "criticality": "high",
         "exposure": "partner",
-        "score": 93.6,
+        "score": 99.9,
         "impact": "broken",
         "hit": [
           "key_exchange: RSA-2048",
@@ -409,7 +409,7 @@
         "owner": "Network Ops",
         "criticality": "high",
         "exposure": "partner",
-        "score": 88.5,
+        "score": 94.1,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048"
@@ -464,7 +464,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 79.6,
+        "score": 92.0,
         "impact": "broken",
         "hit": [
           "key_exchange: X25519",
@@ -485,7 +485,7 @@
         "owner": "Infrastructure",
         "criticality": "medium",
         "exposure": "internet",
-        "score": 55.8,
+        "score": 51.7,
         "impact": "broken",
         "hit": [
           "key_exchange: X25519"
@@ -505,7 +505,7 @@
         "owner": "Infrastructure",
         "criticality": "medium",
         "exposure": "internal",
-        "score": 27.2,
+        "score": 9.2,
         "impact": "broken",
         "hit": [
           "key_exchange: mlkem768x25519-sha256",
@@ -526,7 +526,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 91.5,
+        "score": 94.4,
         "impact": "broken",
         "hit": [
           "key_exchange: ECDH-P-256",
@@ -547,7 +547,7 @@
         "owner": "Network Ops",
         "criticality": "high",
         "exposure": "internal",
-        "score": 75.0,
+        "score": 93.1,
         "impact": "broken",
         "hit": [
           "key_exchange: ECDH-P-256"
@@ -568,7 +568,7 @@
         "owner": "Channels Engineering",
         "criticality": "high",
         "exposure": "isolated",
-        "score": 59.1,
+        "score": 91.9,
         "impact": "broken",
         "hit": [
           "signature: ECDSA-P-256"
@@ -589,7 +589,7 @@
         "owner": "HR IT",
         "criticality": "low",
         "exposure": "internet",
-        "score": 53.0,
+        "score": 11.8,
         "impact": "degraded",
         "hit": [
           "key_exchange: X25519MLKEM768"
@@ -635,7 +635,7 @@
         "owner": "Infrastructure",
         "criticality": "medium",
         "exposure": "internal",
-        "score": 27.2,
+        "score": 9.2,
         "impact": "degraded",
         "hit": [
           "key_exchange: mlkem768x25519-sha256"
@@ -655,7 +655,7 @@
         "owner": "HR IT",
         "criticality": "low",
         "exposure": "internet",
-        "score": 53.0,
+        "score": 11.8,
         "impact": "degraded",
         "hit": [
           "key_exchange: X25519MLKEM768"
@@ -708,7 +708,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 91.5,
+        "score": 94.4,
         "impact": "broken",
         "hit": [
           "hash: SHA-256"
@@ -728,7 +728,7 @@
         "owner": "Core Systems",
         "criticality": "high",
         "exposure": "internal",
-        "score": 81.0,
+        "score": 99.6,
         "impact": "broken",
         "hit": [
           "hash: SHA-256"
@@ -748,7 +748,7 @@
         "owner": "Security Engineering",
         "criticality": "high",
         "exposure": "internal",
-        "score": 60.8,
+        "score": 92.1,
         "impact": "broken",
         "hit": [
           "hash: SHA-256"
@@ -768,7 +768,7 @@
         "owner": "Channels Engineering",
         "criticality": "high",
         "exposure": "isolated",
-        "score": 59.1,
+        "score": 91.9,
         "impact": "broken",
         "hit": [
           "hash: SHA-256"

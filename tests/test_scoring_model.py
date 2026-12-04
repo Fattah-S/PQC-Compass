@@ -1,13 +1,24 @@
-"""Risk model checks: weights, no early saturation, realistic scenarios, readiness measures, threat vs regulation."""
+"""Risk model checks: NIST SP 800-30 tables and ranges, monotonicity, realistic scenarios, readiness, threat vs regulation."""
 
 import datetime as dt
 import itertools
 
 import pytest
 
-from pqc_compass.core.inventory import parse_inventory
+from pqc_compass.core.inventory import InventoryError, parse_inventory
 from pqc_compass.core.regulatory import CRQC_SCENARIOS, PROFILES, resolve
-from pqc_compass.core.risk_engine import AGILITY_FACTOR, CRITICALITY_FACTOR, EXPOSURE_FACTOR, RiskConfig, assess
+from pqc_compass.core.risk_engine import (
+    AGILITY_FACTOR,
+    CRITICALITY_FACTOR,
+    EXPOSURE_FACTOR,
+    G5,
+    I2,
+    LEVEL_RANGE,
+    LEVELS,
+    PRIORITY,
+    RiskConfig,
+    assess,
+)
 from pqc_compass.core.roadmap_gen import build_roadmap
 
 TLS12_RSA = {"protocol": "TLS 1.2", "key_exchange": "RSA-2048 key transport", "signature": "RSA-2048",
@@ -70,6 +81,35 @@ def test_context_never_saturates_before_every_factor_is_maximal():
     assert set(capped) == {(1.0, 1.0, 1.0, 1.0)}
 
 
+def test_nist_tables_are_monotonic_and_match_sp800_30():
+    for table in (G5, I2):
+        for i in range(5):
+            assert list(table[i]) == sorted(table[i])                     # rises left to right
+            assert [table[r][i] for r in range(5)] == sorted(table[r][i] for r in range(5))
+    # spot checks against SP 800-30 Rev.1 Table I-2 and G-5
+    assert I2[4][4] == 4 and I2[4][3] == 3 and I2[2][4] == 3 and I2[1][4] == 2 and I2[0][3] == 1
+    assert G5[4][4] == 4 and G5[0][4] == 1 and G5[2][2] == 2 and G5[1][3] == 2
+    assert LEVEL_RANGE == ((0, 4), (5, 20), (21, 79), (80, 95), (96, 100))
+
+
+def test_score_lies_in_the_range_of_its_level(scores):
+    for r in scores.values():
+        if r.score:
+            lo, hi = LEVEL_RANGE[LEVELS.index(r.risk_level)]
+            assert lo <= r.score <= hi and r.priority == PRIORITY[LEVELS.index(r.risk_level)], r.asset.id
+
+
+def test_score_never_drops_when_a_factor_gets_worse():
+    order = {"exposure": ["isolated", "internal", "partner", "internet"], "crypto_agility": ["high", "medium", "low", "hardcoded"],
+             "criticality": ["low", "medium", "high"], "data_lifetime_years": [0, 2, 5, 10, 25]}
+    base = {"id": "x", "type": "tls_endpoint", "exposure": "internal", "data_lifetime_years": 5, "crypto_agility": "medium",
+            "criticality": "medium"}
+    for crypto in (TLS12_RSA, TLS12_ECDHE, {"signature": "ECDSA-P256"}, {"cipher": "3DES"}):
+        for key, values in order.items():
+            got = [_assess({**base, key: v, "crypto": crypto}).risks[0].score for v in values]
+            assert got == sorted(got), (key, crypto, got)
+
+
 def test_monotonic_in_every_factor():
     cfg = RiskConfig()
     for L, e, a, c in itertools.product([0, .3, .7], [.15, .7], [.2, .8], [.3, 1]):
@@ -86,8 +126,10 @@ def test_realistic_scenarios(scores):
     assert s["payments-hardcoded"] > s["login-ecdhe"]                    # hard-coded and long-lived beats agile
     assert s["archive-rsa-wrap"] > s["hr-portal"] and scores["archive-rsa-wrap"].mosca_at_risk
     assert s["root-ca"] > s["admin-ssh"]
-    assert scores["legacy-partner"].priority in ("critical", "high")     # broken today
-    assert scores["login-rsa"].priority == "critical" and scores["hr-portal"].priority in ("low", "medium")
+    # broken today, but moderate impact: SP 800-30 Table I-2 gives Very High likelihood x Moderate impact = Moderate
+    assert scores["legacy-partner"].risk_level == "Moderate" and s["legacy-partner"] > s["archive-rsa-wrap"]
+    assert scores["login-rsa"].priority == "high" and scores["hr-portal"].priority == "low"
+    assert scores["root-ca"].nist["integrity"]["impact"] == "Very High"  # trust anchor
     assert len(set(s.values()) - {0}) == len([v for v in s.values() if v])  # every at-risk system distinguishable
 
 
@@ -147,3 +189,14 @@ def test_profiles_appetite_and_overrides():
     assert custom.risks[0].deadline_at_risk        # medium agility: 2 years from 2026-12 passes 2028-06-30
     with pytest.raises(ValueError):
         _assess(SCENARIOS[0], org={"jurisdiction": "mars"})
+
+
+def test_fips199_impact_overrides():
+    sys = dict(SCENARIOS[0])
+    default = _assess(sys).risks[0]
+    vh = _assess({**sys, "impact_confidentiality": "very-high"}).risks[0]
+    low = _assess({**sys, "impact_confidentiality": "low", "impact_integrity": "low"}).risks[0]
+    assert default.risk_level == "High" and vh.risk_level == "Very High" and vh.priority == "critical"
+    assert low.risk_level == "Low" and low.score < default.score < vh.score
+    with pytest.raises(InventoryError):
+        _assess({**sys, "impact_integrity": "extreme"})

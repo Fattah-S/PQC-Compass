@@ -3,6 +3,9 @@ Nile Example Bank,2026-12-03,swift-gateway,protocol,TLS 1.2,TLS,vulnerable,false
 Nile Example Bank,2026-12-03,swift-gateway,key_exchange,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,swift-gateway,signature,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,swift-gateway,cipher,AES-256-GCM,AES,resistant,true,5
+Nile Example Bank,2026-12-03,core-banking-db,key_exchange,RSA-2048,RSA,vulnerable,false,0
+Nile Example Bank,2026-12-03,core-banking-db,cipher,AES-256-CBC,AES,resistant,true,5
+Nile Example Bank,2026-12-03,core-banking-db,hash,SHA-256,SHA-2/3,resistant,true,2
 Nile Example Bank,2026-12-03,online-banking,signature,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,online-banking,hash,SHA-256,SHA-2/3,resistant,true,2
 Nile Example Bank,2026-12-03,online-banking,protocol,TLS 1.1,TLS,broken,false,0
@@ -17,31 +20,28 @@ Nile Example Bank,2026-12-03,branch-vpn,key_exchange,DH-1024,FFDH,broken,false,0
 Nile Example Bank,2026-12-03,branch-vpn,signature,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,branch-vpn,cipher,3DES,legacy-cipher,broken,false,0
 Nile Example Bank,2026-12-03,branch-vpn,hash,SHA-1,legacy-hash,broken,false,0
-Nile Example Bank,2026-12-03,core-banking-db,key_exchange,RSA-2048,RSA,vulnerable,false,0
-Nile Example Bank,2026-12-03,core-banking-db,cipher,AES-256-CBC,AES,resistant,true,5
-Nile Example Bank,2026-12-03,core-banking-db,hash,SHA-256,SHA-2/3,resistant,true,2
-Nile Example Bank,2026-12-03,mobile-api,protocol,TLS 1.3,TLS,resistant,true,0
-Nile Example Bank,2026-12-03,mobile-api,key_exchange,X25519,ECDH,vulnerable,false,0
-Nile Example Bank,2026-12-03,mobile-api,signature,ECDSA-P-256,ECDSA,vulnerable,false,0
-Nile Example Bank,2026-12-03,mobile-api,cipher,AES-256-GCM,AES,resistant,true,5
-Nile Example Bank,2026-12-03,mobile-api,hash,SHA-384,SHA-2/3,resistant,true,4
 Nile Example Bank,2026-12-03,dc-macsec,protocol,MACsec,MACsec,resistant,true,0
 Nile Example Bank,2026-12-03,dc-macsec,protocol,EAP-TLS 1.2,EAP-TLS,vulnerable,false,0
 Nile Example Bank,2026-12-03,dc-macsec,key_exchange,ECDH-P-256,ECDH,vulnerable,false,0
 Nile Example Bank,2026-12-03,dc-macsec,cipher,GCM-AES-128,AES,resistant,true,1
 Nile Example Bank,2026-12-03,internal-pki,signature,RSA-4096,RSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,internal-pki,hash,SHA-256,SHA-2/3,resistant,true,2
+Nile Example Bank,2026-12-03,mobile-api,protocol,TLS 1.3,TLS,resistant,true,0
+Nile Example Bank,2026-12-03,mobile-api,key_exchange,X25519,ECDH,vulnerable,false,0
+Nile Example Bank,2026-12-03,mobile-api,signature,ECDSA-P-256,ECDSA,vulnerable,false,0
+Nile Example Bank,2026-12-03,mobile-api,cipher,AES-256-GCM,AES,resistant,true,5
+Nile Example Bank,2026-12-03,mobile-api,hash,SHA-384,SHA-2/3,resistant,true,4
 Nile Example Bank,2026-12-03,atm-firmware,signature,ECDSA-P-256,ECDSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,atm-firmware,hash,SHA-256,SHA-2/3,resistant,true,2
 Nile Example Bank,2026-12-03,remote-access-wg,protocol,WireGuard,WireGuard,vulnerable,false,0
 Nile Example Bank,2026-12-03,remote-access-wg,key_exchange,X25519,ECDH,vulnerable,false,0
 Nile Example Bank,2026-12-03,remote-access-wg,cipher,ChaCha20-Poly1305,ChaCha20,resistant,true,5
+Nile Example Bank,2026-12-03,backup-archive,cipher,AES-256-XTS,AES,resistant,true,5
+Nile Example Bank,2026-12-03,backup-archive,key_exchange,Proprietary-KMS-wrap,unknown,unknown,false,0
 Nile Example Bank,2026-12-03,hr-saas,protocol,TLS 1.3,TLS,resistant,true,0
 Nile Example Bank,2026-12-03,hr-saas,key_exchange,X25519MLKEM768,ML-KEM,hybrid,true,3
 Nile Example Bank,2026-12-03,hr-saas,signature,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,hr-saas,cipher,AES-128-GCM,AES,resistant,true,1
-Nile Example Bank,2026-12-03,backup-archive,cipher,AES-256-XTS,AES,resistant,true,5
-Nile Example Bank,2026-12-03,backup-archive,key_exchange,Proprietary-KMS-wrap,unknown,unknown,false,0
 Nile Example Bank,2026-12-03,admin-ssh,protocol,SSH,SSH,resistant,true,0
 Nile Example Bank,2026-12-03,admin-ssh,key_exchange,mlkem768x25519-sha256,ML-KEM,hybrid,true,3
 Nile Example Bank,2026-12-03,admin-ssh,signature,Ed25519,EdDSA,vulnerable,false,0

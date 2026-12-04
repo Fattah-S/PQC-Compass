@@ -56,40 +56,97 @@ can switch by configuration (section 9).
 CycloneDX `nistQuantumSecurityLevel` is set from the parameter set (ML-KEM-512/768/1024 = 1/3/5,
 ML-DSA-44/65/87 = 2/3/5, AES-128/192/256 = 1/3/5). Quantum-vulnerable algorithms get 0.
 
-## 3. Risk score (`core/risk_engine.py`)
+## 3. Risk score (`core/risk_engine.py`): NIST SP 800-30 and FIPS 199
 
-```
-base    = 0.40·L + 0.25·E + 0.20·A + 0.15·C            (the four weights sum to exactly 1, checked in code)
-context = base + 0.15·P·(1 − base)                       (no forward secrecy takes 15% of the remaining headroom)
-score   = 100 × V × context
-```
+The score follows the risk model of **NIST SP 800-30 Rev.1** (*Guide for Conducting Risk Assessments*): risk is a
+combination of the **likelihood** of a threat event and its **impact**, each on SP 800-30's five-level scale
+(Very Low, Low, Moderate, High, Very High). Impact is categorised per security objective as in **FIPS 199**.
 
-Why this form. An earlier version added P as a fifth weight inside `min(1, …)`, so the weights summed to 115% and
-the cap did the rest. Over every combination of factor values that version hit the cap in 38 of 2,016 cases (all
-of them systems without forward secrecy), so different systems collapsed to the same 100. With the base weights
-summing to 1 and P applied to the remaining headroom, the context reaches 1 only when every factor is at its
-maximum (2 of 2,016 cases), the score is strictly monotonic in every factor, and P always adds risk without
-saturating. `tests/test_scoring_model.py` checks this over the whole grid and checks the ordering on ten realistic
-systems (static-RSA login above ECDHE login above an internal HR portal; quantum-safe systems at 0; a hard-coded
-payments system above an agile one; an RSA-wrapped archive flagged for harvest-now-decrypt-later).
+**Threat events.** Each system faces up to two, one per FIPS 199 objective:
 
-| Factor | Values | Why |
+| Event | Algorithms that create it | Why |
 |---|---|---|
-| **V** vulnerability (gate) | broken 1.0 · vulnerable key exchange / protocol / cipher 1.0 · vulnerable signature 0.75 · unknown 0.6 · hybrid/resistant 0 | Quantum-safe crypto has no quantum risk however exposed it is. Confidentiality failures are already exploitable by *harvest-now-decrypt-later*; signatures only fail once a CRQC exists. V is the worst component of the system. |
-| **L** data-lifetime pressure | `min(1, (x + y) / z)` | Mosca's inequality. x = years the data must stay secret, y = migration time from crypto-agility (high 1, medium 2, low 4, hard-coded 6 years), z = years until a CRQC is assumed to exist (threat scenario, section 3c). The cap here is intended: once x + y ≥ z the data is fully exposed. |
-| **E** exposure | internet 1.0 · partner 0.7 · internal 0.4 · isolated 0.15 | Exposed traffic is easier to record. |
-| **A** agility difficulty | high 0.2 · medium 0.5 · low 0.8 · hard-coded 1.0 | Hard-to-change systems must start first. |
-| **C** criticality | high 1.0 · medium 0.6 · low 0.3 | Business impact. |
-| **P** no forward secrecy | 1 if a session system (TLS, VPN, SSH, email, app) uses static RSA key transport or static (EC)DH, else 0 | One stolen private key, today or via a quantum computer later, decrypts every recorded session. See section 3b. |
+| Loss of confidentiality | key exchange, cipher, protocol that are broken, quantum-vulnerable or unclassified | Recorded traffic and data can be decrypted later (harvest now, decrypt later), so this exists today |
+| Loss of integrity / authenticity | signature, hash, MAC that are broken, quantum-vulnerable or unclassified | Forged signatures or certificates once a CRQC exists (or now, if already broken) |
 
-Priority bands: **critical** ≥ 70, **high** ≥ 50, **medium** ≥ 30, **low** > 0, **none** = 0.
+Quantum-safe algorithms (resistant or hybrid) create no event, so a system with none scores 0.
+
+**Step by step, per event:**
+
+| Step | SP 800-30 element | How PQC-Compass sets it |
+|---|---|---|
+| 1. Likelihood of initiation | Table G-2 (adversarial) | Exposure: internet Very High, partner High, internal Moderate, isolated Low |
+| 2. Likelihood of adverse impact | Table G-4, with the vulnerability severity and predisposing conditions of Appendix F | Broken today: Very High. Quantum-vulnerable confidentiality: Mosca's ratio `t = (x + y) / z` on the semi-quantitative scale (t ≥ 0.96 Very High, ≥ 0.80 High, ≥ 0.21 Moderate, ≥ 0.05 Low, else Very Low), one level higher without forward secrecy. Quantum-vulnerable integrity: one level lower than the same ratio. Unclassified: Moderate |
+| 3. Overall likelihood | Table G-5 (initiation × adverse impact) | Used as published |
+| 4. Impact | FIPS 199 (low, moderate, high) per objective, with SP 800-30's Very High (Table H-3) | From criticality (low → Low, medium → Moderate, high → High), or set per system with `impact_confidentiality` / `impact_integrity`. PKI and code signing get Very High integrity impact: a forged root or signing key harms every system that trusts it |
+| 5. Level of risk | Table I-2 (likelihood × impact) | Used as published |
+| 6. System level | FIPS 199 high-water mark | The higher of the two events |
+
+x = years the data must stay secret, y = migration time from crypto-agility (high 1, medium 2, low 4, hard-coded 6
+years), z = years until a CRQC is assumed to exist (threat scenario, section 3c).
+
+Tables used (rows and columns from Very Low to Very High):
+
+```
+Table G-5  overall likelihood            Table I-2  level of risk
+initiation \ adverse  VL  L  M  H  VH    likelihood \ impact  VL  L  M  H  VH
+Very High             L   M  H  VH VH    Very High           VL  L  M  H  VH
+High                  L   M  M  H  VH    High                VL  L  M  H  VH
+Moderate              L   L  M  M  H     Moderate            VL  L  M  M  H
+Low                   VL  L  L  M  M     Low                 VL  L  L  L  M
+Very Low              VL  VL L  L  L     Very Low            VL  VL VL L  L
+```
+
+**Score (0-100).** SP 800-30 gives each level a semi-quantitative range: Very Low 0-4, Low 5-20, Moderate 21-79,
+High 80-95, Very High 96-100. The score always lies in the range of the system's level, so the number and the
+NIST level never disagree:
+
+```
+score = low + (high − low) × (context + value(adverse impact) / 10) / 2
+value  = SP 800-30 semi-quantitative value of the likelihood of adverse impact (VL 0, L 2, M 5, H 8, VH 10)
+context = base + 0.15·P·(1 − base),  base = 0.40·L + 0.25·E + 0.20·A + 0.15·C   (weights sum to 1)
+```
+
+with L = `min(1, t)`, E exposure (internet 1.0, partner 0.7, internal 0.4, isolated 0.15), A agility difficulty
+(high 0.2, medium 0.5, low 0.8, hard-coded 1.0), C criticality (high 1.0, medium 0.6, low 0.3) and P = 1 when a
+session system (TLS, VPN, SSH, email, app) uses static RSA key transport or static (EC)DH (section 3b).
+
+Priority follows the level: **critical** = Very High (score ≥ 96), **high** = High (≥ 80), **medium** = Moderate
+(≥ 21), **low** = Low or Very Low (> 0), **none** = no quantum-exposed algorithm.
+
+### What NIST defines and what is our calibration
+
+NIST publishes the scales, the tables and the semi-quantitative ranges, but not numeric weights or a PQC-specific
+mapping. SP 800-30 says organisations "typically define (or select and tailor from the appendices) the assessment
+scales" (Task 1-5) and that "each organization or community will define a risk model appropriate to its view of
+risk". This is that tailoring:
+
+| Taken from NIST as published | Our documented calibration (change it in `RiskConfig` or the constants) |
+|---|---|
+| Five-level scales and their semi-quantitative ranges and values (SP 800-30 Appendices G, H, I) | Exposure → likelihood of initiation |
+| Table G-5, overall likelihood | Mosca's ratio thresholds, the forward-secrecy step up and the integrity step down for the likelihood of adverse impact |
+| Table I-2, level of risk | Unclassified algorithm = Moderate adverse impact |
+| FIPS 199 impact per objective and the high-water mark | Criticality → FIPS 199 impact default; Very High integrity impact for PKI and code signing |
+| Mosca's inequality is not NIST, but NIST IR 8547 and the NCCoE SP 1800-38 practice guide prioritise by data lifetime and exposure in the same way | The context weights that order systems *inside* one level |
+
+The context weights only move a system within its level's range; they cannot change the level or the priority.
+Table I-2 is cross-checked against a published US government reproduction (the DCSA Risk Assessment Report
+template, Table 6); Table G-5 is transcribed from SP 800-30 Rev.1 Appendix G. `tests/test_scoring_model.py`
+checks the tables are monotonic, that every score lies in its level's range, that no score drops when a factor
+gets worse, and the ordering on ten realistic systems.
+
+**What changes compared with a weighted sum.** A broken TLS 1.0 / 3DES link on a moderate-impact partner system is
+*Moderate* (Very High likelihood × Moderate impact), not critical: NIST deliberately caps risk by impact. A system
+reaches *critical* only with Very High impact, for example a trust anchor that is easy to reach or a system you
+categorise as `very-high` because a breach would harm many customers or organisations at once. In the example bank
+the payments gateway and the core banking database are categorised that way.
 
 **Harvest-now-decrypt-later flag (`mosca_at_risk`)**: true when a confidentiality component (protocol, key
 exchange, cipher) is broken or vulnerable *and* x + y > z. Traffic recorded today could be read before the
 system is migrated.
 
-All weights are fields of `RiskConfig` and can be changed in code; the four base weights must sum to 1 or the
-configuration is rejected. Document any change with the results.
+The context weights are fields of `RiskConfig` and can be changed in code; the four base weights must sum to 1 or
+the configuration is rejected. Document any change with the results.
 
 ### 3c. Threat horizon and regulatory deadlines are separate (`core/regulatory.py`)
 
@@ -406,7 +463,7 @@ wave 1, day 3-90 waves 2-3, lessons learned), systems in order with action and r
 
 **Vendor risk.** For each vendor, the systems that depend on it set a deadline (key establishment 2029-12-31,
 signatures 2031-12-31). Rating *high*: no PQC roadmap, PQC date after the deadline, or roadmap not confirmed on a
-system scoring 70+. *Medium*: roadmap unknown or not assessed, no delivery date, support ending before the deadline,
+system at High risk or above (score 80+). *Medium*: roadmap unknown or not assessed, no delivery date, support ending before the deadline,
 no crypto-agility commitment. Actions include the contract clauses to add at renewal.
 
 ## 11. Web app, CBOM import and BI exports

@@ -3,6 +3,9 @@ Nile Example Bank,2027-06-03,swift-gateway,protocol,TLS 1.2,TLS,vulnerable,false
 Nile Example Bank,2027-06-03,swift-gateway,key_exchange,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2027-06-03,swift-gateway,signature,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2027-06-03,swift-gateway,cipher,AES-256-GCM,AES,resistant,true,5
+Nile Example Bank,2027-06-03,core-banking-db,key_exchange,RSA-2048,RSA,vulnerable,false,0
+Nile Example Bank,2027-06-03,core-banking-db,cipher,AES-256-CBC,AES,resistant,true,5
+Nile Example Bank,2027-06-03,core-banking-db,hash,SHA-256,SHA-2/3,resistant,true,2
 Nile Example Bank,2027-06-03,online-banking,signature,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2027-06-03,online-banking,hash,SHA-256,SHA-2/3,resistant,true,2
 Nile Example Bank,2027-06-03,online-banking,protocol,TLS 1.2,TLS,vulnerable,false,0
@@ -11,9 +14,6 @@ Nile Example Bank,2027-06-03,online-banking,key_exchange,X25519MLKEM768,ML-KEM,h
 Nile Example Bank,2027-06-03,online-banking,key_exchange,X25519,ECDH,vulnerable,false,0
 Nile Example Bank,2027-06-03,online-banking,key_exchange,ECDH-P-256,ECDH,vulnerable,false,0
 Nile Example Bank,2027-06-03,online-banking,cipher,AES-256-GCM,AES,resistant,true,5
-Nile Example Bank,2027-06-03,core-banking-db,key_exchange,RSA-2048,RSA,vulnerable,false,0
-Nile Example Bank,2027-06-03,core-banking-db,cipher,AES-256-CBC,AES,resistant,true,5
-Nile Example Bank,2027-06-03,core-banking-db,hash,SHA-256,SHA-2/3,resistant,true,2
 Nile Example Bank,2027-06-03,branch-vpn,protocol,IKEv2,IKE,resistant,true,0
 Nile Example Bank,2027-06-03,branch-vpn,key_exchange,ECDH-P384+ML-KEM-768,ML-KEM,hybrid,true,3
 Nile Example Bank,2027-06-03,branch-vpn,signature,RSA-2048,RSA,vulnerable,false,0

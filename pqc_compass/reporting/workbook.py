@@ -21,8 +21,9 @@ import datetime as dt
 from pathlib import Path
 
 from ..core.classifier import Role, classify
-from ..core.inventory import AGILITY, ASSET_TYPES, CRITICALITY, EXPOSURES, HARDWARE_SUPPORT, PLATFORMS, Inventory
+from ..core.inventory import AGILITY, ASSET_TYPES, CRITICALITY, EXPOSURES, HARDWARE_SUPPORT, IMPACT_LEVELS, PLATFORMS, Inventory
 from ..core.regulatory import APPETITES, CRQC_SCENARIOS, PROFILES, SECTORS, resolve
+from ..core.risk_engine import G5, I2
 
 SYS_ROWS = 200
 CRYPTO_ROWS = 1500
@@ -154,7 +155,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                  "D": ("criticality", CRITICALITY), "E": ("role", ROLES), "F": ("hardware", HARDWARE_SUPPORT),
                  "G": ("platform", PLATFORMS), "H": ("yesno", YES_NO), "I": ("ynu", YES_NO_UNKNOWN), "J": ("cycle", CYCLES),
                  "K": ("sector", SECTORS), "L": ("appetite", APPETITES),
-                 "M": ("scenario", (*CRQC_SCENARIOS, "custom")), "N": ("profile", tuple(PROFILES))}
+                 "M": ("scenario", (*CRQC_SCENARIOS, "custom")), "N": ("profile", tuple(PROFILES)),
+                 "O": ("impact", IMPACT_LEVELS)}
     for col, (name, values) in list_cols.items():
         lists[f"{col}1"] = name
         for i, v in enumerate(values, 2):
@@ -174,6 +176,15 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     for name, col in (("prof_key", "P"), ("prof_kex", "Q"), ("prof_data", "R"), ("prof_sig", "S"), ("prof_done", "T"),
                       ("prof_status", "U"), ("prof_name", "V")):
         wb.defined_names[name] = DefinedName(name, attr_text=f"Lists!${col}$2:${col}${n_prof}")
+    # NIST SP 800-30 Rev.1 Table G-5 (initiation x adverse impact) at X2:AB6, Table I-2 (likelihood x impact) at AD2:AH6.
+    lists["X1"], lists["AD1"] = "SP 800-30 Table G-5 (rows initiation VL..VH, columns adverse impact VL..VH)", \
+        "SP 800-30 Table I-2 (rows likelihood VL..VH, columns impact VL..VH)"
+    for i in range(5):
+        for j in range(5):
+            lists.cell(row=2 + i, column=24 + j, value=G5[i][j])
+            lists.cell(row=2 + i, column=30 + j, value=I2[i][j])
+    wb.defined_names["nist_g5"] = DefinedName("nist_g5", attr_text="Lists!$X$2:$AB$6")
+    wb.defined_names["nist_i2"] = DefinedName("nist_i2", attr_text="Lists!$AD$2:$AH$6")
     lists.sheet_state = "hidden"
 
     # ---- Settings -----------------------------------------------------------------------------
@@ -221,7 +232,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     st.column_dimensions["A"].width = 70
     st.column_dimensions["B"].width = 48
     st.column_dimensions["C"].width = 26
-    weights = [("Weights (from docs/methodology.md); the four base weights must sum to 1", None),
+    weights = [(("Context weights: they only place a system inside its NIST SP 800-30 risk level (our calibration, "
+                 "docs/methodology.md); the four base weights must sum to 1"), None),
                ("Data lifetime / Mosca", 0.40), ("Exposure", 0.25), ("Crypto-agility difficulty", 0.20), ("Criticality", 0.15),
                ("No forward secrecy: share of the remaining headroom added", 0.15), ("Base weights total", "=SUM(B19:B22)")]
     for i, (k, v) in enumerate(weights, 18):
@@ -290,16 +302,18 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     sys_cols = [("System ID", 20), ("Name", 30), ("Type", 15), ("Owner", 20), ("Exposure", 11), ("Data lifetime (years)", 10),
                 ("Crypto agility", 11), ("Criticality", 11), ("Platform", 12), ("Vendor", 22), ("Hardware PQC support", 11),
                 ("Measured by scanner", 10), ("High-severity TLS issues", 10), ("Interim controls applied", 10),
-                ("PQC support verified", 10)]
+                ("PQC support verified", 10), ("Confidentiality impact (FIPS 199, optional)", 12),
+                ("Integrity impact (FIPS 199, optional)", 12)]
     header(sy, sys_cols)
     s_last = FIRST + SYS_ROWS - 1
     for col, lst in (("C", "type"), ("E", "exposure"), ("G", "agility"), ("H", "criticality"), ("I", "platform"),
-                     ("K", "hardware"), ("L", "yesno"), ("N", "yesno"), ("O", "yesno")):
+                     ("K", "hardware"), ("L", "yesno"), ("N", "yesno"), ("O", "yesno"), ("P", "impact"), ("Q", "impact")):
         validation(sy, f"=list_{lst}", f"{col}{FIRST}:{col}{s_last}")
     validation(sy, "=vend_name", f"J{FIRST}:J{s_last}", strict=False)
     for name, col in (("sys_id", "A"), ("sys_name", "B"), ("sys_type", "C"), ("sys_owner", "D"), ("sys_exposure", "E"),
                       ("sys_life", "F"), ("sys_agility", "G"), ("sys_crit", "H"), ("sys_platform", "I"), ("sys_vendor", "J"),
-                      ("sys_hw", "K"), ("sys_scanned", "L"), ("sys_tlshigh", "M"), ("sys_interim", "N"), ("sys_verified", "O")):
+                      ("sys_hw", "K"), ("sys_scanned", "L"), ("sys_tlshigh", "M"), ("sys_interim", "N"), ("sys_verified", "O"),
+                      ("sys_impc", "P"), ("sys_impi", "Q")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Systems", col, SYS_ROWS))
 
     # ---- Crypto (input + per-component calculations) ------------------------------------------------
@@ -311,7 +325,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                 ("Vulnerability", 9), ("Confidentiality exposed", 9), ("No forward secrecy", 9), ("Broken", 7),
                 ("PQC in use", 7), ("Protocol negotiates PQC", 9), ("Unknown", 8), ("Hybrid / ML-KEM deployed", 9),
                 ("Hit if quantum computer", 9), ("Hit if RSA broken", 9), ("Recommendation", 80), ("Asymmetric", 8),
-                ("Open confidentiality", 9), ("Readiness weight", 9), ("Weighted ready", 9)], calc_from=4)
+                ("Open confidentiality", 9), ("Readiness weight", 9), ("Weighted ready", 9),
+                ("Confidentiality role", 9)], calc_from=4)
     c_last = FIRST + CRYPTO_ROWS - 1
     validation(cr, "=sys_id", f"A{FIRST}:A{c_last}")
     validation(cr, "=list_role", f"B{FIRST}:B{c_last}")
@@ -347,21 +362,23 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         # numeric 0 on empty rows so SUM works in every spreadsheet application
         cr[f"T{r}"] = f'=IF({e},0,{critw}*{expw}*IF({asym},1,0.25))'
         cr[f"U{r}"] = f'=IF({e},0,T{r}*F{r})'
-        for col in "DEFGHIJKLMNOPQRSTU":
+        cr[f"V{r}"] = f'=IF({e},"",IF({conf.format(r=r)},1,0))'
+        for col in "DEFGHIJKLMNOPQRSTUV":
             cr[f"{col}{r}"].fill = calc_fill
     color_rules(cr, f"D{FIRST}:D{c_last}")
     for name, col in (("cr_sys", "A"), ("cr_role", "B"), ("cr_status", "D"), ("cr_family", "E"), ("cr_ready", "F"), ("cr_v", "G"),
                       ("cr_conf", "H"), ("cr_nopfs", "I"), ("cr_broken", "J"), ("cr_pqc", "K"), ("cr_neg", "L"),
                       ("cr_unknown", "M"), ("cr_hybrid", "N"), ("cr_crqc", "O"), ("cr_rsa", "P"), ("cr_asym", "R"),
-                      ("cr_openconf", "S"), ("cr_w", "T"), ("cr_wready", "U")):
+                      ("cr_openconf", "S"), ("cr_w", "T"), ("cr_wready", "U"), ("cr_confrole", "V")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Crypto", col, CRYPTO_ROWS))
 
     # ---- Results (per system) ------------------------------------------------------------------------
     rs = wb.create_sheet("Results")
     rs["A1"], rs["A1"].font = "Results per system (all calculated)", title_font
-    rs["A2"] = ("Score = 100 x vulnerability x context; context = base (weights sum to 1) + no-forward-secrecy share of the "
-                "remaining headroom. Sort or filter freely; do not type here.")
-    res_cols = [("System ID", 20), ("Name", 28), ("Components", 9), ("Vulnerability", 9), ("Data lifetime factor", 9),
+    rs["A2"] = ("NIST SP 800-30: per security objective, likelihood (Table G-5: initiation from exposure x adverse impact from "
+                "algorithm status and Mosca) x FIPS 199 impact (Table I-2) gives the risk level; the highest level wins. The "
+                "score lies in that level's SP 800-30 range (VL 0-4, L 5-20, M 21-79, H 80-95, VH 96-100). Do not type here.")
+    res_cols = [("System ID", 20), ("Name", 28), ("Components", 9), ("NIST risk level", 11), ("Data lifetime factor", 9),
                 ("Exposure factor", 8), ("Agility factor", 8), ("Criticality factor", 8), ("No forward secrecy", 8),
                 ("Risk score", 9), ("Priority", 10), ("Readiness %", 9), ("HNDL at risk", 8), ("Next step", 34),
                 ("Configurability", 9), ("PQC capability", 9), ("Negotiation", 9), ("Hygiene", 8), ("Visibility", 8),
@@ -369,7 +386,10 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                 ("Owner team", 18), ("Team days (quantum)", 9), ("Team days (RSA)", 9), ("Rank key", 6), ("Context", 8),
                 ("Critical system", 8), ("Asymmetric crypto ready", 9), ("Needed by", 11), ("Deadline at risk", 9),
                 ("Critical blockers", 50), ("Blocked", 7), ("Blocker rank", 6), ("Criticality weight", 8),
-                ("Agility x weight", 8), ("Recoverability x weight", 9), ("Weight if hit", 8), ("Context if scored", 8)]
+                ("Agility x weight", 8), ("Recoverability x weight", 9), ("Weight if hit", 8), ("Score if all broken", 8),
+                ("Likelihood of initiation", 9), ("Confidentiality impact", 9), ("Integrity impact", 9), ("Mosca level", 8),
+                ("Adverse impact (confidentiality)", 9), ("Adverse impact (integrity)", 9), ("Risk (confidentiality)", 9),
+                ("Risk (integrity)", 9), ("Score (confidentiality)", 9), ("Score (integrity)", 9), ("Risk level index", 8)]
     header(rs, res_cols, calc_from=1)
     for r in range(FIRST, s_last + 1):
         sid = f"Systems!A{r}"
@@ -384,7 +404,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"A{r}"] = f"=IF({blank},\"\",{sid})"
         rs[f"B{r}"] = f(S("B"))
         rs[f"C{r}"] = f(f"COUNTIF(cr_sys,A{r})")
-        rs[f"D{r}"] = f(f"IF(C{r}=0,0,_xlfn.MAXIFS(cr_v,cr_sys,A{r}))")
+        rs[f"D{r}"] = f(f'IF(AY{r}<0,"None",INDEX({{"Very Low","Low","Moderate","High","Very High"}},AY{r}+1))')
         rs[f"E{r}"] = f(f"MIN(1,({S('F')}+{mig})/{horizon})")
         rs[f"F{r}"] = f(f'IF({S("E")}="internet",1,IF({S("E")}="partner",0.7,IF({S("E")}="internal",0.4,0.15)))')
         rs[f"G{r}"] = f(f'IF({S("G")}="high",0.2,IF({S("G")}="medium",0.5,IF({S("G")}="low",0.8,1)))')
@@ -393,11 +413,31 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"I{r}"] = f(f"IF(AND({session},COUNTIFS(cr_sys,A{r},cr_nopfs,1)>0),1,0)")
         base = f"(w_life*E{r}+w_exp*F{r}+w_agi*G{r}+w_crit*H{r})"
         rs[f"AB{r}"] = f(f"{base}+w_pfs*I{r}*(1-{base})")
-        rs[f"J{r}"] = f(f"ROUND(100*D{r}*AB{r},1)")
-        rs[f"K{r}"] = f(f'IF(J{r}>=70,"critical",IF(J{r}>=50,"high",IF(J{r}>=30,"medium",IF(J{r}>0,"low","none"))))')
+        rs[f"AO{r}"] = f(f'IF({S("E")}="internet",4,IF({S("E")}="partner",3,IF({S("E")}="internal",2,1)))')
+        crit_imp = f'IF({S("H")}="high",3,IF({S("H")}="medium",2,1))'
+        imp = lambda col, S=S: (f'IF({S(col)}="very-high",4,IF({S(col)}="high",3,IF({S(col)}="moderate",2,1)))')
+        rs[f"AP{r}"] = f(f'IF({S("P")}<>"",{imp("P")},{crit_imp})')
+        rs[f"AQ{r}"] = f(f'IF({S("Q")}<>"",{imp("Q")},IF(OR({S("C")}="pki",{S("C")}="code_signing"),4,{crit_imp}))')
+        rs[f"AR{r}"] = f(f"IF(E{r}>=0.96,4,IF(E{r}>=0.8,3,IF(E{r}>=0.21,2,IF(E{r}>=0.05,1,0))))")
+        cnt = lambda role, status, r=r: f'COUNTIFS(cr_sys,A{r},cr_confrole,{role},cr_status,"{status}")'
+        rs[f"AS{r}"] = f(f'IF({cnt(1, "broken")}>0,4,IF({cnt(1, "vulnerable")}>0,MIN(4,AR{r}+I{r}),'
+                         f'IF({cnt(1, "unknown")}>0,2,-1)))')
+        rs[f"AT{r}"] = f(f'IF({cnt(0, "broken")}>0,4,IF({cnt(0, "vulnerable")}>0,MAX(0,AR{r}-1),'
+                         f'IF({cnt(0, "unknown")}>0,2,-1)))')
+        risk = lambda adv, im, r=r: f"IF({adv}{r}<0,-1,INDEX(nist_i2,INDEX(nist_g5,AO{r}+1,{adv}{r}+1)+1,{im}{r}+1))"
+        rs[f"AU{r}"] = f(risk("AS", "AP"))
+        rs[f"AV{r}"] = f(risk("AT", "AQ"))
+        lo = lambda x: f"CHOOSE({x}+1,0,5,21,80,96)"
+        hi = lambda x: f"CHOOSE({x}+1,4,20,79,95,100)"
+        pos = lambda lv, adv, r=r, lo=lo, hi=hi: f"ROUND({lo(lv)}+({hi(lv)}-{lo(lv)})*(AB{r}+CHOOSE({adv}+1,0,2,5,8,10)/10)/2,1)"
+        rs[f"AW{r}"] = f(f'IF(AU{r}<0,-1,{pos(f"AU{r}", f"AS{r}")})')
+        rs[f"AX{r}"] = f(f'IF(AV{r}<0,-1,{pos(f"AV{r}", f"AT{r}")})')
+        rs[f"AY{r}"] = f(f"IF(C{r}=0,-1,MAX(AU{r},AV{r}))")
+        rs[f"J{r}"] = f(f"IF(C{r}=0,0,MAX(0,AW{r},AX{r}))")
+        rs[f"K{r}"] = f(f'IF(J{r}>=96,"critical",IF(J{r}>=80,"high",IF(J{r}>=21,"medium",IF(J{r}>0,"low","none"))))')
         rs[f"L{r}"] = f(f"IF(C{r}=0,0,ROUND(100*SUMIFS(cr_ready,cr_sys,A{r})/C{r},1))")
         rs[f"M{r}"] = f(f'IF(AND(COUNTIFS(cr_sys,A{r},cr_conf,1)>0,{S("F")}+{mig}>{horizon}),"yes","no")')
-        interim = f'AND(J{r}>=30,OR({S("G")}="low",{S("G")}="hardcoded",{S("K")}="no",M{r}="yes"))'
+        interim = f'AND(J{r}>=21,OR({S("G")}="low",{S("G")}="hardcoded",{S("K")}="no",M{r}="yes"))'
         rs[f"N{r}"] = f(
             f'IF(C{r}=0,"Add its algorithms on the Crypto sheet",IF(COUNTIFS(cr_sys,A{r},cr_broken,1)>0,"Quick win: remove broken crypto",'
             f'IF(AND({interim},{S("N")}<>"yes"),"Interim protection: isolate / tunnel now",'
@@ -453,7 +493,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"AL{r}"] = (f'=IF({blank},0,IF(V{r}=1,AJ{r}*IF(U{r}<=3,1,IF(U{r}<=30,0.75,IF(U{r}<=90,0.4,'
                         f'IF(U{r}<=180,0.1,0)))),0))')
         rs[f"AM{r}"] = f'=IF({blank},0,IF(V{r}=1,AJ{r},0))'
-        rs[f"AN{r}"] = f'=IF({blank},0,IF(C{r}>0,AB{r},0))'
+        worst = f"INDEX(nist_i2,INDEX(nist_g5,AO{r}+1,5)+1,MAX(AP{r},AQ{r})+1)"
+        rs[f"AN{r}"] = f'=IF({blank},0,IF(C{r}>0,{pos(worst, "4")},0))'
         for col in range(1, len(res_cols) + 1):
             rs.cell(row=r, column=col).fill = calc_fill
     for name, col in (("res_id", "A"), ("res_name", "B"), ("res_comps", "C"), ("res_score", "J"), ("res_prio", "K"),
@@ -464,7 +505,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                       ("res_critw", "AJ"), ("res_agw", "AK"), ("res_recw", "AL"), ("res_hitw", "AM"), ("res_ctxn", "AN")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Results", col, SYS_ROWS))
     color_rules(rs, f"K{FIRST}:K{s_last}")
-    rs.auto_filter.ref = f"A{FIRST - 1}:AN{s_last}"
+    rs.auto_filter.ref = f"A{FIRST - 1}:{rs.cell(row=1, column=len(res_cols)).column_letter}{s_last}"
     for col in ("AA", "AI", "AJ", "AK", "AL", "AM", "AN"):
         rs.column_dimensions[col].hidden = True
 
@@ -483,7 +524,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     systems = 'COUNTIF(sys_id,"?*")'
     m = {
         "R5": ("readiness", f'IF({comps}=0,0,ROUND(100*SUMIFS(cr_ready,cr_sys,"?*")/{comps},1))'),
-        "R6": ("risk_removed", 'IF(SUM(res_ctxn)=0,100,ROUND(100*(1-SUM(res_score)/(100*SUM(res_ctxn))),1))'),
+        "R6": ("risk_removed", 'IF(SUM(res_ctxn)=0,100,ROUND(100*(1-SUM(res_score)/SUM(res_ctxn)),1))'),
         "R7": ("sys_ready", f'IF({systems}=0,0,ROUND(100*COUNTIFS(res_ready,100,res_comps,">0")/{systems},1))'),
         "R8": ("hndl", 'COUNTIF(res_hndl,"yes")'),
         "R9": ("ag_systems", "IF(SUM(res_critw)=0,0,SUM(res_agw)/SUM(res_critw))"),
@@ -565,9 +606,9 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     phase_rows = [
         ("0 Foundation", f'IF({comps}=0,0,1-SUMIFS(cr_unknown,cr_sys,"?*")/{comps})'),
         ("1 Quick wins", f'IF({comps}=0,0,1-SUMIFS(cr_broken,cr_sys,"?*")/{comps})'),
-        ("2 Interim protection", ("IF(SUMPRODUCT((res_score>=30)*((sys_agility=\"low\")+(sys_agility=\"hardcoded\")+(sys_hw=\"no\")+(res_hndl=\"yes\")>0))=0,1,"
-                                 "SUMPRODUCT((res_score>=30)*((sys_agility=\"low\")+(sys_agility=\"hardcoded\")+(sys_hw=\"no\")+(res_hndl=\"yes\")>0)*(sys_interim=\"yes\"))"
-                                 "/SUMPRODUCT((res_score>=30)*((sys_agility=\"low\")+(sys_agility=\"hardcoded\")+(sys_hw=\"no\")+(res_hndl=\"yes\")>0)))")),
+        ("2 Interim protection", ("IF(SUMPRODUCT((res_score>=21)*((sys_agility=\"low\")+(sys_agility=\"hardcoded\")+(sys_hw=\"no\")+(res_hndl=\"yes\")>0))=0,1,"
+                                 "SUMPRODUCT((res_score>=21)*((sys_agility=\"low\")+(sys_agility=\"hardcoded\")+(sys_hw=\"no\")+(res_hndl=\"yes\")>0)*(sys_interim=\"yes\"))"
+                                 "/SUMPRODUCT((res_score>=21)*((sys_agility=\"low\")+(sys_agility=\"hardcoded\")+(sys_hw=\"no\")+(res_hndl=\"yes\")>0)))")),
         ("3 Key establishment", ('IF(COUNTIF(cr_role,"key_exchange")+COUNTIF(cr_role,"protocol")=0,1,(SUMIFS(cr_ready,cr_role,"key_exchange")+SUMIFS(cr_ready,cr_role,"protocol"))'
                                 '/(COUNTIF(cr_role,"key_exchange")+COUNTIF(cr_role,"protocol")))')),
         ("4 Data and agility", ('IF(COUNTIF(cr_role,"cipher")+COUNTIF(cr_role,"hash")+COUNTIF(cr_role,"mac")=0,1,(SUMIFS(cr_ready,cr_role,"cipher")+SUMIFS(cr_ready,cr_role,"hash")'
@@ -721,7 +762,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
             high_tls = sum(x.severity == "high" for x in a.tls_issues)
             vals = (a.id, a.name, a.type, a.owner or None, a.exposure, a.data_lifetime_years, a.crypto_agility, a.criticality,
                     a.platform, a.vendor, a.hardware_pqc_support, "yes" if a.tls and a.tls.source == "probe" else "no",
-                    high_tls, "yes" if a.compensating_controls else "no", "yes" if a.pqc_support_verified else "no")
+                    high_tls, "yes" if a.compensating_controls else "no", "yes" if a.pqc_support_verified else "no",
+                    a.impact_confidentiality, a.impact_integrity)
             for j, val in enumerate(vals, 1):
                 if val is not None:
                     sy.cell(row=i, column=j, value=val)

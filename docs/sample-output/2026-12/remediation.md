@@ -227,74 +227,6 @@ Move on when: Legacy share is ~0 for a full business cycle (month-end, batch job
 - Interim option while ML-KEM is not available on both peers: mix a post-quantum preshared key (PPK, RFC 8784) into IKEv2 if the VPN supports it; record it as key_exchange `<group>+PPK`.
 - Inventory says this hardware cannot do PQC: see the hardware replacement plan in roadmap.md.
 
-## Mobile app API gateway (`mobile-api`): haproxy
-
-**Where to change it**
-
-- /etc/haproxy/haproxy.cfg (bind line of the TLS frontend)
-
-**Prerequisites**
-
-- HAProxy built against OpenSSL 3.5+ (`haproxy -vv | grep -i openssl`).
-
-**Stage 1: Log what clients negotiate** (`observe`)
-
-```
-log-format "%ci %sslv %sslc %{+Q}[capture.req.hdr(0)]"
-http-request capture req.hdr(User-Agent) len 120
-```
-
-Verify: `grep -o 'TLSv1\.[0-3] [A-Z0-9_-]*' /var/log/haproxy.log | sort | uniq -c`
-
-Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
-
-**Stage 2: Security visibility review (before hybrid)** (`visibility`)
-
-```
-# Checklist - for every security tool that looks at this traffic:
-# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):
-#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC
-#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.
-# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):
-#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
-# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
-#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
-# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
-#    mirror port (never by handing them server private keys).
-# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
-#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
-# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
-```
-
-Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
-
-Move on when: Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.
-
-**Stage 3: Offer hybrid ML-KEM first, keep classical fallback** (`hybrid`)
-
-```
-bind :443 ssl crt /etc/haproxy/site.pem ssl-min-ver TLSv1.2 curves X25519MLKEM768:X25519:P-256 ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
-```
-
-Verify: `haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy`
-
-Move on when: Most handshakes negotiate X25519MLKEM768 and no client broke.
-
-**Stage 4: PQC-only (optional)** (`enforce`)
-
-```
-bind :443 ssl crt /etc/haproxy/site.pem ssl-min-ver TLSv1.3 curves X25519MLKEM768:SecP256r1MLKEM768
-```
-
-Verify: `haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy`
-
-Move on when: Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners).
-
-**Notes**
-
-- Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
-- The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
-
 ## Data-center MACsec links (`dc-macsec`): macsec
 
 **Where to change it**
@@ -366,6 +298,74 @@ Move on when: Legacy share is ~0 for a full business cycle (month-end, batch job
 **Notes**
 
 - Check the switch vendor's PQC roadmap for MKA / EAP-TLS 1.3 with ML-KEM (several network vendors announce it for 2026); the exact FreeRADIUS settings depend on its version and OpenSSL build: verify on yours.
+- Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
+- The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
+
+## Mobile app API gateway (`mobile-api`): haproxy
+
+**Where to change it**
+
+- /etc/haproxy/haproxy.cfg (bind line of the TLS frontend)
+
+**Prerequisites**
+
+- HAProxy built against OpenSSL 3.5+ (`haproxy -vv | grep -i openssl`).
+
+**Stage 1: Log what clients negotiate** (`observe`)
+
+```
+log-format "%ci %sslv %sslc %{+Q}[capture.req.hdr(0)]"
+http-request capture req.hdr(User-Agent) len 120
+```
+
+Verify: `grep -o 'TLSv1\.[0-3] [A-Z0-9_-]*' /var/log/haproxy.log | sort | uniq -c`
+
+Move on when: You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception.
+
+**Stage 2: Security visibility review (before hybrid)** (`visibility`)
+
+```
+# Checklist - for every security tool that looks at this traffic:
+# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):
+#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC
+#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.
+# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):
+#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.
+# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs
+#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.
+# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt
+#    mirror port (never by handing them server private keys).
+# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy
+#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.
+# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}
+```
+
+Verify: `Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.`
+
+Move on when: Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC.
+
+**Stage 3: Offer hybrid ML-KEM first, keep classical fallback** (`hybrid`)
+
+```
+bind :443 ssl crt /etc/haproxy/site.pem ssl-min-ver TLSv1.2 curves X25519MLKEM768:X25519:P-256 ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
+```
+
+Verify: `haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy`
+
+Move on when: Most handshakes negotiate X25519MLKEM768 and no client broke.
+
+**Stage 4: PQC-only (optional)** (`enforce`)
+
+```
+bind :443 ssl crt /etc/haproxy/site.pem ssl-min-ver TLSv1.3 curves X25519MLKEM768:SecP256r1MLKEM768
+```
+
+Verify: `haproxy -c -f /etc/haproxy/haproxy.cfg && systemctl reload haproxy`
+
+Move on when: Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners).
+
+**Notes**
+
 - Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).
 - The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path.
 

@@ -200,18 +200,23 @@ ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
 
 ## How the score works
 
-```
-base  = 0.40·L + 0.25·E + 0.20·A + 0.15·C          (weights sum to 1)
-score = 100 × V × (base + 0.15·P·(1 − base))
-```
+The score follows **NIST SP 800-30 Rev.1** with **FIPS 199** impact levels. For each security objective
+(confidentiality, integrity) that has quantum-vulnerable, broken or unclassified crypto:
 
-- **V**: algorithm vulnerability. A gate, so quantum-safe crypto scores 0. Key exchange counts more than signatures
-  because recorded traffic can be decrypted later.
-- **L**: Mosca's inequality, `(data lifetime + migration time) / years to CRQC`. The CRQC year is a threat scenario
-  (early 2030, moderate 2035, late 2040 or any year), set separately from regulatory deadlines.
-- **E**: exposure. **A**: crypto-agility. **C**: criticality.
-- **P**: no forward secrecy (static RSA key exchange). One stolen private key decrypts every recorded session. It
-  takes a share of the remaining headroom, so the score never saturates before every factor is at its maximum.
+- **Likelihood** = SP 800-30 Table G-5 of the likelihood of initiation (from exposure) and the likelihood of adverse
+  impact (broken today, or Mosca's ratio `(data lifetime + migration time) / years to CRQC`, one level up without
+  forward secrecy, one level down for signatures).
+- **Impact** = FIPS 199 low / moderate / high from criticality, or set per system (`impact_confidentiality`,
+  `impact_integrity`, up to `very-high`); PKI and code signing get Very High integrity impact.
+- **Risk level** = SP 800-30 Table I-2 of likelihood and impact; the system takes the higher of the two (high-water
+  mark).
+
+The 0-100 score lies inside SP 800-30's range for that level (Very Low 0-4, Low 5-20, Moderate 21-79, High 80-95,
+Very High 96-100); a documented context (lifetime, exposure, agility, criticality, forward secrecy) only orders
+systems within the level. Quantum-safe crypto scores 0. The CRQC year is a threat scenario (early 2030, moderate
+2035, late 2040 or any year), set separately from regulatory deadlines. See
+[docs/methodology.md](docs/methodology.md#3-risk-score-corerisk_enginepy-nist-sp-800-30-and-fips-199) for what is
+NIST-defined and what is our calibration.
 
 **Three readiness measures, not one.** Component readiness is easy to read but flattered by symmetric crypto
 (80 AES + 20 RSA = 80%). The report also shows the share of *critical systems* whose asymmetric crypto is

@@ -6,17 +6,17 @@ Assessment date: 2027-06-03
 |---|---|
 | Quantum readiness (components) | **69.6%** |
 | Crypto-agility (end goal) | **65.5/100**, level 4 Migrating |
-| Quantum risk removed | 33.9% |
+| Quantum risk removed | 30.1% |
 | Systems fully quantum-ready | 25.0% |
 | Systems at harvest-now-decrypt-later risk | 3 |
 | Systems without forward secrecy | 1 |
 | Hardware to replace / update / ask vendor | 2 / 0 / 1 |
 | Replacement budget (recorded costs) | 425,000 |
-| Total risk score | 598.3 |
+| Total risk score | 686.3 |
 
 ## Executive summary
 
-Nile Example Bank is 69.6% quantum-ready by component count across 46 crypto components in 12 systems; weighted by business impact it is 54.7%, 12.5% of critical systems have quantum-safe asymmetric crypto, and 33.9% of the quantum risk is removed. 5 critical system(s) are blocked (Payments messaging gateway, Core banking database, Branch site-to-site VPN, Internal issuing CA): their vulnerable crypto cannot simply be switched, so they set the real pace of the programme. 3 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 1 system(s) have no forward secrecy (Payments messaging gateway): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 4 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Branch site-to-site VPN, Internal issuing CA, ATM firmware signing. Highest-priority systems: Payments messaging gateway (critical, 93.6), Online banking portal (critical, 90.0), Core banking database (critical, 81.0). Next milestone: "Interim protection until migration", currently 33.3% done, target 2027-12-03.
+Nile Example Bank is 69.6% quantum-ready by component count across 46 crypto components in 12 systems; weighted by business impact it is 54.7%, 12.5% of critical systems have quantum-safe asymmetric crypto, and 30.1% of the quantum risk is removed. 5 critical system(s) are blocked (Payments messaging gateway, Core banking database, Branch site-to-site VPN, Internal issuing CA): their vulnerable crypto cannot simply be switched, so they set the real pace of the programme. 3 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 1 system(s) have no forward secrecy (Payments messaging gateway): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 4 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Branch site-to-site VPN, Internal issuing CA, ATM firmware signing. Highest-priority systems: Payments messaging gateway (critical, 99.9), Core banking database (critical, 99.6), Online banking portal (high, 94.2). Next milestone: "Interim protection until migration", currently 33.3% done, target 2027-12-03.
 
 ## Crypto-agility
 

@@ -53,6 +53,11 @@
 # pqc_support_verified (optional): yes once someone checked the claim (firmware/software version,
 #   PQC configuration actually enabled, crypto module validation such as FIPS 140-3). Until then a
 #   "yes" or "update" gets no more credit than "unknown information" and appears as a blocker.
+# impact_confidentiality / impact_integrity (optional): low | moderate | high | very-high - the FIPS 199
+#   potential impact if this system loses confidentiality or integrity. Leave empty to derive it from
+#   criticality (low -> low, medium -> moderate, high -> high; PKI and code signing get very-high
+#   integrity). Use very-high (NIST SP 800-30) when a breach would harm many systems, customers or
+#   organisations at once.
 # end_of_support (optional): vendor end-of-support date, YYYY-MM-DD.
 # replacement_cost (optional): number in any currency, used for the budget per year.
 #   Together they produce the hardware replacement plan in roadmap.md.

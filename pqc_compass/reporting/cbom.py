@@ -98,12 +98,14 @@ def build_cbom(assessment: Assessment, serial: str | None = None) -> dict:
             {"name": f"{NS}:criticality", "value": a.criticality},
             {"name": f"{NS}:risk-score", "value": str(r.score)},
             {"name": f"{NS}:priority", "value": r.priority},
+            {"name": f"{NS}:risk-level", "value": r.risk_level},
             {"name": f"{NS}:readiness-pct", "value": str(round(r.readiness * 100, 1))},
             {"name": f"{NS}:mosca-at-risk", "value": str(r.mosca_at_risk).lower()},
         ]
         if a.owner:
             props.append({"name": f"{NS}:owner", "value": str(a.owner)})
         for key, val in (("platform", a.platform), ("hardware-pqc-support", a.hardware_pqc_support),
+                         ("impact-confidentiality", a.impact_confidentiality), ("impact-integrity", a.impact_integrity),
                          ("end-of-support", a.end_of_support.isoformat() if a.end_of_support else None)):
             if val:
                 props.append({"name": f"{NS}:{key}", "value": str(val)})

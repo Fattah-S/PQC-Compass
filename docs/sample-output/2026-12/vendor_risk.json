@@ -4,7 +4,7 @@
     "systems": [
       "swift-gateway"
     ],
-    "max_score": 93.6,
+    "max_score": 99.9,
     "rating": "high",
     "needed_by": "2029-12-31",
     "issues": [
@@ -31,7 +31,7 @@
     "systems": [
       "branch-vpn"
     ],
-    "max_score": 88.5,
+    "max_score": 94.1,
     "rating": "high",
     "needed_by": "2029-12-31",
     "issues": [
@@ -60,7 +60,7 @@
     "systems": [
       "hr-saas"
     ],
-    "max_score": 53.0,
+    "max_score": 11.8,
     "rating": "medium",
     "needed_by": "2031-12-31",
     "issues": [

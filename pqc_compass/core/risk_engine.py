@@ -1,22 +1,28 @@
-"""Risk scoring and readiness metrics.
+"""Risk scoring and readiness metrics, following NIST SP 800-30 Rev.1 and FIPS 199.
 
-Score (0-100) per asset::
+Each system faces up to two threat events, one per security objective (FIPS 199):
 
-    base    = 0.40*L + 0.25*E + 0.20*A + 0.15*C          (weights sum to exactly 1)
-    context = base + 0.15 * P * (1 - base)                (no forward secrecy amplifies the remaining headroom)
-    score   = 100 * V * context
+* **loss of confidentiality** - quantum-vulnerable or broken key establishment, ciphers or protocols
+  (harvest now, decrypt later applies today);
+* **loss of integrity/authenticity** - quantum-vulnerable or broken signatures, hashes or MACs.
 
-    V  algorithm vulnerability (0..1)  - a *gate*: quantum-safe crypto has no quantum risk
-    L  data-lifetime pressure (0..1)   - Mosca's inequality: (shelf-life + migration time) / years-to-CRQC
-    E  exposure (internet > partner > internal > isolated)
-    A  crypto-agility difficulty (hard-coded crypto must start earliest)
-    C  business criticality
-    P  1 when a session system has no forward secrecy
+For each event, SP 800-30's assessment scales give five levels (Very Low .. Very High)::
 
-Because the four base weights sum to 1 and P only takes a share of what is left, the context reaches 1
-only when every factor is at its maximum: it never saturates early, so systems stay distinguishable.
+    likelihood of initiation      from exposure                         (SP 800-30 Table G-2)
+    likelihood of adverse impact  from the algorithm status and Mosca's  (SP 800-30 Table G-4)
+                                  ratio t = (shelf-life + migration time) / years to a CRQC
+    overall likelihood            = Table G-5 (initiation x adverse impact)
+    impact                        FIPS 199 low/moderate/high per objective, very high for trust anchors
+    level of risk                 = Table I-2 (overall likelihood x impact)
 
-All weights live in :class:`RiskConfig` so an organisation can tune and document them.
+The system's level is the highest of its events (FIPS 199 high-water mark). The score uses the
+semi-quantitative range of that level (SP 800-30 Table I-3: Very Low 0-4, Low 5-20, Moderate 21-79,
+High 80-95, Very High 96-100). The position inside the range is half the SP 800-30 value of the
+likelihood of adverse impact and half a weighted context (lifetime, exposure, agility, criticality,
+forward secrecy): NIST defines the levels and ranges but no weights, so the context is our documented
+calibration and only orders systems within one NIST level.
+
+All tunable values live in :class:`RiskConfig`; see docs/methodology.md for every mapping and its source.
 """
 
 from __future__ import annotations
@@ -24,7 +30,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import asdict, dataclass, field
 
-from .classifier import CONFIDENTIALITY_ROLES, Classification, QuantumStatus, Role
+from .classifier import CONFIDENTIALITY_ROLES, QuantumStatus, Role
 from .inventory import Asset, Inventory
 from .regulatory import Regulation, resolve
 
@@ -33,6 +39,31 @@ AGILITY_FACTOR = {"high": 0.2, "medium": 0.5, "low": 0.8, "hardcoded": 1.0}
 CRITICALITY_FACTOR = {"high": 1.0, "medium": 0.6, "low": 0.3}
 #: Typical years needed to migrate a system, by crypto-agility (y in Mosca's x + y > z).
 MIGRATION_YEARS = {"high": 1, "medium": 2, "low": 4, "hardcoded": 6}
+
+#: SP 800-30 Rev.1 qualitative scale, index 0..4.
+LEVELS = ("Very Low", "Low", "Moderate", "High", "Very High")
+#: Semi-quantitative range per level (SP 800-30 Rev.1 Tables G-2..G-4, H-3, I-3: 0-4, 5-20, 21-79, 80-95, 96-100).
+LEVEL_RANGE = ((0, 4), (5, 20), (21, 79), (80, 95), (96, 100))
+#: SP 800-30 semi-quantitative value per level (0, 2, 5, 8, 10).
+LEVEL_VALUE = (0, 2, 5, 8, 10)
+#: Table G-5: overall likelihood [likelihood of initiation][likelihood of adverse impact].
+G5 = ((0, 0, 1, 1, 1),
+      (0, 1, 1, 2, 2),
+      (1, 1, 2, 2, 3),
+      (1, 2, 2, 3, 4),
+      (1, 2, 3, 4, 4))
+#: Table I-2: level of risk [overall likelihood][impact].
+I2 = ((0, 0, 0, 1, 1),
+      (0, 1, 1, 1, 2),
+      (0, 1, 2, 2, 3),
+      (0, 1, 2, 3, 4),
+      (0, 1, 2, 3, 4))
+#: Likelihood of initiation by exposure: how reachable the traffic or data is for an adversary.
+INITIATION = {"internet": 4, "partner": 3, "internal": 2, "isolated": 1}
+#: FIPS 199 impact (low, moderate, high) on the 5-level scale; very-high is SP 800-30's fifth level.
+IMPACT = {"low": 1, "moderate": 2, "high": 3, "very-high": 4}
+CRITICALITY_IMPACT = {"low": "low", "medium": "moderate", "high": "high"}
+PRIORITY = ("low", "low", "medium", "high", "critical")   # by level of risk
 
 
 @dataclass
@@ -47,13 +78,8 @@ class RiskConfig:
     #: share of the remaining headroom (1 - base) added when a session system has no forward secrecy:
     #: one stolen private key - today, or by a quantum computer later - decrypts every recorded session.
     w_no_pfs: float = 0.15
-    #: vulnerability weight per (status, confidentiality?) - see docs/methodology.md
-    v_broken: float = 1.0
-    v_vulnerable_confidentiality: float = 1.0   # harvest-now-decrypt-later applies today
-    v_vulnerable_authenticity: float = 0.75     # signatures only fail once a CRQC exists
-    v_unknown: float = 0.6
-    v_hybrid: float = 0.0
-    v_resistant: float = 0.0
+    #: likelihood of adverse impact for an unclassified algorithm (Moderate: neither confirmed nor excluded)
+    unknown_adverse: int = 2
 
     def __post_init__(self) -> None:
         total = self.w_lifetime + self.w_exposure + self.w_agility + self.w_criticality
@@ -67,14 +93,28 @@ class RiskConfig:
                 + self.w_criticality * criticality)
         return base + (self.w_no_pfs * (1 - base) if no_pfs else 0.0)
 
-    def vulnerability(self, c: Classification) -> float:
-        if c.status == QuantumStatus.BROKEN:
-            return self.v_broken
-        if c.status == QuantumStatus.VULNERABLE:
-            return self.v_vulnerable_confidentiality if c.role in CONFIDENTIALITY_ROLES else self.v_vulnerable_authenticity
-        if c.status == QuantumStatus.UNKNOWN:
-            return self.v_unknown
-        return self.v_hybrid if c.status == QuantumStatus.HYBRID else self.v_resistant
+
+def mosca_level(t: float) -> int:
+    """Mosca's ratio t on the SP 800-30 semi-quantitative scale: t >= 0.96 is Very High (the data outlives the threat)."""
+    return 4 if t >= 0.96 else 3 if t >= 0.8 else 2 if t >= 0.21 else 1 if t >= 0.05 else 0
+
+
+def adverse_level(statuses: set[QuantumStatus], t: float, confidentiality: bool, no_pfs: bool, config: RiskConfig) -> int | None:
+    """Likelihood that the threat event, once initiated, has an adverse impact (None: no exposed algorithm).
+
+    Broken today: Very High. Quantum-vulnerable confidentiality: Mosca's ratio, one level higher without
+    forward secrecy (one key opens every recorded session). Quantum-vulnerable integrity: one level lower
+    than the same ratio, because a forgery needs an active attacker after a CRQC exists and signatures can
+    be re-issued, whereas recorded ciphertext cannot be taken back. Unclassified: Moderate.
+    """
+    if QuantumStatus.BROKEN in statuses:
+        return 4
+    if QuantumStatus.VULNERABLE in statuses:
+        lvl = mosca_level(t)
+        return min(4, lvl + no_pfs) if confidentiality else max(0, lvl - 1)
+    if QuantumStatus.UNKNOWN in statuses:
+        return config.unknown_adverse
+    return None
 
 
 @dataclass
@@ -93,7 +133,7 @@ class AssetRisk:
     asset: Asset
     score: float
     priority: str
-    vulnerability: float
+    risk_level: str              # SP 800-30 level of risk (highest of the confidentiality and integrity events)
     lifetime_factor: float
     exposure_factor: float
     agility_factor: float
@@ -107,6 +147,8 @@ class AssetRisk:
     needed_by: dt.date | None = None    # regulatory milestone for this system's open crypto
     deadline_at_risk: bool = False      # assessment date + migration estimate passes needed_by
     blockers: list[str] = field(default_factory=list)  # set for critical systems (see critical_blockers)
+    nist: dict = field(default_factory=dict)   # per-event levels: initiation, adverse, likelihood, impact, risk
+    worst_score: float = 0.0                   # the score if every algorithm were broken (for risk removed)
 
     @property
     def critical(self) -> bool:
@@ -140,9 +182,9 @@ class AssetRisk:
             "criticality": a.criticality, "score": self.score, "priority": self.priority,
             "worst_status": self.worst_status.value, "readiness_pct": round(self.readiness * 100, 1),
             "mosca_at_risk": self.mosca_at_risk, "no_forward_secrecy": self.no_pfs, "migration_years_estimate": self.migration_years,
-            "factors": {"vulnerability": self.vulnerability, "lifetime": self.lifetime_factor,
-                        "exposure": self.exposure_factor, "agility": self.agility_factor,
-                        "criticality": self.criticality_factor},
+            "risk_level": self.risk_level, "nist": self.nist,
+            "context_factors": {"lifetime": self.lifetime_factor, "exposure": self.exposure_factor,
+                                "agility": self.agility_factor, "criticality": self.criticality_factor},
             "findings": [asdict(f) for f in self.findings],
             "interim_controls": self.interim_controls,
             "needed_by": self.needed_by.isoformat() if self.needed_by else None,
@@ -207,11 +249,8 @@ class Assessment:
     @property
     def risk_reduction_pct(self) -> float:
         """How much of the worst-case risk has been removed (100 = no quantum risk left)."""
-        worst = sum(100 * self._context(r) for r in self.risks)
+        worst = sum(r.worst_score for r in self.risks)
         return round(100 * (1 - sum(r.score for r in self.risks) / worst), 1) if worst else 100.0
-
-    def _context(self, r: AssetRisk) -> float:
-        return self.config.context(r.lifetime_factor, r.exposure_factor, r.agility_factor, r.criticality_factor, r.no_pfs)
 
     def counts(self) -> dict[str, int]:
         out = {s.value: 0 for s in QuantumStatus}
@@ -247,30 +286,66 @@ class Assessment:
         }
 
 
+#: Score thresholds that match the SP 800-30 ranges: Very High 96+, High 80+, Moderate 21+, Low/Very Low above 0.
+MEDIUM_SCORE, HIGH_SCORE, CRITICAL_SCORE = 21, 80, 96
+
+
 def priority_band(score: float) -> str:
-    if score >= 70:
+    if score >= CRITICAL_SCORE:
         return "critical"
-    if score >= 50:
+    if score >= HIGH_SCORE:
         return "high"
-    if score >= 30:
+    if score >= MEDIUM_SCORE:
         return "medium"
     if score > 0:
         return "low"
     return "none"
 
 
+def level_score(level: int, context: float, adverse: int) -> float:
+    """Place the system inside the SP 800-30 range of its level: half our weighted context, half the SP 800-30
+    value of the likelihood of adverse impact (so a broken or long-exposed algorithm ranks above a merely
+    vulnerable one with the same level)."""
+    lo, hi = LEVEL_RANGE[level]
+    return round(lo + (hi - lo) * (context + LEVEL_VALUE[adverse] / 10) / 2, 1)
+
+
+def impacts(asset: Asset) -> tuple[int, int]:
+    """FIPS 199 impact for (confidentiality, integrity). Trust anchors (PKI, code signing) have Very High
+    integrity impact: a forged root or signing key compromises every system that trusts it."""
+    default = CRITICALITY_IMPACT[asset.criticality]
+    conf = IMPACT[asset.impact_confidentiality or default]
+    integ = IMPACT[asset.impact_integrity] if asset.impact_integrity else (
+        4 if asset.type in CRITICAL_TYPES else IMPACT[default])
+    return conf, integ
+
+
 def score_asset(asset: Asset, config: RiskConfig, year: int) -> AssetRisk:
     comps = asset.components
-    vuln = max((config.vulnerability(c) for c in comps), default=0.0)
     migration = MIGRATION_YEARS[asset.crypto_agility]
     horizon = max(config.crqc_year - year, 1)
-    lifetime = min(1.0, (asset.data_lifetime_years + migration) / horizon)
+    t = (asset.data_lifetime_years + migration) / horizon
+    lifetime = min(1.0, t)
     e = EXPOSURE_FACTOR[asset.exposure]
     a = AGILITY_FACTOR[asset.crypto_agility]
     c = CRITICALITY_FACTOR[asset.criticality]
     no_pfs = lacks_forward_secrecy(asset)
     context = config.context(lifetime, e, a, c, no_pfs)
-    score = round(100 * vuln * context, 1)
+    init = INITIATION[asset.exposure]
+    imp = dict(zip(("confidentiality", "integrity"), impacts(asset)))
+    nist: dict = {"likelihood_of_initiation": LEVELS[init], "mosca_ratio": round(t, 2)}
+    level, score = -1, 0.0
+    for objective, is_conf in (("confidentiality", True), ("integrity", False)):
+        statuses = {x.status for x in comps if (x.role in CONFIDENTIALITY_ROLES) == is_conf}
+        adv = adverse_level(statuses, t, is_conf, no_pfs, config)
+        if adv is None:
+            continue
+        lik = G5[init][adv]
+        risk = I2[lik][imp[objective]]
+        nist[objective] = {"adverse_impact": LEVELS[adv], "likelihood": LEVELS[lik], "impact": LEVELS[imp[objective]],
+                           "risk": LEVELS[risk]}
+        level, score = max((level, score), (risk, level_score(risk, context, adv)))
+    worst = level_score(I2[G5[init][4]][max(imp.values())], context, 4) if comps else 0.0
     conf_vulnerable = any(
         comp.role in CONFIDENTIALITY_ROLES and comp.status in (QuantumStatus.VULNERABLE, QuantumStatus.BROKEN)
         for comp in comps)
@@ -282,8 +357,8 @@ def score_asset(asset: Asset, config: RiskConfig, year: int) -> AssetRisk:
     ]
     if no_pfs:
         findings.insert(0, Finding(asset.id, "key_exchange", "No forward secrecy", "vulnerable", PFS_REASON, PFS_FIX, list(PFS_REFS)))
-    risk = AssetRisk(asset, score, priority_band(score), round(vuln, 2), round(lifetime, 2), e, a, c,
-                     migration, mosca, round(readiness, 3), findings, no_pfs)
+    risk = AssetRisk(asset, score, priority_band(score), LEVELS[level] if level >= 0 else "None", round(lifetime, 2),
+                     e, a, c, migration, mosca, round(readiness, 3), findings, no_pfs, nist=nist, worst_score=worst)
     risk.interim_controls = interim_controls(risk, year, config)
     return risk
 
@@ -309,14 +384,14 @@ def lacks_forward_secrecy(asset: Asset) -> bool:
 def interim_controls(r: AssetRisk, year: int, config: RiskConfig) -> list[str]:
     """Compensating controls for systems that are at risk but cannot be migrated soon.
 
-    Triggered when a system scores medium or higher and either has low/hard-coded crypto-agility
+    Triggered when a system's risk is Moderate or higher and either has low/hard-coded crypto-agility
     (needs code changes, a vendor release or a hardware refresh) or is already at
     harvest-now-decrypt-later risk. These reduce exposure while the real fix is planned; they do
     not make the crypto quantum-safe, so the system stays in the register until it is migrated.
     """
     a = r.asset
     hard_to_fix = a.crypto_agility in ("low", "hardcoded") or a.hardware_pqc_support == "no"
-    if r.score < 30 or not (hard_to_fix or r.mosca_at_risk):
+    if r.score < MEDIUM_SCORE or not (hard_to_fix or r.mosca_at_risk):
         return []
     comps = a.components
     weak_conf = any(c.role in CONFIDENTIALITY_ROLES and not c.status.is_ready for c in comps)

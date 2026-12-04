@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:1548c187-cec6-4940-a502-53f5ba067b53",
+  "serialNumber": "urn:uuid:9c312702-d4bc-449d-a371-d8be994b5d74",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T13:44:03Z",
+    "timestamp": "2026-12-04T14:51:06Z",
     "tools": {
       "components": [
         {
@@ -31,7 +31,7 @@
       },
       {
         "name": "pqc-compass:risk-reduction-pct",
-        "value": "33.9"
+        "value": "30.1"
       }
     ]
   },
@@ -63,11 +63,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "93.6"
+          "value": "99.9"
         },
         {
           "name": "pqc-compass:priority",
           "value": "critical"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Very High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -84,62 +88,15 @@
         {
           "name": "pqc-compass:platform",
           "value": "java"
+        },
+        {
+          "name": "pqc-compass:impact-confidentiality",
+          "value": "very-high"
         }
       ],
       "supplier": {
         "name": "Example Payments Vendor"
       }
-    },
-    {
-      "type": "application",
-      "bom-ref": "system/online-banking",
-      "name": "Online banking portal",
-      "properties": [
-        {
-          "name": "pqc-compass:asset-type",
-          "value": "tls_endpoint"
-        },
-        {
-          "name": "pqc-compass:exposure",
-          "value": "internet"
-        },
-        {
-          "name": "pqc-compass:data-lifetime-years",
-          "value": "10.0"
-        },
-        {
-          "name": "pqc-compass:crypto-agility",
-          "value": "medium"
-        },
-        {
-          "name": "pqc-compass:criticality",
-          "value": "high"
-        },
-        {
-          "name": "pqc-compass:risk-score",
-          "value": "90.0"
-        },
-        {
-          "name": "pqc-compass:priority",
-          "value": "critical"
-        },
-        {
-          "name": "pqc-compass:readiness-pct",
-          "value": "50.0"
-        },
-        {
-          "name": "pqc-compass:mosca-at-risk",
-          "value": "true"
-        },
-        {
-          "name": "pqc-compass:owner",
-          "value": "Digital Channels"
-        },
-        {
-          "name": "pqc-compass:platform",
-          "value": "nginx"
-        }
-      ]
     },
     {
       "type": "application",
@@ -168,11 +125,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "81.0"
+          "value": "99.6"
         },
         {
           "name": "pqc-compass:priority",
           "value": "critical"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Very High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -185,6 +146,65 @@
         {
           "name": "pqc-compass:owner",
           "value": "Core Systems"
+        },
+        {
+          "name": "pqc-compass:impact-confidentiality",
+          "value": "very-high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "system/online-banking",
+      "name": "Online banking portal",
+      "properties": [
+        {
+          "name": "pqc-compass:asset-type",
+          "value": "tls_endpoint"
+        },
+        {
+          "name": "pqc-compass:exposure",
+          "value": "internet"
+        },
+        {
+          "name": "pqc-compass:data-lifetime-years",
+          "value": "10.0"
+        },
+        {
+          "name": "pqc-compass:crypto-agility",
+          "value": "medium"
+        },
+        {
+          "name": "pqc-compass:criticality",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-score",
+          "value": "94.2"
+        },
+        {
+          "name": "pqc-compass:priority",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
+        },
+        {
+          "name": "pqc-compass:readiness-pct",
+          "value": "50.0"
+        },
+        {
+          "name": "pqc-compass:mosca-at-risk",
+          "value": "true"
+        },
+        {
+          "name": "pqc-compass:owner",
+          "value": "Digital Channels"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "nginx"
         }
       ]
     },
@@ -215,11 +235,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "66.4"
+          "value": "92.6"
         },
         {
           "name": "pqc-compass:priority",
           "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -277,11 +301,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "63.0"
+          "value": "92.3"
         },
         {
           "name": "pqc-compass:priority",
           "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -328,11 +356,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "60.8"
+          "value": "92.1"
         },
         {
           "name": "pqc-compass:priority",
           "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -375,11 +407,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "59.1"
+          "value": "91.9"
         },
         {
           "name": "pqc-compass:priority",
           "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -430,11 +466,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "55.9"
+          "value": "14.3"
         },
         {
           "name": "pqc-compass:priority",
-          "value": "high"
+          "value": "low"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Low"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -484,11 +524,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "28.5"
+          "value": "9.4"
         },
         {
           "name": "pqc-compass:priority",
           "value": "low"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Low"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -542,6 +586,10 @@
           "value": "none"
         },
         {
+          "name": "pqc-compass:risk-level",
+          "value": "None"
+        },
+        {
           "name": "pqc-compass:readiness-pct",
           "value": "100.0"
         },
@@ -587,6 +635,10 @@
         {
           "name": "pqc-compass:priority",
           "value": "none"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "None"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -646,6 +698,10 @@
         {
           "name": "pqc-compass:priority",
           "value": "none"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "None"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -1701,6 +1757,14 @@
       ]
     },
     {
+      "ref": "system/core-banking-db",
+      "dependsOn": [
+        "crypto/algorithm/key_exchange/rsa-2048",
+        "crypto/algorithm/cipher/aes-256-cbc",
+        "crypto/algorithm/hash/sha-256"
+      ]
+    },
+    {
       "ref": "system/online-banking",
       "dependsOn": [
         "crypto/algorithm/signature/rsa-2048",
@@ -1711,14 +1775,6 @@
         "crypto/algorithm/key_exchange/x25519",
         "crypto/algorithm/key_exchange/ecdh-p-256",
         "crypto/algorithm/cipher/aes-256-gcm"
-      ]
-    },
-    {
-      "ref": "system/core-banking-db",
-      "dependsOn": [
-        "crypto/algorithm/key_exchange/rsa-2048",
-        "crypto/algorithm/cipher/aes-256-cbc",
-        "crypto/algorithm/hash/sha-256"
       ]
     },
     {

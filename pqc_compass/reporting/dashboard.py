@@ -210,7 +210,8 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
         rows.append(
             f'<tr><td class="n">{i}</td><td><strong>{escape(a.name)}</strong><br><span class="sub">{escape(a.type)}'
             f'{(" · " + escape(a.platform)) if a.platform else ""} · {escape(a.exposure)} · {a.data_lifetime_years:g}y data</span></td>'
-            f'<td><span class="badge" style="background:var(--{r.priority})">{r.priority}</span></td>'
+            f'<td><span class="badge" style="background:var(--{r.priority})">{r.priority}</span>'
+            f'<br><span class="sub" title="NIST SP 800-30 level of risk">{escape(r.risk_level)}</span></td>'
             f'<td class="n">{r.score}</td><td class="n">{round(r.readiness * 100)}%</td>'
             f'<td>{"⚠ yes" if r.mosca_at_risk else "no"}</td><td>{chips}</td><td>{action}</td></tr>')
 

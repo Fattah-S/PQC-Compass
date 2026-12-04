@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:4c371104-bda8-4717-84f7-7b93c6b27c81",
+  "serialNumber": "urn:uuid:33da4c99-aae3-4414-b33a-72a3701e7ffb",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T13:44:02Z",
+    "timestamp": "2026-12-04T14:51:06Z",
     "tools": {
       "components": [
         {
@@ -31,7 +31,7 @@
       },
       {
         "name": "pqc-compass:risk-reduction-pct",
-        "value": "10.2"
+        "value": "14.0"
       }
     ]
   },
@@ -63,11 +63,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "93.6"
+          "value": "99.9"
         },
         {
           "name": "pqc-compass:priority",
           "value": "critical"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Very High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -84,11 +88,70 @@
         {
           "name": "pqc-compass:platform",
           "value": "java"
+        },
+        {
+          "name": "pqc-compass:impact-confidentiality",
+          "value": "very-high"
         }
       ],
       "supplier": {
         "name": "Example Payments Vendor"
       }
+    },
+    {
+      "type": "application",
+      "bom-ref": "system/core-banking-db",
+      "name": "Core banking database",
+      "properties": [
+        {
+          "name": "pqc-compass:asset-type",
+          "value": "database"
+        },
+        {
+          "name": "pqc-compass:exposure",
+          "value": "internal"
+        },
+        {
+          "name": "pqc-compass:data-lifetime-years",
+          "value": "25.0"
+        },
+        {
+          "name": "pqc-compass:crypto-agility",
+          "value": "low"
+        },
+        {
+          "name": "pqc-compass:criticality",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-score",
+          "value": "99.6"
+        },
+        {
+          "name": "pqc-compass:priority",
+          "value": "critical"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Very High"
+        },
+        {
+          "name": "pqc-compass:readiness-pct",
+          "value": "66.7"
+        },
+        {
+          "name": "pqc-compass:mosca-at-risk",
+          "value": "true"
+        },
+        {
+          "name": "pqc-compass:owner",
+          "value": "Core Systems"
+        },
+        {
+          "name": "pqc-compass:impact-confidentiality",
+          "value": "very-high"
+        }
+      ]
     },
     {
       "type": "application",
@@ -117,11 +180,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "91.5"
+          "value": "94.4"
         },
         {
           "name": "pqc-compass:priority",
-          "value": "critical"
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -168,11 +235,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "88.5"
+          "value": "94.1"
         },
         {
           "name": "pqc-compass:priority",
-          "value": "critical"
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -205,104 +276,6 @@
     },
     {
       "type": "application",
-      "bom-ref": "system/core-banking-db",
-      "name": "Core banking database",
-      "properties": [
-        {
-          "name": "pqc-compass:asset-type",
-          "value": "database"
-        },
-        {
-          "name": "pqc-compass:exposure",
-          "value": "internal"
-        },
-        {
-          "name": "pqc-compass:data-lifetime-years",
-          "value": "25.0"
-        },
-        {
-          "name": "pqc-compass:crypto-agility",
-          "value": "low"
-        },
-        {
-          "name": "pqc-compass:criticality",
-          "value": "high"
-        },
-        {
-          "name": "pqc-compass:risk-score",
-          "value": "81.0"
-        },
-        {
-          "name": "pqc-compass:priority",
-          "value": "critical"
-        },
-        {
-          "name": "pqc-compass:readiness-pct",
-          "value": "66.7"
-        },
-        {
-          "name": "pqc-compass:mosca-at-risk",
-          "value": "true"
-        },
-        {
-          "name": "pqc-compass:owner",
-          "value": "Core Systems"
-        }
-      ]
-    },
-    {
-      "type": "application",
-      "bom-ref": "system/mobile-api",
-      "name": "Mobile app API gateway",
-      "properties": [
-        {
-          "name": "pqc-compass:asset-type",
-          "value": "tls_endpoint"
-        },
-        {
-          "name": "pqc-compass:exposure",
-          "value": "internet"
-        },
-        {
-          "name": "pqc-compass:data-lifetime-years",
-          "value": "7.0"
-        },
-        {
-          "name": "pqc-compass:crypto-agility",
-          "value": "high"
-        },
-        {
-          "name": "pqc-compass:criticality",
-          "value": "high"
-        },
-        {
-          "name": "pqc-compass:risk-score",
-          "value": "79.6"
-        },
-        {
-          "name": "pqc-compass:priority",
-          "value": "critical"
-        },
-        {
-          "name": "pqc-compass:readiness-pct",
-          "value": "60.0"
-        },
-        {
-          "name": "pqc-compass:mosca-at-risk",
-          "value": "false"
-        },
-        {
-          "name": "pqc-compass:owner",
-          "value": "Digital Channels"
-        },
-        {
-          "name": "pqc-compass:platform",
-          "value": "haproxy"
-        }
-      ]
-    },
-    {
-      "type": "application",
       "bom-ref": "system/dc-macsec",
       "name": "Data-center MACsec links",
       "properties": [
@@ -328,11 +301,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "75.0"
+          "value": "93.1"
         },
         {
           "name": "pqc-compass:priority",
-          "value": "critical"
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -387,11 +364,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "60.8"
+          "value": "92.1"
         },
         {
           "name": "pqc-compass:priority",
           "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -404,6 +385,61 @@
         {
           "name": "pqc-compass:owner",
           "value": "Security Engineering"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "system/mobile-api",
+      "name": "Mobile app API gateway",
+      "properties": [
+        {
+          "name": "pqc-compass:asset-type",
+          "value": "tls_endpoint"
+        },
+        {
+          "name": "pqc-compass:exposure",
+          "value": "internet"
+        },
+        {
+          "name": "pqc-compass:data-lifetime-years",
+          "value": "7.0"
+        },
+        {
+          "name": "pqc-compass:crypto-agility",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:criticality",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-score",
+          "value": "92.0"
+        },
+        {
+          "name": "pqc-compass:priority",
+          "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
+        },
+        {
+          "name": "pqc-compass:readiness-pct",
+          "value": "60.0"
+        },
+        {
+          "name": "pqc-compass:mosca-at-risk",
+          "value": "false"
+        },
+        {
+          "name": "pqc-compass:owner",
+          "value": "Digital Channels"
+        },
+        {
+          "name": "pqc-compass:platform",
+          "value": "haproxy"
         }
       ]
     },
@@ -434,11 +470,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "59.1"
+          "value": "91.9"
         },
         {
           "name": "pqc-compass:priority",
           "value": "high"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "High"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -489,15 +529,70 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "55.8"
+          "value": "51.7"
         },
         {
           "name": "pqc-compass:priority",
-          "value": "high"
+          "value": "medium"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Moderate"
         },
         {
           "name": "pqc-compass:readiness-pct",
           "value": "33.3"
+        },
+        {
+          "name": "pqc-compass:mosca-at-risk",
+          "value": "false"
+        },
+        {
+          "name": "pqc-compass:owner",
+          "value": "Infrastructure"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "system/backup-archive",
+      "name": "Offsite backup archive",
+      "properties": [
+        {
+          "name": "pqc-compass:asset-type",
+          "value": "storage"
+        },
+        {
+          "name": "pqc-compass:exposure",
+          "value": "isolated"
+        },
+        {
+          "name": "pqc-compass:data-lifetime-years",
+          "value": "30.0"
+        },
+        {
+          "name": "pqc-compass:crypto-agility",
+          "value": "medium"
+        },
+        {
+          "name": "pqc-compass:criticality",
+          "value": "medium"
+        },
+        {
+          "name": "pqc-compass:risk-score",
+          "value": "13.5"
+        },
+        {
+          "name": "pqc-compass:priority",
+          "value": "low"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Low"
+        },
+        {
+          "name": "pqc-compass:readiness-pct",
+          "value": "50.0"
         },
         {
           "name": "pqc-compass:mosca-at-risk",
@@ -536,11 +631,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "53.0"
+          "value": "11.8"
         },
         {
           "name": "pqc-compass:priority",
-          "value": "high"
+          "value": "low"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Low"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -562,53 +661,6 @@
       "supplier": {
         "name": "Example SaaS"
       }
-    },
-    {
-      "type": "application",
-      "bom-ref": "system/backup-archive",
-      "name": "Offsite backup archive",
-      "properties": [
-        {
-          "name": "pqc-compass:asset-type",
-          "value": "storage"
-        },
-        {
-          "name": "pqc-compass:exposure",
-          "value": "isolated"
-        },
-        {
-          "name": "pqc-compass:data-lifetime-years",
-          "value": "30.0"
-        },
-        {
-          "name": "pqc-compass:crypto-agility",
-          "value": "medium"
-        },
-        {
-          "name": "pqc-compass:criticality",
-          "value": "medium"
-        },
-        {
-          "name": "pqc-compass:risk-score",
-          "value": "37.6"
-        },
-        {
-          "name": "pqc-compass:priority",
-          "value": "medium"
-        },
-        {
-          "name": "pqc-compass:readiness-pct",
-          "value": "50.0"
-        },
-        {
-          "name": "pqc-compass:mosca-at-risk",
-          "value": "false"
-        },
-        {
-          "name": "pqc-compass:owner",
-          "value": "Infrastructure"
-        }
-      ]
     },
     {
       "type": "application",
@@ -637,11 +689,15 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "27.2"
+          "value": "9.2"
         },
         {
           "name": "pqc-compass:priority",
           "value": "low"
+        },
+        {
+          "name": "pqc-compass:risk-level",
+          "value": "Low"
         },
         {
           "name": "pqc-compass:readiness-pct",
@@ -1798,6 +1854,14 @@
       ]
     },
     {
+      "ref": "system/core-banking-db",
+      "dependsOn": [
+        "crypto/algorithm/key_exchange/rsa-2048",
+        "crypto/algorithm/cipher/aes-256-cbc",
+        "crypto/algorithm/hash/sha-256"
+      ]
+    },
+    {
       "ref": "system/online-banking",
       "dependsOn": [
         "crypto/algorithm/signature/rsa-2048",
@@ -1822,24 +1886,6 @@
       ]
     },
     {
-      "ref": "system/core-banking-db",
-      "dependsOn": [
-        "crypto/algorithm/key_exchange/rsa-2048",
-        "crypto/algorithm/cipher/aes-256-cbc",
-        "crypto/algorithm/hash/sha-256"
-      ]
-    },
-    {
-      "ref": "system/mobile-api",
-      "dependsOn": [
-        "crypto/protocol/tls-1-3",
-        "crypto/algorithm/key_exchange/x25519",
-        "crypto/algorithm/signature/ecdsa-p-256",
-        "crypto/algorithm/cipher/aes-256-gcm",
-        "crypto/algorithm/hash/sha-384"
-      ]
-    },
-    {
       "ref": "system/dc-macsec",
       "dependsOn": [
         "crypto/protocol/macsec",
@@ -1853,6 +1899,16 @@
       "dependsOn": [
         "crypto/algorithm/signature/rsa-4096",
         "crypto/algorithm/hash/sha-256"
+      ]
+    },
+    {
+      "ref": "system/mobile-api",
+      "dependsOn": [
+        "crypto/protocol/tls-1-3",
+        "crypto/algorithm/key_exchange/x25519",
+        "crypto/algorithm/signature/ecdsa-p-256",
+        "crypto/algorithm/cipher/aes-256-gcm",
+        "crypto/algorithm/hash/sha-384"
       ]
     },
     {
@@ -1871,19 +1927,19 @@
       ]
     },
     {
+      "ref": "system/backup-archive",
+      "dependsOn": [
+        "crypto/algorithm/cipher/aes-256-xts",
+        "crypto/algorithm/key_exchange/proprietary-kms-wrap"
+      ]
+    },
+    {
       "ref": "system/hr-saas",
       "dependsOn": [
         "crypto/protocol/tls-1-3",
         "crypto/algorithm/key_exchange/x25519mlkem768",
         "crypto/algorithm/signature/rsa-2048",
         "crypto/algorithm/cipher/aes-128-gcm"
-      ]
-    },
-    {
-      "ref": "system/backup-archive",
-      "dependsOn": [
-        "crypto/algorithm/cipher/aes-256-xts",
-        "crypto/algorithm/key_exchange/proprietary-kms-wrap"
       ]
     },
     {

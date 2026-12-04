@@ -5,9 +5,14 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 ## [Unreleased]
 
 ### Changed (methodology review)
-- Risk score: the four base weights sum to 1 (validated); missing forward secrecy takes 15% of the remaining
-  headroom instead of a fifth weight inside a cap, so scores no longer saturate early (cap hit in 2 of 2,016 factor
-  combinations instead of 38). Scenario tests on ten realistic systems.
+- Risk score based on NIST SP 800-30 Rev.1 and FIPS 199: per security objective, likelihood (Table G-5: initiation
+  from exposure, adverse impact from algorithm status and Mosca's ratio) and FIPS 199 impact give the level of risk
+  (Table I-2); the system takes the highest (high-water mark). The score lies in SP 800-30's semi-quantitative
+  range for that level and priority follows the level (critical = Very High, high = High, medium = Moderate).
+  New optional `impact_confidentiality` / `impact_integrity` per system; PKI and code signing get Very High integrity
+  impact. The methodology lists what is NIST-defined and what is calibration.
+- Context weights (used only to order systems within a NIST level) sum to 1 (validated); missing forward secrecy
+  takes 15% of the remaining headroom, so the context never saturates early. Scenario tests on ten realistic systems.
 - Threat horizon separated from regulatory deadlines: CRQC scenarios (early 2030, moderate 2035, late 2040 or any
   year) for Mosca's inequality; regulatory profiles (reference, US federal, CNSA 2.0, EU, UK, Canada, Australia,
   UAE) with sector, risk appetite and organisation overrides for roadmap, hardware and vendor dates.

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from .classifier import Role
 from .inventory import Vendor
-from .risk_engine import Assessment
+from .risk_engine import HIGH_SCORE, Assessment
 
 CONTRACT_CLAUSES = (
     "PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date",
@@ -96,7 +96,7 @@ def assess_vendors(assessment: Assessment) -> list[VendorRisk]:
             actions.append(f"Add contract clauses{when}: " + "; ".join(CONTRACT_CLAUSES) + ".")
             level = min(level, 1)
         max_score = max((r.score for r in risks), default=0.0)
-        if level == 1 and max_score >= 70 and v.pqc_roadmap != "yes":
+        if level == 1 and max_score >= HIGH_SCORE and v.pqc_roadmap != "yes":
             level = 0
         if not issues:
             issues.append("PQC roadmap with a date and a crypto-agility commitment are in place." if needed

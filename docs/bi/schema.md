@@ -18,7 +18,7 @@ appended. Columns are only ever added, never renamed or removed, within a schema
 
 | Table | One row per | Columns |
 |---|---|---|
-| `systems` | system | asset_id, name, type, owner, exposure, criticality, crypto_agility, platform, vendor, data_lifetime_years, risk_score (0-100), priority (critical/high/medium/low/none), readiness_pct, worst_status, hndl_at_risk, no_forward_secrecy, agility_score (0-100), interim_needed, interim_applied, hardware_pqc_support, pqc_support_verified, critical, needed_by, deadline_at_risk, blockers, end_of_support, tls_issue_count |
+| `systems` | system | asset_id, name, type, owner, exposure, criticality, crypto_agility, platform, vendor, data_lifetime_years, risk_score (0-100, inside the NIST SP 800-30 range of its level), priority (critical/high/medium/low/none), risk_level (SP 800-30: Very Low..Very High or None), impact_confidentiality, impact_integrity, readiness_pct, worst_status, hndl_at_risk, no_forward_secrecy, agility_score (0-100), interim_needed, interim_applied, hardware_pqc_support, pqc_support_verified, critical, needed_by, deadline_at_risk, blockers, end_of_support, tls_issue_count |
 | `components` | algorithm in a role on a system | asset_id, role, algorithm, family, status (broken/vulnerable/unknown/hybrid/resistant), quantum_ready, nist_level |
 | `findings` | open finding | asset_id, role, algorithm, status, recommendation |
 | `tls_issues` | TLS / web PKI / inspection issue | asset_id, severity (high/medium/info), code, detail, fix |

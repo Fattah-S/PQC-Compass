@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 from .classifier import Classification, QuantumStatus, Role
 from .regulatory import Regulation, resolve
-from .risk_engine import Assessment, AssetRisk
+from .risk_engine import MEDIUM_SCORE, Assessment, AssetRisk
 
 
 @dataclass
@@ -206,7 +206,7 @@ def build_roadmap(assessment: Assessment) -> list[Phase]:
                     items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority,
                                           "tls-inspection" if "inspection" in issue.code or "decrypt" in issue.code
                                           else "tls-config", issue.detail, issue.severity, issue.fix))
-            if spec.key == "data-and-agility" and a.crypto_agility in ("hardcoded", "low") and r.score >= 30:
+            if spec.key == "data-and-agility" and a.crypto_agility in ("hardcoded", "low") and r.score >= MEDIUM_SCORE:
                 items.append(WorkItem(a.id, a.name, a.type, a.owner, r.score, r.priority, "agility",
                                       f"crypto_agility={a.crypto_agility}", "agility",
                                       "Refactor so algorithms are configurable (or plan replacement with the vendor)."))

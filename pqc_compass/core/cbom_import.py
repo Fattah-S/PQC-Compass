@@ -149,6 +149,7 @@ def cbom_to_inventory_dict(bom: dict, organization: str | None = None) -> dict:
             "crypto": crypto,
         }
         for key, field_name in (("platform", "platform"), ("hardware-pqc-support", "hardware_pqc_support"),
+                                ("impact-confidentiality", "impact_confidentiality"), ("impact-integrity", "impact_integrity"),
                                 ("end-of-support", "end_of_support")):
             if g(f"pqc-compass:{key}"):
                 asset[field_name] = g(f"pqc-compass:{key}")

@@ -12,7 +12,7 @@
       "status": "ask-vendor",
       "reason": "PQC capability of this hardware is not known.",
       "cost": null,
-      "score": 55.9
+      "score": 14.3
     },
     {
       "asset_id": "atm-firmware",
@@ -26,7 +26,7 @@
       "status": "on-track",
       "reason": "End of support 2029-03-31 comes before the PQC deadline 2031-12-31.",
       "cost": 380000.0,
-      "score": 59.1
+      "score": 91.9
     },
     {
       "asset_id": "branch-vpn",
@@ -40,7 +40,7 @@
       "status": "on-track",
       "reason": "End of support 2031-06-30 comes before the PQC deadline 2031-12-31.",
       "cost": 45000.0,
-      "score": 66.4
+      "score": 92.6
     }
   ],
   "budget_by_year": {

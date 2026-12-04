@@ -26,6 +26,8 @@ ASSET_TYPES = (
 EXPOSURES = ("internet", "partner", "internal", "isolated")
 AGILITY = ("high", "medium", "low", "hardcoded")
 CRITICALITY = ("high", "medium", "low")
+#: FIPS 199 potential impact, extended with SP 800-30's "very-high" for harm to many systems or organisations.
+IMPACT_LEVELS = ("low", "moderate", "high", "very-high")
 PLATFORMS = ("nginx", "apache", "haproxy", "openssl", "windows", "java", "openssh", "strongswan", "wireguard", "macsec",
              "appliance", "other")
 HARDWARE_SUPPORT = ("yes", "update", "no", "unknown")
@@ -54,6 +56,8 @@ class Asset:
     legacy_clients: list[str] = field(default_factory=list)
     hardware_pqc_support: str | None = None   # yes | update | no | unknown
     pqc_support_verified: bool = False        # the PQC claim was checked (version, configuration, crypto module)
+    impact_confidentiality: str | None = None  # FIPS 199 impact if confidentiality is lost; None = from criticality
+    impact_integrity: str | None = None        # FIPS 199 impact if integrity/authenticity is lost; None = from criticality
     tls_inspection: dict | None = None        # {mode: none|inline|passive, pqc_support, decrypt_mirror}
     end_of_support: dt.date | None = None
     replacement_cost: float | None = None
@@ -170,6 +174,8 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
         exposure = pick("exposure", EXPOSURES, "internal")
         agility = pick("crypto_agility", AGILITY, "medium")
         criticality = pick("criticality", CRITICALITY, "medium")
+        impacts = {k: pick(k, IMPACT_LEVELS, "moderate") if a.get(k) not in (None, "") else None
+                   for k in ("impact_confidentiality", "impact_integrity")}
         try:
             lifetime = float(a.get("data_lifetime_years", 5))
             if lifetime < 0:
@@ -241,7 +247,7 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             compensating_controls=_as_list(a.get("compensating_controls")),
             platform=platform, tls=tls, legacy_clients=_as_list(a.get("legacy_clients")),
             hardware_pqc_support=hw, pqc_support_verified=_yes_no(a.get("pqc_support_verified", "no")) == "yes",
-            end_of_support=eos, replacement_cost=cost, tls_inspection=insp,
+            end_of_support=eos, replacement_cost=cost, tls_inspection=insp, **impacts,
         ))
 
     if errors:
