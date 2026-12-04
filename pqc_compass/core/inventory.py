@@ -53,6 +53,7 @@ class Asset:
     tls: TlsProfile | None = None
     legacy_clients: list[str] = field(default_factory=list)
     hardware_pqc_support: str | None = None   # yes | update | no | unknown
+    pqc_support_verified: bool = False        # the PQC claim was checked (version, configuration, crypto module)
     tls_inspection: dict | None = None        # {mode: none|inline|passive, pqc_support, decrypt_mirror}
     end_of_support: dt.date | None = None
     replacement_cost: float | None = None
@@ -91,6 +92,7 @@ class Vendor:
     contact: str | None = None
     notes: str | None = None
     assessed: bool = True                   # False when only named on an asset, not described in `vendors:`
+    verified: bool = False                  # roadmap / PQC claim checked against evidence (release notes, test, CMVP)
 
 
 @dataclass
@@ -101,6 +103,8 @@ class Inventory:
     assets: list[Asset]
     source: str | None = None
     vendors: list[Vendor] = field(default_factory=list)
+    #: jurisdiction, risk_appetite, crqc_scenario, crqc_year, deadlines (see core/regulatory.py)
+    regulatory: dict = field(default_factory=dict)
 
     def vendor(self, name: str | None) -> Vendor | None:
         if not name:
@@ -138,6 +142,7 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
         errors.append(f"organization.assessment_date '{date_raw}' is not YYYY-MM-DD")
         date = dt.date.today()
 
+    regulatory = _parse_regulatory(org, errors)
     assets: list[Asset] = []
     seen: set[str] = set()
     raw_assets = data.get("assets") or []
@@ -235,7 +240,8 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             owner=a.get("owner"), crypto=crypto, notes=a.get("notes"), vendor=a.get("vendor"),
             compensating_controls=_as_list(a.get("compensating_controls")),
             platform=platform, tls=tls, legacy_clients=_as_list(a.get("legacy_clients")),
-            hardware_pqc_support=hw, end_of_support=eos, replacement_cost=cost, tls_inspection=insp,
+            hardware_pqc_support=hw, pqc_support_verified=_yes_no(a.get("pqc_support_verified", "no")) == "yes",
+            end_of_support=eos, replacement_cost=cost, tls_inspection=insp,
         ))
 
     if errors:
@@ -246,7 +252,55 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
     if errors:
         raise InventoryError("Invalid inventory:\n  - " + "\n  - ".join(errors))
     return Inventory(organization=str(org.get("name") or "Unnamed organization"), sector=org.get("sector"),
-                     assessment_date=date, assets=assets, source=source, vendors=vendors)
+                     assessment_date=date, assets=assets, source=source, vendors=vendors,
+                     regulatory=regulatory)
+
+
+SECTOR_ALIASES = {"finance": "financial", "banking": "financial", "bank": "financial", "insurance": "financial",
+                  "public": "government", "public sector": "government", "energy": "critical-infrastructure",
+                  "utilities": "critical-infrastructure", "transport": "critical-infrastructure",
+                  "healthcare": "health", "telecommunications": "telecom", "it": "technology"}
+
+
+def _parse_regulatory(org: dict, errors: list[str]) -> dict:
+    from .regulatory import APPETITES, CRQC_SCENARIOS, MILESTONES, PROFILES, SECTORS
+
+    out: dict[str, Any] = {}
+    for key, allowed in (("jurisdiction", tuple(PROFILES)), ("risk_appetite", APPETITES),
+                         ("crqc_scenario", tuple(CRQC_SCENARIOS)), ("sector", SECTORS)):
+        val = org.get(key)
+        if val is None:
+            continue
+        val = str(val).strip().lower()
+        if key == "sector":
+            val = SECTOR_ALIASES.get(val, val)
+        if val not in allowed:
+            if key == "sector":
+                val = "other"
+            else:
+                errors.append(f"organization.{key} '{val}' must be one of {', '.join(allowed)}")
+                continue
+        out[key] = val
+    if org.get("crqc_year") is not None:
+        try:
+            out["crqc_year"] = int(org["crqc_year"])
+        except (TypeError, ValueError):
+            errors.append("organization.crqc_year must be a year, e.g. 2035")
+    dl = org.get("deadlines") or {}
+    if not isinstance(dl, dict):
+        errors.append("organization.deadlines must be a mapping, e.g. {key_establishment: 2030-12-31}")
+        dl = {}
+    deadlines = {}
+    for k, v in dl.items():
+        if k not in MILESTONES:
+            errors.append(f"organization.deadlines.{k}: use one of {', '.join(MILESTONES)}")
+            continue
+        d = _date(v, f"organization.deadlines.{k}", errors)
+        if d:
+            deadlines[k] = d
+    if deadlines:
+        out["deadlines"] = deadlines
+    return out
 
 
 def _date(value: Any, where: str, errors: list[str]) -> dt.date | None:
@@ -272,7 +326,8 @@ def _parse_vendors(raw: Any, assets: list[Asset], errors: list[str]) -> list[Ven
             errors.append(f"vendors[{i}]: needs at least a name")
             continue
         where = f"vendor '{v['name']}'"
-        vend = Vendor(name=str(v["name"]).strip(), contact=v.get("contact"), notes=v.get("notes"))
+        vend = Vendor(name=str(v["name"]).strip(), contact=v.get("contact"), notes=v.get("notes"),
+                      verified=_yes_no(v.get("verified", "no")) == "yes")
         for key in ("pqc_roadmap", "agility_commitment"):
             val = _yes_no(v.get(key, "unknown"))
             if val not in YES_NO_UNKNOWN:

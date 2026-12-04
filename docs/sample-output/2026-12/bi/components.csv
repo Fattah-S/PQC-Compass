@@ -1,4 +1,8 @@
 organization,assessment_date,asset_id,role,algorithm,family,status,quantum_ready,nist_level
+Nile Example Bank,2026-12-03,swift-gateway,protocol,TLS 1.2,TLS,vulnerable,false,0
+Nile Example Bank,2026-12-03,swift-gateway,key_exchange,RSA-2048,RSA,vulnerable,false,0
+Nile Example Bank,2026-12-03,swift-gateway,signature,RSA-2048,RSA,vulnerable,false,0
+Nile Example Bank,2026-12-03,swift-gateway,cipher,AES-256-GCM,AES,resistant,true,5
 Nile Example Bank,2026-12-03,online-banking,signature,RSA-2048,RSA,vulnerable,false,0
 Nile Example Bank,2026-12-03,online-banking,hash,SHA-256,SHA-2/3,resistant,true,2
 Nile Example Bank,2026-12-03,online-banking,protocol,TLS 1.1,TLS,broken,false,0
@@ -8,10 +12,6 @@ Nile Example Bank,2026-12-03,online-banking,key_exchange,X25519,ECDH,vulnerable,
 Nile Example Bank,2026-12-03,online-banking,cipher,AES-128-GCM,AES,resistant,true,1
 Nile Example Bank,2026-12-03,online-banking,cipher,AES-128-CBC,AES,resistant,true,1
 Nile Example Bank,2026-12-03,online-banking,key_exchange,RSA-2048,RSA,vulnerable,false,0
-Nile Example Bank,2026-12-03,swift-gateway,protocol,TLS 1.2,TLS,vulnerable,false,0
-Nile Example Bank,2026-12-03,swift-gateway,key_exchange,RSA-2048,RSA,vulnerable,false,0
-Nile Example Bank,2026-12-03,swift-gateway,signature,RSA-2048,RSA,vulnerable,false,0
-Nile Example Bank,2026-12-03,swift-gateway,cipher,AES-256-GCM,AES,resistant,true,5
 Nile Example Bank,2026-12-03,branch-vpn,protocol,IKEv1,IKE,broken,false,0
 Nile Example Bank,2026-12-03,branch-vpn,key_exchange,DH-1024,FFDH,broken,false,0
 Nile Example Bank,2026-12-03,branch-vpn,signature,RSA-2048,RSA,vulnerable,false,0

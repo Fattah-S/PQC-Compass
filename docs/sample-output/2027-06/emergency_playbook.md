@@ -8,7 +8,7 @@ Affected systems: **9** (plus 0 degraded, 3 unaffected). Estimated time to recov
 
 - **Incident lead (CISO or deputy):** declares the crypto incident, owns decisions and communication.
 - **Crypto/PKI lead:** confirms which algorithms are affected, prepares replacement keys/certificates.
-- **System owners:** execute the swaps below, in wave order. Owners: Channels Engineering (360 days of work), Network Ops (240 days of work), Payments (180 days of work), Core Systems (60 days of work), Security Engineering (60 days of work), Digital Channels (12 days of work), HR IT (10 days of work), Infrastructure (2 days of work).
+- **System owners:** execute the swaps below, in wave order. Owners: Channels Engineering (360 days of work), Network Ops (270 days of work), Payments (210 days of work), Core Systems (60 days of work), Security Engineering (60 days of work), Digital Channels (12 days of work), HR IT (10 days of work), Infrastructure (2 days of work).
 - **SOC:** watches for exploitation and for breakage after each change.
 - **Vendor management:** escalates to vendors of hard-coded systems; tracks fixed-release dates.
 - **Business continuity / communications:** customer, regulator and partner notices.
@@ -35,16 +35,16 @@ Affected systems: **9** (plus 0 degraded, 3 unaffected). Estimated time to recov
 | 4 | HR SaaS (email login) (`hr-saas`) | HR IT | low | 30 days | 10 | signature: RSA-2048 | Switch on appliance: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet. | Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy. |
 | 5 | Core banking database (`core-banking-db`) | Core Systems | high | 90 days | 60 | key_exchange: RSA-2048 | Switch: key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024. Use the hybrid stage of remediation.md if not done yet. | Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy. |
 | 6 | Internal issuing CA (`internal-pki`) | Security Engineering | high | 90 days | 60 | signature: RSA-4096 | Switch: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet. | Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy. |
-| 7 | Payments messaging gateway (`swift-gateway`) | Payments | high | beyond 90 days | 180 | protocol: TLS 1.2; key_exchange: RSA-2048; signature: RSA-2048 | Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Payments Vendor for a fixed release, then key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024; protocol: TLS 1.3 / IKEv2 / OpenSSH 9.9+ so the replacement algorithms can be negotiated; signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). | Not applicable until a fixed release exists; keep isolation until replaced. |
-| 8 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high | beyond 90 days | 240 | signature: RSA-2048 | Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Networks for a fixed release, then signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). | Not applicable until a fixed release exists; keep isolation until replaced. |
+| 7 | Payments messaging gateway (`swift-gateway`) | Payments | high | beyond 90 days | 210 | protocol: TLS 1.2; key_exchange: RSA-2048; signature: RSA-2048 | Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Payments Vendor for a fixed release, then key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024; protocol: TLS 1.3 / IKEv2 / OpenSSH 9.9+ so the replacement algorithms can be negotiated; signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). | Not applicable until a fixed release exists; keep isolation until replaced. |
+| 8 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high | beyond 90 days | 270 | signature: RSA-2048 | Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Networks for a fixed release, then signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). | Not applicable until a fixed release exists; keep isolation until replaced. |
 | 9 | ATM firmware signing (`atm-firmware`) | Channels Engineering | high | beyond 90 days | 360 | signature: ECDSA-P-256 | Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to the owner for a fixed release, then signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). | Not applicable until a fixed release exists; keep isolation until replaced. |
 
 ## Will fail the 72-hour target
 
 These systems cannot be changed by configuration; their fix depends on code, hardware or a vendor:
 
-- **Payments messaging gateway**: 180 days (crypto_agility=hardcoded: 180 days)
-- **Branch site-to-site VPN**: 240 days (crypto_agility=low: 60 days; hardware PQC support 'no': +180 days)
+- **Payments messaging gateway**: 210 days (crypto_agility=hardcoded: 180 days; vendor Example Payments Vendor PQC roadmap 'unknown': +30 days)
+- **Branch site-to-site VPN**: 270 days (crypto_agility=low: 60 days; hardware PQC support 'no': +180 days; vendor Example Networks PQC roadmap 'unknown': +30 days)
 - **ATM firmware signing**: 360 days (crypto_agility=hardcoded: 180 days; hardware PQC support 'no': +180 days)
 
 ## Planning assumptions
@@ -52,6 +52,7 @@ These systems cannot be changed by configuration; their fix depends on code, har
 - Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.
 - Hardware without PQC support adds no +180, update +30, unknown +30 days.
 - Vendor without a PQC roadmap adds no +120, unknown +30 days.
+- Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).
 - Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.
 - Replace these planning numbers with change times measured in your own exercises.
 

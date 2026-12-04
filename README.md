@@ -62,7 +62,7 @@ flowchart LR
 No Python, no server: download [`templates/PQC-Compass-Assessment.xlsx`](templates/PQC-Compass-Assessment.xlsx)
 and open it in Excel (2019 or later, or Microsoft 365) or LibreOffice.
 
-1. **Settings**: organisation, assessment date, assessment cycle.
+1. **Settings**: organisation, assessment date and cycle, sector, regulatory profile, risk appetite, quantum-computer scenario.
 2. **Systems**: one row per system (exposure, data lifetime, crypto-agility, criticality, owner, vendor, hardware).
 3. **Crypto**: one row per algorithm a system uses; pick role and algorithm from the dropdowns.
 4. Read **Dashboard** and **Results**.
@@ -124,7 +124,8 @@ pqc-compass assess examples/nile_bank.yaml         -o out/2026-12 --history out/
 pqc-compass assess examples/nile_bank_2027-06.yaml -o out/2027-06 --history out/history.json
 ```
 
-The second run shows readiness rising from **44.7% to 69.6%** and crypto-agility from **49.8 (level 3, Evaluated) to 65.9 (level 4, Migrating)** after the
+The second run shows component readiness rising from **44.7% to 69.6%** (risk-weighted 22.4% to 54.7%, critical
+systems 0% to 12.5%) and crypto-agility from **49.6 (level 3, Evaluated) to 65.5 (level 4, Migrating)** after the
 bank moves its web, API and VPN key exchange to hybrid ML-KEM. Sample outputs are in [`docs/sample-output/`](docs/sample-output/).
 
 ![Static dashboard](docs/dashboard.png)
@@ -200,14 +201,30 @@ ssl_ecdh_curve X25519MLKEM768:X25519:prime256v1;
 ## How the score works
 
 ```
-score = 100 × V × min(1, 0.40·L + 0.25·E + 0.20·A + 0.15·C + 0.15·P)
+base  = 0.40·L + 0.25·E + 0.20·A + 0.15·C          (weights sum to 1)
+score = 100 × V × (base + 0.15·P·(1 − base))
 ```
 
 - **V**: algorithm vulnerability. A gate, so quantum-safe crypto scores 0. Key exchange counts more than signatures
   because recorded traffic can be decrypted later.
-- **L**: Mosca's inequality, `(data lifetime + migration time) / years to CRQC` (default horizon 2035, `--crqc-year`).
+- **L**: Mosca's inequality, `(data lifetime + migration time) / years to CRQC`. The CRQC year is a threat scenario
+  (early 2030, moderate 2035, late 2040 or any year), set separately from regulatory deadlines.
 - **E**: exposure. **A**: crypto-agility. **C**: criticality.
-- **P**: no forward secrecy (static RSA key exchange). One stolen private key decrypts every recorded session.
+- **P**: no forward secrecy (static RSA key exchange). One stolen private key decrypts every recorded session. It
+  takes a share of the remaining headroom, so the score never saturates before every factor is at its maximum.
+
+**Three readiness measures, not one.** Component readiness is easy to read but flattered by symmetric crypto
+(80 AES + 20 RSA = 80%). The report also shows the share of *critical systems* whose asymmetric crypto is
+quantum-safe, a *risk-weighted* readiness (criticality × exposure × role), and the **critical blockers** by name.
+In the example bank's second run: 69.6% of components, 54.7% risk-weighted, 12.5% of critical systems.
+
+**Regulatory profiles.** Roadmap deadlines follow a profile: `reference` (default, not a legal requirement),
+`us-federal`, `us-nss` (CNSA 2.0), `eu`, `uk`, `canada`, `australia`, `uae`, plus sector, risk appetite and your
+regulator's own dates (`organization.deadlines`). Each system is flagged when its migration estimate passes its
+deadline.
+
+**Claims need evidence.** A vendor or device "supports PQC" counts in full only once verified
+(`pqc_support_verified`, vendor `verified`); until then it gets no more credit than "unknown" and shows as a blocker.
 
 **Forward secrecy is not quantum safety.** ECDHE stops a stolen server key from decrypting old traffic, but it is
 elliptic-curve, so a quantum computer can still solve each recorded key exchange. Only hybrid ML-KEM
@@ -222,9 +239,9 @@ Full rules, weights and references: [`docs/methodology.md`](docs/methodology.md)
 | 0 | Foundation: inventory, owners, governance, resolve unknowns | +3 months |
 | 1 | Quick wins: remove crypto broken today (TLS 1.0/1.1, SHA-1, 3DES, RSA-1024) | +6 months |
 | 2 | Interim protection: isolate, tunnel and track exceptions for at-risk systems that can't migrate soon | +6 months |
-| 3 | Key establishment: hybrid ML-KEM (X25519MLKEM768) for TLS, VPN, SSH | end of 2029 |
-| 4 | Data at rest, applications, crypto-agility | end of 2030 |
-| 5 | Signatures and PKI: ML-DSA, SLH-DSA, LMS/XMSS | end of 2031 (all by 2035) |
+| 3 | Key establishment: hybrid ML-KEM (X25519MLKEM768) for TLS, VPN, SSH | profile date (reference: end of 2029) |
+| 4 | Data at rest, applications, crypto-agility | profile date (reference: end of 2030) |
+| 5 | Signatures and PKI: ML-DSA, SLH-DSA, LMS/XMSS | profile date (reference: end of 2031; all by 2035) |
 
 ### Hardware, MACsec and VPN preshared keys
 

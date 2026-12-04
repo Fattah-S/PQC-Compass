@@ -1,5 +1,8 @@
 """Phased migration roadmap generator.
 
+Target dates come from the regulatory profile (core/regulatory.py): the jurisdiction's
+milestones, moved earlier for a low risk appetite, or the organisation's own dates.
+
 Phases follow the order recommended by NIST IR 8547 and OMB M-26-15:
 discover and govern first, fix what is broken today, then protect key
 establishment (harvest-now-decrypt-later), then data at rest, and finally
@@ -16,6 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from .classifier import Classification, QuantumStatus, Role
+from .regulatory import Regulation, resolve
 from .risk_engine import Assessment, AssetRisk
 
 
@@ -58,7 +62,7 @@ class _PhaseSpec:
     key: str
     title: str
     goal: str
-    target: Callable[[dt.date], str]
+    target: Callable[[dt.date, Regulation], str]
     requirements: list[str]
     exit_criteria: str
     scope: Callable[[Classification], bool]          # which components this phase measures
@@ -79,7 +83,7 @@ PHASES: list[_PhaseSpec] = [
     _PhaseSpec(
         "foundation", "Foundation: inventory, ownership and governance",
         "Know every place cryptography is used, who owns it, and resolve anything the rules could not classify.",
-        lambda d: _months(d, 3),
+        lambda d, reg: _months(d, 3),
         [
             "Name an executive sponsor and a PQC migration lead (OMB M-26-15 asks for governance beyond the CIO/CISO).",
             "Assign an owner to every asset in the inventory.",
@@ -96,7 +100,7 @@ PHASES: list[_PhaseSpec] = [
     _PhaseSpec(
         "quick-wins", "Quick wins: remove crypto that is broken today",
         "Eliminate classically broken algorithms and protocols (TLS 1.0/1.1, SHA-1, 3DES, RC4, RSA-1024, ...).",
-        lambda d: _months(d, 6),
+        lambda d, reg: _months(d, 6),
         [
             "Disable SSL/TLS < 1.2 and IKEv1 on every endpoint.",
             "Replace SHA-1/MD5 signatures and hashes with SHA-256 or stronger.",
@@ -114,9 +118,9 @@ PHASES: list[_PhaseSpec] = [
     _PhaseSpec(
         "key-establishment", "Key establishment: stop harvest-now-decrypt-later",
         "Move every key exchange to hybrid or pure ML-KEM, starting with internet-facing systems that carry long-lived data.",
-        lambda d: "2029-12-31",
+        lambda d, reg: reg.key_establishment.isoformat(),
         [
-            "Upgrade endpoints to TLS 1.3 (required for US agencies by 2 Jan 2030).",
+            "Upgrade endpoints to TLS 1.3 (US federal agencies: required by 2 Jan 2030).",
             "Enable and prefer the hybrid group X25519MLKEM768 (OpenSSL 3.5+, BoringSSL, modern browsers, major CDNs).",
             "VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.",
             "SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).",
@@ -140,7 +144,7 @@ PHASES: list[_PhaseSpec] = [
     _PhaseSpec(
         "data-and-agility", "Data at rest, applications and crypto-agility",
         "Make stored data and application crypto quantum-resistant and easy to change.",
-        lambda d: "2030-12-31",
+        lambda d, reg: (reg.milestones.get("data") or reg.complete).isoformat(),
         [
             "Use AES-256 for data that must stay confidential for 10+ years.",
             "Wrap data-encryption keys with ML-KEM or keep them in a PQC-capable KMS/HSM.",
@@ -155,12 +159,13 @@ PHASES: list[_PhaseSpec] = [
     _PhaseSpec(
         "signatures-pki", "Signatures and PKI",
         "Migrate certificates, CAs and code/firmware signing to post-quantum signatures.",
-        lambda d: "2031-12-31",
+        lambda d, reg: reg.signatures.isoformat(),
         [
             "Stand up a test PKI issuing ML-DSA (FIPS 204) certificates; check client support.",
             "Use LMS/XMSS (SP 800-208) or SLH-DSA (FIPS 205) for firmware and code signing roots.",
             "Shorten certificate lifetimes and automate renewal (ACME) so the switch is a config change.",
-            "Plan root/intermediate CA rollover; all RSA/ECC is disallowed after 2035 (NIST IR 8547).",
+            ("Plan root/intermediate CA rollover before the completion milestone of your regulatory profile "
+            "(NIST IR 8547: RSA/ECC disallowed after 2035)."),
         ],
         "Every signature component is quantum-resistant.",
         scope=lambda c: c.role == Role.SIGNATURE,
@@ -181,6 +186,7 @@ _ISSUE_PHASE = {
 
 def build_roadmap(assessment: Assessment) -> list[Phase]:
     date = assessment.inventory.assessment_date
+    reg = assessment.regulation or resolve(today=date)
     phases: list[Phase] = []
     for n, spec in enumerate(PHASES):
         scope = [c for r in assessment.risks for c in r.asset.components if spec.scope(c)]
@@ -208,7 +214,7 @@ def build_roadmap(assessment: Assessment) -> list[Phase]:
             for it in items:
                 it.action += " Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md."
         phases.append(Phase(
-            number=n, key=spec.key, title=spec.title, goal=spec.goal, target=spec.target(date),
+            number=n, key=spec.key, title=spec.title, goal=spec.goal, target=spec.target(date, reg),
             requirements=spec.requirements, exit_criteria=spec.exit_criteria,
             progress_pct=round(100 * ready / len(scope), 1) if scope else 100.0,
             in_scope=len(scope), ready=ready, items=items,

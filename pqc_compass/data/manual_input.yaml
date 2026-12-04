@@ -50,6 +50,9 @@
 #
 # hardware_pqc_support (optional): yes | update | no | unknown - can this device do PQC
 #   (yes), after a vendor firmware/software release (update), or only by replacement (no)?
+# pqc_support_verified (optional): yes once someone checked the claim (firmware/software version,
+#   PQC configuration actually enabled, crypto module validation such as FIPS 140-3). Until then a
+#   "yes" or "update" gets no more credit than "unknown information" and appears as a blocker.
 # end_of_support (optional): vendor end-of-support date, YYYY-MM-DD.
 # replacement_cost (optional): number in any currency, used for the budget per year.
 #   Together they produce the hardware replacement plan in roadmap.md.
@@ -65,7 +68,17 @@
 
 organization:
   name: Your Organization
-  sector: ""                     # finance, health, government, telecom ...
+  sector: ""                     # financial, government, defense, critical-infrastructure, telecom, health, technology, other
+  # Regulatory profile for roadmap dates: reference (default, not a legal requirement) | us-federal | us-nss
+  #   | eu | uk | canada | australia | uae. Confirm the dates with your regulator.
+  jurisdiction: reference
+  risk_appetite: medium          # low (plan for the early threat, targets a year early) | medium | high
+  # When a quantum computer may break RSA/ECC (Mosca's z). A threat estimate, not a legal date:
+  crqc_scenario: moderate        # early (2030) | moderate (2035) | late (2040); or set crqc_year: 2033
+  # deadlines:                   # your regulator's dates override the profile
+  #   key_establishment: 2030-12-31
+  #   signatures: 2032-12-31
+  #   complete: 2035-12-31
   assessment_date: 2026-12-03    # YYYY-MM-DD; change it on every re-assessment
 
 # vendors (optional): suppliers whose products carry crypto for your systems (third-party risk).
@@ -79,6 +92,7 @@ vendors:
     pqc_roadmap: unknown
     pqc_available: null
     agility_commitment: unknown
+    verified: no                 # yes once the roadmap claim was checked (release notes, own test, CMVP)
     support_until: null
     contract_renewal: null
 

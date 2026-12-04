@@ -170,7 +170,11 @@ def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConf
     s_ = assessment.summary()
     files["xlsx"] = write_xlsx(tables, out / "results.xlsx", {
         "Organization": s_["organization"], "Assessment date": s_["assessment_date"],
-        "Quantum readiness (%)": s_["readiness_pct"], "Quantum risk removed (%)": s_["risk_reduction_pct"],
+        "Quantum readiness, components (%)": s_["readiness_pct"],
+        "Critical systems ready (%)": s_["critical_readiness_pct"], "Risk-weighted readiness (%)": s_["weighted_readiness_pct"],
+        "Critical blockers": s_["critical_blockers"], "Quantum risk removed (%)": s_["risk_reduction_pct"],
+        "Threat horizon (CRQC year, scenario)": f"{assessment.regulation.crqc_year} ({assessment.regulation.crqc_scenario})",
+        "Regulatory profile": assessment.regulation.profile.name,
         "Crypto-agility score": agility.score, "Maturity level": f"{agility.level} {agility.level_name}",
         "Systems": s_["assets"], "Systems at HNDL risk": s_["mosca_at_risk_assets"],
         "Time to recover if RSA/ECC broke (days)": sims["crqc"].time_to_recover_days,

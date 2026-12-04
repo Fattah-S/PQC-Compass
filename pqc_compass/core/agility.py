@@ -11,7 +11,9 @@ every assessment cycle: Discover -> CBOM -> Evaluate -> Prioritize -> Remediate 
 Per system (0-100), weighted:
 
 * configurability (35%): crypto_agility field (config change ... hard-coded)
-* PQC capability (25%): hybrid/PQC already in use, or hardware/platform able to do it
+* PQC capability (25%): hybrid/PQC already in use, or hardware/platform able to do it. A "yes" or
+  "update" from a vendor counts in full only once verified (version, configuration, crypto module);
+  an unverified claim is worth no more than no information (0.5)
 * negotiation (15%): protocols that can negotiate new algorithms (TLS 1.3, IKEv2, SSH, EAP-TLS 1.3)
 * hygiene (15%): no algorithms that are already broken
 * visibility (10%): owner and platform known, crypto measured by a scanner
@@ -35,6 +37,8 @@ from .risk_engine import CRITICALITY_FACTOR, Assessment, AssetRisk
 
 CONFIGURABILITY = {"high": 1.0, "medium": 0.6, "low": 0.3, "hardcoded": 0.0}
 HW_CAPABILITY = {"yes": 1.0, "update": 0.6, "unknown": 0.3, "no": 0.0}
+#: Credit for a positive PQC claim nobody has checked yet: the same as having no information.
+UNVERIFIED_CAP = 0.5
 NEGOTIATING_PROTOCOLS = {"TLS", "IKE", "SSH", "EAP-TLS", "MACsec"}
 # Hard problem behind each PQC family. Relying on one problem for everything is itself an agility risk.
 PQC_BASIS = {"ML-KEM": "lattice", "ML-DSA": "lattice", "FN-DSA": "lattice", "NTRU Prime": "lattice", "FrodoKEM": "lattice",
@@ -95,12 +99,17 @@ def asset_agility(r: AssetRisk, vendor=None) -> AssetAgility:
         capability = 1.0
     elif a.hardware_pqc_support:
         capability = HW_CAPABILITY[a.hardware_pqc_support]
+        if a.hardware_pqc_support in ("yes", "update") and not a.pqc_support_verified:
+            capability = min(capability, UNVERIFIED_CAP)
+            blockers.append("PQC support claimed but not verified (check version, configuration and crypto module)")
     elif vendor is not None and vendor.assessed and vendor.pqc_roadmap in ("yes", "no"):
-        capability = 0.7 if vendor.pqc_roadmap == "yes" else 0.2
+        capability = (0.7 if vendor.verified else UNVERIFIED_CAP) if vendor.pqc_roadmap == "yes" else 0.2
     else:
         capability = 0.5
     if vendor is not None and (not vendor.assessed or vendor.pqc_roadmap != "yes"):
         blockers.append(f"Vendor has no confirmed PQC roadmap: {vendor.name}")
+    elif vendor is not None and not vendor.verified:
+        blockers.append(f"Vendor PQC roadmap not verified: {vendor.name}")
     if a.hardware_pqc_support == "no":
         blockers.append("Hardware cannot do PQC (replacement needed)")
     elif a.hardware_pqc_support == "unknown":

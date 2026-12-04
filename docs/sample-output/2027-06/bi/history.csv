@@ -1,3 +1,3 @@
-organization,assessment_date,readiness_pct,risk_reduction_pct,assets_ready_pct,total_risk_score,agility_score,agility_level
-Nile Example Bank,2026-12-03,44.7,10.1,0.0,817.6,49.8,3
-Nile Example Bank,2027-06-03,69.6,33.7,25.0,604.7,65.9,4
+organization,assessment_date,readiness_pct,risk_reduction_pct,critical_readiness_pct,weighted_readiness_pct,assets_ready_pct,total_risk_score,agility_score,agility_level
+Nile Example Bank,2026-12-03,44.7,10.2,0.0,22.4,0.0,802.7,49.6,3
+Nile Example Bank,2027-06-03,69.6,33.9,12.5,54.7,25.0,598.3,65.5,4

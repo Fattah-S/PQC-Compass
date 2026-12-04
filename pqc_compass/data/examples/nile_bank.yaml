@@ -2,6 +2,10 @@
 organization:
   name: Nile Example Bank
   sector: finance
+  # Regulatory profile: reference (default) | us-federal | us-nss | eu | uk | canada | australia | uae
+  jurisdiction: reference
+  risk_appetite: medium        # low | medium | high: default threat scenario and how early internal targets are
+  crqc_scenario: moderate      # when a quantum computer may break RSA/ECC: early 2030 | moderate 2035 | late 2040
   assessment_date: 2026-12-03
 vendors:
 - name: Example Networks

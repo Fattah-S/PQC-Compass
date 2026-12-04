@@ -5,8 +5,12 @@
     "assets": 12,
     "crypto_components": 47,
     "readiness_pct": 44.7,
+    "critical_readiness_pct": 0.0,
+    "weighted_readiness_pct": 22.4,
+    "critical_blockers": 7,
+    "deadline_at_risk_assets": 4,
     "assets_ready_pct": 0.0,
-    "risk_reduction_pct": 10.1,
+    "risk_reduction_pct": 10.2,
     "mosca_at_risk_assets": 5,
     "no_forward_secrecy_assets": 2,
     "status_counts": {
@@ -23,7 +27,7 @@
       "low": 1,
       "none": 0
     },
-    "total_risk_score": 817.6
+    "total_risk_score": 802.7
   },
   "config": {
     "crqc_year": 2035,
@@ -39,7 +43,120 @@
     "v_hybrid": 0.0,
     "v_resistant": 0.0
   },
+  "regulation": {
+    "jurisdiction": "reference",
+    "profile": "Reference timeline (no jurisdiction selected)",
+    "authority": "PQC-Compass",
+    "status": "Not a legal requirement: built from NIST IR 8547 (quantum-vulnerable algorithms deprecated 2030, disallowed 2035). Select your jurisdiction or enter your regulator's dates.",
+    "sector": "financial",
+    "risk_appetite": "medium",
+    "crqc_scenario": "moderate",
+    "crqc_year": 2035,
+    "crqc_rationale": "Around 2035: experts rate a CRQC 'quite possible (28-49%)' within ten years of 2025 (GRI Quantum Threat Timeline Report 2025).",
+    "milestones": {
+      "plan": null,
+      "key_establishment": "2029-12-31",
+      "data": "2030-12-31",
+      "signatures": "2031-12-31",
+      "complete": "2035-12-31"
+    },
+    "overridden": [],
+    "sources": [
+      "NIST IR 8547 (final): Transition to Post-Quantum Cryptography Standards"
+    ],
+    "notes": [
+      "Sector 'financial' is usually treated as critical or high-risk: expect your sector regulator to ask for the earlier milestones; check its own PQC guidance."
+    ]
+  },
   "assets": [
+    {
+      "asset_id": "swift-gateway",
+      "name": "Payments messaging gateway",
+      "type": "application",
+      "owner": "Payments",
+      "exposure": "partner",
+      "data_lifetime_years": 10.0,
+      "crypto_agility": "hardcoded",
+      "criticality": "high",
+      "score": 93.6,
+      "priority": "critical",
+      "worst_status": "vulnerable",
+      "readiness_pct": 25.0,
+      "mosca_at_risk": true,
+      "no_forward_secrecy": true,
+      "migration_years_estimate": 6,
+      "factors": {
+        "vulnerability": 1.0,
+        "lifetime": 1.0,
+        "exposure": 0.7,
+        "agility": 1.0,
+        "criticality": 1.0
+      },
+      "findings": [
+        {
+          "asset_id": "swift-gateway",
+          "role": "key_exchange",
+          "algorithm": "No forward secrecy",
+          "status": "vulnerable",
+          "reason": "Static key exchange (RSA key transport or static (EC)DH): anyone who records the traffic and later obtains the server's private key (theft, legal demand, or a quantum computer) can decrypt every past session.",
+          "recommendation": "Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer.",
+          "references": [
+            "NIST SP 800-52 Rev.2 (TLS 1.2 servers should prefer ephemeral key exchange; TLS 1.3 requires it)"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "protocol",
+          "algorithm": "TLS 1.2",
+          "status": "vulnerable",
+          "reason": "TLS 1.2 cannot negotiate the standard hybrid PQC key exchange.",
+          "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
+          "references": [
+            "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "key_exchange",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        },
+        {
+          "asset_id": "swift-gateway",
+          "role": "signature",
+          "algorithm": "RSA-2048",
+          "status": "vulnerable",
+          "reason": "RSA is broken by Shor's algorithm at any key size.",
+          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
+          "references": [
+            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
+          ]
+        }
+      ],
+      "interim_controls": [
+        "Isolate the system: put it in its own network segment and allow-list who and what can reach it.",
+        "Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.",
+        "Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.",
+        "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
+        "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": true,
+      "critical": true,
+      "blockers": [
+        "crypto agility hardcoded",
+        "vendor PQC roadmap unknown",
+        "migration estimate passes the 2029-12-31 deadline"
+      ],
+      "compensating_controls_applied": [],
+      "platform": "java",
+      "tls_issues": []
+    },
     {
       "asset_id": "online-banking",
       "name": "Online banking portal",
@@ -49,7 +166,7 @@
       "data_lifetime_years": 10.0,
       "crypto_agility": "medium",
       "criticality": "high",
-      "score": 100.0,
+      "score": 91.5,
       "priority": "critical",
       "worst_status": "broken",
       "readiness_pct": 33.3,
@@ -148,6 +265,12 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [
+        "crypto already broken today"
+      ],
       "compensating_controls_applied": [],
       "platform": "nginx",
       "tls_issues": [
@@ -212,86 +335,6 @@
           "fix": "If passive security tools need cleartext, enable the inspection device's decrypt mirror port instead of giving them server private keys."
         }
       ]
-    },
-    {
-      "asset_id": "swift-gateway",
-      "name": "Payments messaging gateway",
-      "type": "application",
-      "owner": "Payments",
-      "exposure": "partner",
-      "data_lifetime_years": 10.0,
-      "crypto_agility": "hardcoded",
-      "criticality": "high",
-      "score": 100.0,
-      "priority": "critical",
-      "worst_status": "vulnerable",
-      "readiness_pct": 25.0,
-      "mosca_at_risk": true,
-      "no_forward_secrecy": true,
-      "migration_years_estimate": 6,
-      "factors": {
-        "vulnerability": 1.0,
-        "lifetime": 1.0,
-        "exposure": 0.7,
-        "agility": 1.0,
-        "criticality": 1.0
-      },
-      "findings": [
-        {
-          "asset_id": "swift-gateway",
-          "role": "key_exchange",
-          "algorithm": "No forward secrecy",
-          "status": "vulnerable",
-          "reason": "Static key exchange (RSA key transport or static (EC)DH): anyone who records the traffic and later obtains the server's private key (theft, legal demand, or a quantum computer) can decrypt every past session.",
-          "recommendation": "Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer.",
-          "references": [
-            "NIST SP 800-52 Rev.2 (TLS 1.2 servers should prefer ephemeral key exchange; TLS 1.3 requires it)"
-          ]
-        },
-        {
-          "asset_id": "swift-gateway",
-          "role": "protocol",
-          "algorithm": "TLS 1.2",
-          "status": "vulnerable",
-          "reason": "TLS 1.2 cannot negotiate the standard hybrid PQC key exchange.",
-          "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
-          "references": [
-            "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
-          ]
-        },
-        {
-          "asset_id": "swift-gateway",
-          "role": "key_exchange",
-          "algorithm": "RSA-2048",
-          "status": "vulnerable",
-          "reason": "RSA is broken by Shor's algorithm at any key size.",
-          "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
-          "references": [
-            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
-        },
-        {
-          "asset_id": "swift-gateway",
-          "role": "signature",
-          "algorithm": "RSA-2048",
-          "status": "vulnerable",
-          "reason": "RSA is broken by Shor's algorithm at any key size.",
-          "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
-          "references": [
-            "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
-        }
-      ],
-      "interim_controls": [
-        "Isolate the system: put it in its own network segment and allow-list who and what can reach it.",
-        "Remove direct internet/partner exposure: front it with a PQC-capable gateway or reverse proxy (TLS 1.3 + X25519MLKEM768) so traffic crossing untrusted networks is protected.",
-        "Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.",
-        "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
-        "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
-      ],
-      "compensating_controls_applied": [],
-      "platform": "java",
-      "tls_issues": []
     },
     {
       "asset_id": "branch-vpn",
@@ -379,6 +422,16 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": true,
+      "critical": true,
+      "blockers": [
+        "crypto already broken today",
+        "crypto agility low",
+        "hardware PQC support no",
+        "vendor PQC roadmap no",
+        "migration estimate passes the 2029-12-31 deadline"
+      ],
       "compensating_controls_applied": [],
       "platform": "appliance",
       "tls_issues": []
@@ -424,6 +477,13 @@
         "Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.",
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": true,
+      "critical": true,
+      "blockers": [
+        "crypto agility low",
+        "migration estimate passes the 2029-12-31 deadline"
       ],
       "compensating_controls_applied": [],
       "platform": null,
@@ -477,6 +537,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "haproxy",
       "tls_issues": []
@@ -533,6 +597,12 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [
+        "hardware PQC support claimed, not verified"
+      ],
       "compensating_controls_applied": [],
       "platform": "macsec",
       "tls_issues": []
@@ -578,6 +648,12 @@
         "Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [
+        "crypto agility low"
+      ],
       "compensating_controls_applied": [],
       "platform": null,
       "tls_issues": []
@@ -622,6 +698,14 @@
         "Isolate the system: put it in its own network segment and allow-list who and what can reach it.",
         "Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      ],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": true,
+      "critical": true,
+      "blockers": [
+        "crypto agility hardcoded",
+        "hardware PQC support no",
+        "migration estimate passes the 2031-12-31 deadline"
       ],
       "compensating_controls_applied": [],
       "platform": null,
@@ -673,6 +757,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": null,
       "tls_issues": []
@@ -714,6 +802,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "appliance",
       "tls_issues": []
@@ -753,6 +845,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": null,
       "tls_issues": []
@@ -794,6 +890,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "openssh",
       "tls_issues": []

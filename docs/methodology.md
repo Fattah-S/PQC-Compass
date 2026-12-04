@@ -59,13 +59,24 @@ ML-DSA-44/65/87 = 2/3/5, AES-128/192/256 = 1/3/5). Quantum-vulnerable algorithms
 ## 3. Risk score (`core/risk_engine.py`)
 
 ```
-score = 100 × V × min(1, 0.40·L + 0.25·E + 0.20·A + 0.15·C + 0.15·P)
+base    = 0.40·L + 0.25·E + 0.20·A + 0.15·C            (the four weights sum to exactly 1, checked in code)
+context = base + 0.15·P·(1 − base)                       (no forward secrecy takes 15% of the remaining headroom)
+score   = 100 × V × context
 ```
+
+Why this form. An earlier version added P as a fifth weight inside `min(1, …)`, so the weights summed to 115% and
+the cap did the rest. Over every combination of factor values that version hit the cap in 38 of 2,016 cases (all
+of them systems without forward secrecy), so different systems collapsed to the same 100. With the base weights
+summing to 1 and P applied to the remaining headroom, the context reaches 1 only when every factor is at its
+maximum (2 of 2,016 cases), the score is strictly monotonic in every factor, and P always adds risk without
+saturating. `tests/test_scoring_model.py` checks this over the whole grid and checks the ordering on ten realistic
+systems (static-RSA login above ECDHE login above an internal HR portal; quantum-safe systems at 0; a hard-coded
+payments system above an agile one; an RSA-wrapped archive flagged for harvest-now-decrypt-later).
 
 | Factor | Values | Why |
 |---|---|---|
 | **V** vulnerability (gate) | broken 1.0 · vulnerable key exchange / protocol / cipher 1.0 · vulnerable signature 0.75 · unknown 0.6 · hybrid/resistant 0 | Quantum-safe crypto has no quantum risk however exposed it is. Confidentiality failures are already exploitable by *harvest-now-decrypt-later*; signatures only fail once a CRQC exists. V is the worst component of the system. |
-| **L** data-lifetime pressure | `min(1, (x + y) / z)` | Mosca's inequality. x = years the data must stay secret, y = migration time from crypto-agility (high 1, medium 2, low 4, hard-coded 6 years), z = years until the planning horizon (`--crqc-year`, default 2035 = NIST disallow date). |
+| **L** data-lifetime pressure | `min(1, (x + y) / z)` | Mosca's inequality. x = years the data must stay secret, y = migration time from crypto-agility (high 1, medium 2, low 4, hard-coded 6 years), z = years until a CRQC is assumed to exist (threat scenario, section 3c). The cap here is intended: once x + y ≥ z the data is fully exposed. |
 | **E** exposure | internet 1.0 · partner 0.7 · internal 0.4 · isolated 0.15 | Exposed traffic is easier to record. |
 | **A** agility difficulty | high 0.2 · medium 0.5 · low 0.8 · hard-coded 1.0 | Hard-to-change systems must start first. |
 | **C** criticality | high 1.0 · medium 0.6 · low 0.3 | Business impact. |
@@ -77,7 +88,41 @@ Priority bands: **critical** ≥ 70, **high** ≥ 50, **medium** ≥ 30, **low**
 exchange, cipher) is broken or vulnerable *and* x + y > z. Traffic recorded today could be read before the
 system is migrated.
 
-All weights are fields of `RiskConfig` and can be changed in code. Document any change with the results.
+All weights are fields of `RiskConfig` and can be changed in code; the four base weights must sum to 1 or the
+configuration is rejected. Document any change with the results.
+
+### 3c. Threat horizon and regulatory deadlines are separate (`core/regulatory.py`)
+
+Two dates are often mixed up. **When a CRQC may exist** is a threat estimate and goes into Mosca's inequality.
+**When a regulator expects the migration to be done** depends on jurisdiction and sector and goes into roadmap
+targets, hardware and vendor "needed by" dates and the deadline-at-risk flag. Neither moves the other.
+
+| Threat scenario (`crqc_scenario`) | CRQC year | Basis |
+|---|---|---|
+| early | 2030 | Tail-risk planning; the horizon behind the most aggressive public deadlines (Australia, CNSA 2.0 networking) |
+| moderate (default) | 2035 | GRI Quantum Threat Timeline Report 2025: a CRQC is "quite possible (28-49%)" within 10 years |
+| late | 2040 | Same report: "likely (51-70%)" within 15 years. Accepts the risk of the earlier scenarios |
+
+`crqc_year` sets any other year. The risk appetite picks the default scenario: low → early, medium and high →
+moderate (a high appetite is not a reason to assume the threat comes later than experts expect).
+
+| Regulatory profile (`jurisdiction`) | Key establishment | Signatures | Complete | Status |
+|---|---|---|---|---|
+| reference (default) | 2029-12-31 | 2031-12-31 | 2035-12-31 | Not a legal requirement; built from NIST IR 8547 |
+| us-federal | 2029-12-31 | 2031-12-31 | 2035-12-31 | NIST IR 8547, OMB; TLS 1.3 by 2 Jan 2030 |
+| us-nss | 2030-12-31 | 2030-12-31 | 2033-12-31 | NSA CNSA 2.0 (networking and firmware signing 2030; web, cloud, OS 2033; all NSS 2035) |
+| eu | 2030-12-31 | 2035-12-31 | 2035-12-31 | Coordinated Implementation Roadmap (June 2025): start by end 2026, high-risk by end 2030 |
+| uk | 2031-12-31 | 2035-12-31 | 2035-12-31 | NCSC: discovery and plan by 2028, priority migrations by 2031, all by 2035 |
+| canada | 2031-12-31 | 2035-12-31 | 2035-12-31 | Government of Canada roadmap: high priority by 2031, rest by 2035 |
+| australia | 2030-12-31 | 2030-12-31 | 2030-12-31 | ASD ISM: stop traditional asymmetric cryptography by end 2030 |
+| uae | reference dates | | | National Encryption Policy (Nov 2025) requires approved transition plans for government entities; no completion dates published |
+
+A low risk appetite sets internal targets one year ahead of the regulatory dates. `organization.deadlines`
+(`plan`, `key_establishment`, `data`, `signatures`, `complete`) overrides any milestone with your regulator's date;
+the sector is recorded and flags when a sector regulator usually expects the earlier milestones. Each system gets
+`needed_by` (key-establishment date if confidentiality crypto is open, else the signature date, else completion)
+and `deadline_at_risk` when assessment date + migration estimate passes it. The profiles are a starting point:
+confirm the dates with your regulator.
 
 ### 3b. Forward secrecy vs harvest-now-decrypt-later
 
@@ -124,7 +169,10 @@ so the system stays in the register until it is really migrated.
 
 | Metric | Definition |
 |---|---|
-| **Quantum readiness %** | Share of all crypto components that are `resistant` or `hybrid`. |
+| **Quantum readiness %** (components) | Share of all crypto components that are `resistant` or `hybrid`. Easy to understand, but symmetric crypto inflates it: 80 AES-256 and 20 RSA components read as 80%. |
+| **Critical systems ready %** | Share of critical systems (criticality high, or type `pki` / `code_signing`) whose asymmetric crypto (key exchange, signature, protocol) is all ready. |
+| **Risk-weighted readiness %** | Components weighted by system criticality × exposure × role (asymmetric 1.0, symmetric/hash/MAC 0.25). The 80/20 example reads 50%. |
+| **Critical blockers** | Critical systems with quantum-vulnerable asymmetric crypto and at least one reason it cannot simply be switched: broken crypto, low or hard-coded agility, hardware without (verified) PQC support, a vendor without a verified roadmap, a migration estimate past the deadline, or unclassified algorithms. Listed by name with the reasons. |
 | **Quantum risk removed %** | `1 − Σ score / Σ worst-case score`, where worst case is each system with V = 1. Reaches 100% only when no quantum-vulnerable crypto is left. |
 | **Systems fully ready %** | Systems whose every component is ready. |
 | **Phase progress %** | Per roadmap phase, ready components in that phase's scope (see below). |
@@ -142,12 +190,11 @@ Work items inside a phase are sorted by system risk score.
 | 0 | Foundation: inventory, ownership, governance | all components known (not `unknown`) | assessment + 3 months |
 | 1 | Quick wins: remove crypto broken today | no `broken` component | assessment + 6 months |
 | 2 | Interim protection until migration | at-risk, hard-to-migrate systems that list applied `compensating_controls` | assessment + 6 months |
-| 3 | Key establishment (HNDL) | protocol + key-exchange components ready | 31 Dec 2029 (before 2030 deprecation and TLS 1.3 deadline) |
-| 4 | Data at rest, applications, crypto-agility | cipher/hash/mac components ready; refactor hard-coded/low-agility systems with score ≥ 30 | 31 Dec 2030 |
-| 5 | Signatures and PKI | signature components ready | 31 Dec 2031 (M-26-15 signature phase); everything by 2035 |
+| 3 | Key establishment (HNDL) | protocol + key-exchange components ready | profile `key_establishment` (reference: 31 Dec 2029) |
+| 4 | Data at rest, applications, crypto-agility | cipher/hash/mac components ready; refactor hard-coded/low-agility systems with score ≥ 30 | profile `data` (reference: 31 Dec 2030) |
+| 5 | Signatures and PKI | signature components ready | profile `signatures` (reference: 31 Dec 2031) |
 
-The dates mirror US federal deadlines because they are the most concrete public timeline. Other organisations
-can treat them as a reference and adjust.
+Dates come from the regulatory profile (section 3c), not from one country's rules.
 
 ## 6. TLS configuration and cipher suites (`core/tls_profile.py`)
 
@@ -245,6 +292,16 @@ TLS-inspection proxies. Windows steps rely on secondary reporting of Microsoft's
 Microsoft Learn before production.
 
 ## 8. Hardware gaps, MACsec and preshared keys
+
+### Verifying PQC claims
+
+A vendor's "yes, it supports PQC" is a claim until someone checks the firmware/software version, the PQC
+configuration actually enabled and the crypto module (for example its FIPS 140-3 validation). So
+`hardware_pqc_support: yes|update` and a vendor `pqc_roadmap: yes` count in full only with
+`pqc_support_verified: yes` / vendor `verified: yes`. Until then: the agility PQC-capability factor is capped at
+0.5 (the same as no information), the break simulation plans the system like `unknown` (+30 days), the hardware
+plan lists it as "verify", the vendor is rated at least medium with an evidence request, and on a critical system
+it is a blocker. Components measured by `scan-tls` are evidence in themselves.
 
 ### Hardware PQC-support gaps (`core/hardware.py`)
 

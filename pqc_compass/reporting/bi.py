@@ -34,7 +34,9 @@ def build_tables(assessment, phases, hardware=None, agility=None, sims=None, ven
             "priority": r.priority, "readiness_pct": round(r.readiness * 100, 1), "worst_status": r.worst_status.value,
             "hndl_at_risk": r.mosca_at_risk, "no_forward_secrecy": r.no_pfs,
             "agility_score": ag.score if ag else None, "interim_needed": r.needs_interim, "interim_applied": r.interim_applied,
-            "hardware_pqc_support": a.hardware_pqc_support or "",
+            "hardware_pqc_support": a.hardware_pqc_support or "", "pqc_support_verified": a.pqc_support_verified,
+            "critical": r.critical, "needed_by": r.needed_by.isoformat() if r.needed_by else "",
+            "deadline_at_risk": r.deadline_at_risk, "blockers": "; ".join(r.blockers),
             "end_of_support": a.end_of_support.isoformat() if a.end_of_support else "",
             "tls_issue_count": sum(i.severity != "info" for i in a.tls_issues)})
         for c in a.components:
@@ -82,6 +84,8 @@ def build_tables(assessment, phases, hardware=None, agility=None, sims=None, ven
     for h in history or []:
         t["history"].append({"organization": inv.organization, "assessment_date": h.get("assessment_date"),
                              "readiness_pct": h.get("readiness_pct"), "risk_reduction_pct": h.get("risk_reduction_pct"),
+                             "critical_readiness_pct": h.get("critical_readiness_pct"),
+                             "weighted_readiness_pct": h.get("weighted_readiness_pct"),
                              "assets_ready_pct": h.get("assets_ready_pct"), "total_risk_score": h.get("total_risk_score"),
                              "agility_score": h.get("agility_score"), "agility_level": h.get("agility_level")})
     return t

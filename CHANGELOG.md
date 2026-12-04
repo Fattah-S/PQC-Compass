@@ -2,6 +2,21 @@
 
 All notable changes are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed (methodology review)
+- Risk score: the four base weights sum to 1 (validated); missing forward secrecy takes 15% of the remaining
+  headroom instead of a fifth weight inside a cap, so scores no longer saturate early (cap hit in 2 of 2,016 factor
+  combinations instead of 38). Scenario tests on ten realistic systems.
+- Threat horizon separated from regulatory deadlines: CRQC scenarios (early 2030, moderate 2035, late 2040 or any
+  year) for Mosca's inequality; regulatory profiles (reference, US federal, CNSA 2.0, EU, UK, Canada, Australia,
+  UAE) with sector, risk appetite and organisation overrides for roadmap, hardware and vendor dates.
+- Readiness: component, critical-system and risk-weighted readiness, critical blockers with reasons, and a
+  deadline-at-risk flag per system.
+- PQC claims from vendors and devices count in full only once verified (`pqc_support_verified`, vendor `verified`).
+- The Excel assessment implements all of the above and stays equal to the engine (checked in CI); its formulas no
+  longer rely on array coercion of empty cells.
+
 ## [0.1.0] - 2026-12-03
 
 First public release.

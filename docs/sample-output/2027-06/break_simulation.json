@@ -16,12 +16,12 @@
       "HR IT": 10,
       "Core Systems": 60,
       "Security Engineering": 60,
-      "Payments": 180,
-      "Network Ops": 240,
+      "Payments": 210,
+      "Network Ops": 270,
       "Channels Engineering": 360
     },
     "critical_recovered_in_72h_pct": 14.3,
-    "recoverability": 0.44,
+    "recoverability": 0.427,
     "hard_coded_systems": [
       "swift-gateway",
       "branch-vpn",
@@ -157,17 +157,18 @@
         "owner": "Payments",
         "criticality": "high",
         "exposure": "partner",
-        "score": 100.0,
+        "score": 93.6,
         "impact": "broken",
         "hit": [
           "protocol: TLS 1.2",
           "key_exchange: RSA-2048",
           "signature: RSA-2048"
         ],
-        "days": 180,
+        "days": 210,
         "wave": "beyond 90 days",
         "reasons": [
-          "crypto_agility=hardcoded: 180 days"
+          "crypto_agility=hardcoded: 180 days",
+          "vendor Example Payments Vendor PQC roadmap 'unknown': +30 days"
         ],
         "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Payments Vendor for a fixed release, then key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024; protocol: TLS 1.3 / IKEv2 / OpenSSH 9.9+ so the replacement algorithms can be negotiated; signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware).",
         "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
@@ -184,11 +185,12 @@
         "hit": [
           "signature: RSA-2048"
         ],
-        "days": 240,
+        "days": 270,
         "wave": "beyond 90 days",
         "reasons": [
           "crypto_agility=low: 60 days",
-          "hardware PQC support 'no': +180 days"
+          "hardware PQC support 'no': +180 days",
+          "vendor Example Networks PQC roadmap 'unknown': +30 days"
         ],
         "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Networks for a fixed release, then signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware).",
         "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
@@ -220,6 +222,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -234,17 +237,17 @@
     "affected": 6,
     "degraded": 0,
     "unaffected": 6,
-    "time_to_recover_days": 240,
+    "time_to_recover_days": 270,
     "by_owner_days": {
       "Digital Channels": 10,
       "HR IT": 10,
       "Core Systems": 60,
       "Security Engineering": 60,
-      "Payments": 180,
-      "Network Ops": 240
+      "Payments": 210,
+      "Network Ops": 270
     },
     "critical_recovered_in_72h_pct": 0.0,
-    "recoverability": 0.354,
+    "recoverability": 0.335,
     "hard_coded_systems": [
       "swift-gateway",
       "branch-vpn"
@@ -336,16 +339,17 @@
         "owner": "Payments",
         "criticality": "high",
         "exposure": "partner",
-        "score": 100.0,
+        "score": 93.6,
         "impact": "broken",
         "hit": [
           "key_exchange: RSA-2048",
           "signature: RSA-2048"
         ],
-        "days": 180,
+        "days": 210,
         "wave": "beyond 90 days",
         "reasons": [
-          "crypto_agility=hardcoded: 180 days"
+          "crypto_agility=hardcoded: 180 days",
+          "vendor Example Payments Vendor PQC roadmap 'unknown': +30 days"
         ],
         "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Payments Vendor for a fixed release, then key_exchange: ECDHE now, then hybrid X25519MLKEM768; signature: ECDSA P-384 short-term, ML-DSA-65 as the target.",
         "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
@@ -362,11 +366,12 @@
         "hit": [
           "signature: RSA-2048"
         ],
-        "days": 240,
+        "days": 270,
         "wave": "beyond 90 days",
         "reasons": [
           "crypto_agility=low: 60 days",
-          "hardware PQC support 'no': +180 days"
+          "hardware PQC support 'no': +180 days",
+          "vendor Example Networks PQC roadmap 'unknown': +30 days"
         ],
         "action": "Cannot be changed quickly: isolate now (Isolate the system: put it in its own network segment and allow-list who and what can reach it.), escalate to Example Networks for a fixed release, then signature: ECDSA P-384 short-term, ML-DSA-65 as the target.",
         "rollback": "Not applicable until a fixed release exists; keep isolation until replaced.",
@@ -377,6 +382,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -553,6 +559,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -720,6 +727,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -833,6 +841,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]

@@ -9,6 +9,8 @@ Inventory fields (all optional):
 
 * ``hardware_pqc_support``: ``yes`` | ``update`` (needs a vendor firmware/software release)
   | ``no`` (needs replacement) | ``unknown``
+* ``pqc_support_verified``: ``yes`` once the claim was checked (version, configuration, crypto module);
+  until then a "yes" is planned as something to verify, not as done
 * ``end_of_support``: vendor end-of-support date (YYYY-MM-DD)
 * ``replacement_cost``: number, any currency, used for the budget per year
 """
@@ -21,8 +23,9 @@ from dataclasses import dataclass
 from .classifier import CONFIDENTIALITY_ROLES, Role
 from .risk_engine import Assessment, AssetRisk
 
-KEX_DEADLINE = dt.date(2029, 12, 31)   # before NIST IR 8547 deprecation (2030) and TLS 1.3 / M-26-15 key establishment
-SIG_DEADLINE = dt.date(2031, 12, 31)   # M-26-15 signature migration
+# Fallbacks only; the real dates come from the regulatory profile (core/regulatory.py).
+KEX_DEADLINE = dt.date(2029, 12, 31)
+SIG_DEADLINE = dt.date(2031, 12, 31)
 #: Types where an unrecorded hardware status is reported as "ask the vendor".
 HARDWARE_TYPES = {"network_device", "iot", "macsec"}
 
@@ -46,12 +49,13 @@ class HardwareItem:
         return self.__dict__.copy()
 
 
-def _needed_by(r: AssetRisk) -> dt.date | None:
+def _needed_by(r: AssetRisk, assessment: Assessment) -> dt.date | None:
     open_comps = [c for c in r.asset.components if not c.status.is_ready]
+    reg = assessment.regulation
     if any(c.role in CONFIDENTIALITY_ROLES for c in open_comps):
-        return KEX_DEADLINE
+        return reg.key_establishment if reg else KEX_DEADLINE
     if any(c.role == Role.SIGNATURE for c in open_comps):
-        return SIG_DEADLINE
+        return reg.signatures if reg else SIG_DEADLINE
     return None
 
 
@@ -66,8 +70,8 @@ def build_hardware_plan(assessment: Assessment) -> list[HardwareItem]:
     for r in assessment.risks:
         a = r.asset
         support = a.hardware_pqc_support
-        needed = _needed_by(r)
-        if needed is None or support == "yes":
+        needed = _needed_by(r, assessment)
+        if needed is None or (support == "yes" and a.pqc_support_verified):
             continue
         if support is None:
             if a.type not in HARDWARE_TYPES and a.platform != "appliance":
@@ -82,9 +86,17 @@ def build_hardware_plan(assessment: Assessment) -> list[HardwareItem]:
                                       action="Ask the vendor for a written PQC support statement (ML-KEM / ML-DSA, version, date).",
                                       reason="PQC capability of this hardware is not known."))
             continue
+        if support == "yes":  # claimed but not verified
+            items.append(HardwareItem(**common, due=_months(today, 3).isoformat(), status="verify",
+                                      action=("Verify the claim before relying on it: firmware/software version, the PQC "
+                                              "configuration actually enabled, and the crypto module's validation "
+                                              "(e.g. FIPS 140-3); then set pqc_support_verified: yes."),
+                                      reason="The device is said to support PQC, but nobody has checked it."))
+            continue
         if support == "update":
             items.append(HardwareItem(**common, due=needed.isoformat(), status="on-track",
-                                      action="Schedule the vendor's PQC-capable firmware/software update, then enable it.",
+                                      action=("Schedule the vendor's PQC-capable firmware/software update, enable it, and "
+                                              "verify the negotiated algorithms after the change."),
                                       reason="Hardware can support PQC after a vendor release."))
             continue
         # support == "no": replacement needed
@@ -104,7 +116,7 @@ def build_hardware_plan(assessment: Assessment) -> list[HardwareItem]:
             reason = (f"End of support {eos.isoformat()} is after the PQC deadline {needed.isoformat()}."
                       if eos else f"No end-of-support date; the device cannot do PQC before {needed.isoformat()}.")
         items.append(HardwareItem(**common, due=due.isoformat(), status=status, action=action, reason=reason))
-    order = {"out-of-support": 0, "at-risk": 1, "ask-vendor": 2, "on-track": 3}
+    order = {"out-of-support": 0, "at-risk": 1, "ask-vendor": 2, "verify": 3, "on-track": 4}
     return sorted(items, key=lambda i: (order[i.status], i.due, -i.score))
 
 

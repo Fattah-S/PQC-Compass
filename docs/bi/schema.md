@@ -18,7 +18,7 @@ appended. Columns are only ever added, never renamed or removed, within a schema
 
 | Table | One row per | Columns |
 |---|---|---|
-| `systems` | system | asset_id, name, type, owner, exposure, criticality, crypto_agility, platform, vendor, data_lifetime_years, risk_score (0-100), priority (critical/high/medium/low/none), readiness_pct, worst_status, hndl_at_risk, no_forward_secrecy, agility_score (0-100), interim_needed, interim_applied, hardware_pqc_support, end_of_support, tls_issue_count |
+| `systems` | system | asset_id, name, type, owner, exposure, criticality, crypto_agility, platform, vendor, data_lifetime_years, risk_score (0-100), priority (critical/high/medium/low/none), readiness_pct, worst_status, hndl_at_risk, no_forward_secrecy, agility_score (0-100), interim_needed, interim_applied, hardware_pqc_support, pqc_support_verified, critical, needed_by, deadline_at_risk, blockers, end_of_support, tls_issue_count |
 | `components` | algorithm in a role on a system | asset_id, role, algorithm, family, status (broken/vulnerable/unknown/hybrid/resistant), quantum_ready, nist_level |
 | `findings` | open finding | asset_id, role, algorithm, status, recommendation |
 | `tls_issues` | TLS / web PKI / inspection issue | asset_id, severity (high/medium/info), code, detail, fix |
@@ -29,4 +29,4 @@ appended. Columns are only ever added, never renamed or removed, within a schema
 | `simulation_summary` | break scenario | scenario (crqc/rsa/ecc/lattice/sha256), title, systems_hit, degraded, unaffected, time_to_recover_days, critical_fixed_72h_pct, recoverability (0-1) |
 | `simulation` | system hit in a scenario | scenario, asset_id, owner, criticality, impact (broken/degraded), days, wave, hardcoded, action |
 | `agility` | assessment | agility_score, level (1-5), level_name, next_level, process_reassessment_cadence, process_automated_discovery, process_unknowns_resolved, process_recoverability, pqc_bases |
-| `history` | assessment date | readiness_pct, risk_reduction_pct, assets_ready_pct, total_risk_score, agility_score, agility_level |
+| `history` | assessment date | readiness_pct, risk_reduction_pct, critical_readiness_pct, weighted_readiness_pct, assets_ready_pct, total_risk_score, agility_score, agility_level |

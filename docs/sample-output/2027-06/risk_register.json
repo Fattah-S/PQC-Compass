@@ -5,8 +5,12 @@
     "assets": 12,
     "crypto_components": 46,
     "readiness_pct": 69.6,
+    "critical_readiness_pct": 12.5,
+    "weighted_readiness_pct": 54.7,
+    "critical_blockers": 5,
+    "deadline_at_risk_assets": 3,
     "assets_ready_pct": 25.0,
-    "risk_reduction_pct": 33.7,
+    "risk_reduction_pct": 33.9,
     "mosca_at_risk_assets": 3,
     "no_forward_secrecy_assets": 1,
     "status_counts": {
@@ -23,7 +27,7 @@
       "low": 1,
       "none": 3
     },
-    "total_risk_score": 604.7
+    "total_risk_score": 598.3
   },
   "config": {
     "crqc_year": 2035,
@@ -39,6 +43,31 @@
     "v_hybrid": 0.0,
     "v_resistant": 0.0
   },
+  "regulation": {
+    "jurisdiction": "reference",
+    "profile": "Reference timeline (no jurisdiction selected)",
+    "authority": "PQC-Compass",
+    "status": "Not a legal requirement: built from NIST IR 8547 (quantum-vulnerable algorithms deprecated 2030, disallowed 2035). Select your jurisdiction or enter your regulator's dates.",
+    "sector": "financial",
+    "risk_appetite": "medium",
+    "crqc_scenario": "moderate",
+    "crqc_year": 2035,
+    "crqc_rationale": "Around 2035: experts rate a CRQC 'quite possible (28-49%)' within ten years of 2025 (GRI Quantum Threat Timeline Report 2025).",
+    "milestones": {
+      "plan": null,
+      "key_establishment": "2029-12-31",
+      "data": "2030-12-31",
+      "signatures": "2031-12-31",
+      "complete": "2035-12-31"
+    },
+    "overridden": [],
+    "sources": [
+      "NIST IR 8547 (final): Transition to Post-Quantum Cryptography Standards"
+    ],
+    "notes": [
+      "Sector 'financial' is usually treated as critical or high-risk: expect your sector regulator to ask for the earlier milestones; check its own PQC guidance."
+    ]
+  },
   "assets": [
     {
       "asset_id": "swift-gateway",
@@ -49,7 +78,7 @@
       "data_lifetime_years": 10.0,
       "crypto_agility": "hardcoded",
       "criticality": "high",
-      "score": 100.0,
+      "score": 93.6,
       "priority": "critical",
       "worst_status": "vulnerable",
       "readiness_pct": 25.0,
@@ -115,6 +144,14 @@
         "Carry its traffic over untrusted links inside a PQC-capable tunnel (e.g. IKEv2 with an ML-KEM additional key exchange, RFC 9370) until the system itself is upgraded.",
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": true,
+      "critical": true,
+      "blockers": [
+        "crypto agility hardcoded",
+        "vendor PQC roadmap not verified",
+        "migration estimate passes the 2029-12-31 deadline"
       ],
       "compensating_controls_applied": [
         "Dedicated payments VLAN with allow-listed peers",
@@ -199,6 +236,10 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "nginx",
       "tls_issues": [
@@ -252,6 +293,13 @@
         "Minimise long-lived secrets: send and keep less sensitive data, shorten retention, and re-encrypt archives with AES-256 under quantum-safe key wrapping.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2029-12-31",
+      "deadline_at_risk": true,
+      "critical": true,
+      "blockers": [
+        "crypto agility low",
+        "migration estimate passes the 2029-12-31 deadline"
+      ],
       "compensating_controls_applied": [
         "Isolated DB segment, app-tier allow-list only",
         "Exception RX-2027-05: DEK re-wrap planned with KMS upgrade"
@@ -299,6 +347,14 @@
         "Isolate the system: put it in its own network segment and allow-list who and what can reach it.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [
+        "crypto agility low",
+        "hardware PQC support no",
+        "vendor PQC roadmap not verified"
+      ],
       "compensating_controls_applied": [],
       "platform": "appliance",
       "tls_issues": []
@@ -340,6 +396,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "haproxy",
       "tls_issues": []
@@ -384,6 +444,12 @@
         "Isolate the system: put it in its own network segment and allow-list who and what can reach it.",
         "Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
+      ],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [
+        "crypto agility low"
       ],
       "compensating_controls_applied": [],
       "platform": null,
@@ -430,6 +496,14 @@
         "Protect signing keys in an HSM, restrict who can sign, and monitor for unexpected certificates or signed artefacts.",
         "Log and monitor access; record a risk exception with owner, review date and the replacement plan (vendor PQC release or hardware replacement)."
       ],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": true,
+      "critical": true,
+      "blockers": [
+        "crypto agility hardcoded",
+        "hardware PQC support no",
+        "migration estimate passes the 2031-12-31 deadline"
+      ],
       "compensating_controls_applied": [],
       "platform": null,
       "tls_issues": []
@@ -471,6 +545,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "appliance",
       "tls_issues": []
@@ -512,6 +590,10 @@
         }
       ],
       "interim_controls": [],
+      "needed_by": "2031-12-31",
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "openssh",
       "tls_issues": []
@@ -541,6 +623,10 @@
       },
       "findings": [],
       "interim_controls": [],
+      "needed_by": null,
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": null,
       "tls_issues": []
@@ -570,6 +656,10 @@
       },
       "findings": [],
       "interim_controls": [],
+      "needed_by": null,
+      "deadline_at_risk": false,
+      "critical": true,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": "macsec",
       "tls_issues": []
@@ -599,6 +689,10 @@
       },
       "findings": [],
       "interim_controls": [],
+      "needed_by": null,
+      "deadline_at_risk": false,
+      "critical": false,
+      "blockers": [],
       "compensating_controls_applied": [],
       "platform": null,
       "tls_issues": []

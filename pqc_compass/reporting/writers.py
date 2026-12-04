@@ -39,6 +39,7 @@ def write_risk_register(assessment: Assessment, out_dir: Path) -> tuple[Path, Pa
     json_path.write_text(json.dumps({
         "summary": assessment.summary(),
         "config": assessment.config.__dict__,
+        "regulation": assessment.regulation.to_dict() if assessment.regulation else None,
         "assets": [r.to_dict() for r in assessment.risks],
     }, indent=2), encoding="utf-8")
     return csv_path, json_path
@@ -49,9 +50,23 @@ def roadmap_markdown(assessment: Assessment, phases: list[Phase]) -> str:
     lines = [
         f"# PQC migration roadmap: {inv.organization}",
         "",
-        (f"Assessment date: {inv.assessment_date.isoformat()} · Overall readiness: **{assessment.readiness_pct}%** · "
-        f"Risk removed: **{assessment.risk_reduction_pct}%**"),
+        (f"Assessment date: {inv.assessment_date.isoformat()} · Readiness: **{assessment.readiness_pct}%** of components, "
+        f"**{assessment.critical_readiness_pct}%** of critical systems, **{assessment.weighted_readiness_pct}%** "
+        f"risk-weighted · Risk removed: **{assessment.risk_reduction_pct}%**"),
         "",
+    ]
+    reg = assessment.regulation
+    if reg:
+        lines += [(f"Targets follow the **{reg.profile.name}** profile ({reg.profile.status}) with risk appetite "
+                   f"{reg.risk_appetite}. Threat horizon for Mosca's inequality: quantum computer assumed in "
+                   f"{reg.crqc_year} ({reg.crqc_scenario} scenario). These are separate inputs: the threat estimate "
+                   "does not move regulatory dates and vice versa."), ""]
+        lines += [f"- {n}" for n in reg.notes] + ([""] if reg.notes else [])
+    if assessment.critical_blockers:
+        lines += ["**Critical blockers**", "", "| System | Needed by | Why |", "|---|---|---|"]
+        lines += [f"| {r.asset.name} (`{r.asset.id}`) | {r.needed_by.isoformat() if r.needed_by else '—'} | "
+                  f"{'; '.join(r.blockers)} |" for r in assessment.critical_blockers] + [""]
+    lines += [
         "| Phase | Target | Progress | Open items |",
         "|---|---|---|---|",
     ]
@@ -97,6 +112,9 @@ def update_history(assessment: Assessment, phases: list[Phase], history_path: Pa
         "assessment_date": s["assessment_date"],
         "recorded_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat(),
         "readiness_pct": s["readiness_pct"],
+        "critical_readiness_pct": s["critical_readiness_pct"],
+        "weighted_readiness_pct": s["weighted_readiness_pct"],
+        "critical_blockers": s["critical_blockers"],
         "assets_ready_pct": s["assets_ready_pct"],
         "risk_reduction_pct": s["risk_reduction_pct"],
         "total_risk_score": s["total_risk_score"],

@@ -2,6 +2,10 @@
 organization:
   name: Nile Example Bank
   sector: finance
+  # Regulatory profile: reference (default) | us-federal | us-nss | eu | uk | canada | australia | uae
+  jurisdiction: reference
+  risk_appetite: medium        # low | medium | high: default threat scenario and how early internal targets are
+  crqc_scenario: moderate      # when a quantum computer may break RSA/ECC: early 2030 | moderate 2035 | late 2040
   assessment_date: '2027-06-03'
 vendors:
 - name: Example Networks
@@ -18,6 +22,7 @@ vendors:
   contract_renewal: 2027-09-30
 - name: Example SaaS
   pqc_roadmap: yes
+  verified: yes                # release notes + our own test of the ML-KEM handshake
   pqc_available: 2027-03
   agility_commitment: yes
 assets:
@@ -197,6 +202,7 @@ assets:
   crypto_agility: medium
   criticality: high
   hardware_pqc_support: update
+  pqc_support_verified: yes    # firmware release tested in the lab
   end_of_support: '2032-12-31'
   crypto:
     protocol:

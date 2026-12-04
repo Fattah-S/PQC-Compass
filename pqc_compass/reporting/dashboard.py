@@ -142,6 +142,36 @@ def _break_section(sims, vendors, sim_link=None) -> str:
     return html
 
 
+def _regulation(assessment: Assessment) -> str:
+    reg = assessment.regulation
+    if reg is None:
+        return ""
+    m = reg.milestones
+    dates = " · ".join(f"{label} {m[k].isoformat()}" for k, label in (
+        ("plan", "plan"), ("key_establishment", "key establishment"), ("signatures", "signatures"),
+        ("complete", "complete")) if m.get(k))
+    notes = "".join(f"<li>{escape(n)}</li>" for n in reg.notes)
+    return (f'<div class="card"><p style="margin:0"><strong>Threat horizon:</strong> quantum computer assumed '
+            f'{reg.crqc_year} ({escape(reg.crqc_scenario)} scenario, used in Mosca\'s inequality) · '
+            f'<strong>Regulatory profile:</strong> {escape(reg.profile.name)} ({escape(dates)}) · risk appetite '
+            f'{escape(reg.risk_appetite)}{(" · sector " + escape(reg.sector)) if reg.sector else ""}</p>'
+            f'<p class="sub" style="margin:6px 0 0">{escape(reg.profile.status)}</p>'
+            + (f'<ul class="sub" style="margin:6px 0 0">{notes}</ul>' if notes else "") + "</div>")
+
+
+def _blockers(assessment: Assessment) -> str:
+    items = assessment.critical_blockers
+    if not items:
+        return ""
+    rows = "".join(f'<tr><td><strong>{escape(r.asset.name)}</strong><br><span class="sub">{escape(r.asset.type)} · '
+                   f'needed by {r.needed_by.isoformat() if r.needed_by else "-"}</span></td>'
+                   f'<td class="n">{r.score}</td><td>{escape("; ".join(r.blockers))}</td></tr>' for r in items)
+    return ('<h2>Critical blockers</h2><p class="sub">Critical systems (high criticality, PKI, code signing) whose '
+            'quantum-vulnerable asymmetric crypto cannot simply be switched: these decide the real readiness, '
+            'whatever the percentages say.</p><div class="card tw"><table><thead><tr><th>System</th><th>Score</th>'
+            f'<th>Why it is blocked</th></tr></thead><tbody>{rows}</tbody></table></div>')
+
+
 def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[dict] | None = None,
                      hardware: list | None = None, agility=None, header_html: str = "", extra_html: str = "",
                      sims=None, vendors=None, sim_link=None) -> str:
@@ -189,16 +219,20 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
 <title>PQC Readiness: {escape(inv.organization)}</title><style>{CSS}</style></head>
 <body>{header_html}<main>
 <h1>PQC readiness: {escape(inv.organization)}</h1>
-<p class="sub">Assessment date {escape(s["assessment_date"])} · {s["assets"]} systems · {s["crypto_components"]} crypto components
-· CRQC planning horizon {assessment.config.crqc_year}</p>
+<p class="sub">Assessment date {escape(s["assessment_date"])} · {s["assets"]} systems · {s["crypto_components"]} crypto components</p>
+{_regulation(assessment)}
 <div class="grid">
 {_kpi(f'{s["readiness_pct"]}%', "Quantum readiness (components)" + delta)}
+{_kpi(f'{s["critical_readiness_pct"]}%', "Critical systems ready (asymmetric crypto)")}
+{_kpi(f'{s["weighted_readiness_pct"]}%', "Risk-weighted readiness (criticality x exposure x role)")}
+{_kpi(str(s["critical_blockers"]), "Critical blockers")}
 {_kpi(f'{agility.score}', f"Crypto-agility score · level {agility.level} {agility.level_name}") if agility else ""}
 {_kpi(f'{s["risk_reduction_pct"]}%', "Quantum risk removed")}
 {_kpi(f'{s["assets_ready_pct"]}%', "Systems fully quantum-ready")}
 {_kpi(str(s["mosca_at_risk_assets"]), "Systems already at harvest-now-decrypt-later risk")}
 {_kpi(str(sum(h.support == "no" for h in hardware or [])), "Devices that need replacement for PQC") if hardware else ""}
 </div>
+{_blockers(assessment)}
 {_agility(agility)}
 {_break_section(sims, vendors, sim_link)}
 <h2>Crypto status</h2><div class="card">{_status_bar(s["status_counts"])}</div>

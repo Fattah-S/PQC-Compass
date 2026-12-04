@@ -5,18 +5,18 @@ Assessment date: 2026-12-03
 | Metric | Value |
 |---|---|
 | Quantum readiness (components) | **44.7%** |
-| Crypto-agility (end goal) | **49.8/100**, level 3 Evaluated |
-| Quantum risk removed | 10.1% |
+| Crypto-agility (end goal) | **49.6/100**, level 3 Evaluated |
+| Quantum risk removed | 10.2% |
 | Systems fully quantum-ready | 0.0% |
 | Systems at harvest-now-decrypt-later risk | 5 |
 | Systems without forward secrecy | 2 |
 | Hardware to replace / update / ask vendor | 2 / 1 / 1 |
 | Replacement budget (recorded costs) | 425,000 |
-| Total risk score | 817.6 |
+| Total risk score | 802.7 |
 
 ## Executive summary
 
-Nile Example Bank is 44.7% quantum-ready across 47 crypto components in 12 systems, with 10.1% of the quantum risk already removed. 5 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 2 system(s) have no forward secrecy (Online banking portal, Payments messaging gateway): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 7 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Online banking portal, Payments messaging gateway, Branch site-to-site VPN, Core banking database. Highest-priority systems: Online banking portal (critical, 100.0), Payments messaging gateway (critical, 100.0), Branch site-to-site VPN (critical, 88.5). Next milestone: "Foundation: inventory, ownership and governance", currently 97.9% done, target 2027-03-03.
+Nile Example Bank is 44.7% quantum-ready by component count across 47 crypto components in 12 systems; weighted by business impact it is 22.4%, 0.0% of critical systems have quantum-safe asymmetric crypto, and 10.2% of the quantum risk is removed. 7 critical system(s) are blocked (Payments messaging gateway, Online banking portal, Branch site-to-site VPN, Core banking database): their vulnerable crypto cannot simply be switched, so they set the real pace of the programme. 5 system(s) carry data that must stay secret beyond the time left to migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there. 2 system(s) have no forward secrecy (Payments messaging gateway, Online banking portal): a single stolen private key would decrypt all recorded traffic, so remove static RSA key exchange first. 7 high-risk system(s) need interim isolation or compensating controls now, because they are hard to migrate or their data is already exposed to harvest-now-decrypt-later: Payments messaging gateway, Online banking portal, Branch site-to-site VPN, Core banking database. Highest-priority systems: Payments messaging gateway (critical, 93.6), Online banking portal (critical, 91.5), Branch site-to-site VPN (critical, 88.5). Next milestone: "Foundation: inventory, ownership and governance", currently 97.9% done, target 2027-03-03.
 
 ## Crypto-agility
 
@@ -28,9 +28,9 @@ Top blockers:
 
 - Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2) (5 system(s))
 - Changing crypto needs code changes or new hardware (3 system(s))
-- Uses algorithms already broken today (2 system(s))
 - Crypto is hard-coded (firmware/code/protocol) (2 system(s))
 - Vendor has no confirmed PQC roadmap (2 system(s))
+- Uses algorithms already broken today (2 system(s))
 - Hardware cannot do PQC (replacement needed) (2 system(s))
 
 > All public-key post-quantum crypto in use relies on one hard problem (lattices: ML-KEM / ML-DSA). If a lattice attack appears, everything has to move at once. Keep a tested backup from another family: HQC or Classic McEliece for key establishment, SLH-DSA or LMS/XMSS for signatures, and make sure systems can switch by configuration.

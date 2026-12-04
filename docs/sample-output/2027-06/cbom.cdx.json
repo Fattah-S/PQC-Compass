@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:b5fb956f-9673-4563-bcca-19d7b5618d65",
+  "serialNumber": "urn:uuid:1548c187-cec6-4940-a502-53f5ba067b53",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T21:24:21Z",
+    "timestamp": "2026-12-04T13:44:03Z",
     "tools": {
       "components": [
         {
@@ -31,7 +31,7 @@
       },
       {
         "name": "pqc-compass:risk-reduction-pct",
-        "value": "33.7"
+        "value": "33.9"
       }
     ]
   },
@@ -63,7 +63,7 @@
         },
         {
           "name": "pqc-compass:risk-score",
-          "value": "100.0"
+          "value": "93.6"
         },
         {
           "name": "pqc-compass:priority",

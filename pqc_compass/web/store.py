@@ -104,6 +104,8 @@ class Store:
             by_date[r["assessment_date"]] = {
                 "assessment_date": r["assessment_date"], "run_id": r["id"],
                 "readiness_pct": s["readiness_pct"], "risk_reduction_pct": s["risk_reduction_pct"],
+                "critical_readiness_pct": s.get("critical_readiness_pct"),
+                "weighted_readiness_pct": s.get("weighted_readiness_pct"),
                 "assets_ready_pct": s["assets_ready_pct"], "total_risk_score": s["total_risk_score"],
                 "agility_score": a.get("score", 0), "agility_level": a.get("level", 1)}
         return sorted(by_date.values(), key=lambda h: h["assessment_date"])

@@ -13,15 +13,15 @@
     "by_owner_days": {
       "Digital Channels": 12,
       "Infrastructure": 4,
-      "HR IT": 10,
       "Network Ops": 400,
+      "HR IT": 40,
       "Core Systems": 60,
       "Security Engineering": 60,
       "Payments": 210,
       "Channels Engineering": 360
     },
     "critical_recovered_in_72h_pct": 12.5,
-    "recoverability": 0.461,
+    "recoverability": 0.449,
     "hard_coded_systems": [
       "swift-gateway",
       "branch-vpn",
@@ -96,7 +96,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 100.0,
+        "score": 91.5,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048",
@@ -111,26 +111,6 @@
           "crypto_agility=medium: 10 days"
         ],
         "action": "Switch on nginx: key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024; protocol: TLS 1.3 / IKEv2 / OpenSSH 9.9+ so the replacement algorithms can be negotiated; signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
-        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
-        "hardcoded": false
-      },
-      {
-        "asset_id": "hr-saas",
-        "name": "HR SaaS (email login)",
-        "owner": "HR IT",
-        "criticality": "low",
-        "exposure": "internet",
-        "score": 53.0,
-        "impact": "broken",
-        "hit": [
-          "signature: RSA-2048"
-        ],
-        "days": 10,
-        "wave": "30 days",
-        "reasons": [
-          "crypto_agility=medium: 10 days"
-        ],
-        "action": "Switch on appliance: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
         "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
         "hardcoded": false
       },
@@ -153,6 +133,27 @@
           "hardware PQC support 'update': +30 days"
         ],
         "action": "Switch on macsec: key_exchange: hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768/1024; protocol: TLS 1.3 / IKEv2 / OpenSSH 9.9+ so the replacement algorithms can be negotiated. Use the hybrid stage of remediation.md if not done yet.",
+        "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
+        "hardcoded": false
+      },
+      {
+        "asset_id": "hr-saas",
+        "name": "HR SaaS (email login)",
+        "owner": "HR IT",
+        "criticality": "low",
+        "exposure": "internet",
+        "score": 53.0,
+        "impact": "broken",
+        "hit": [
+          "signature: RSA-2048"
+        ],
+        "days": 40,
+        "wave": "90 days",
+        "reasons": [
+          "crypto_agility=medium: 10 days",
+          "vendor Example SaaS PQC roadmap 'unknown': +30 days"
+        ],
+        "action": "Switch on appliance: signature: ML-DSA-65 certificates (SLH-DSA or LMS/XMSS for roots and firmware). Use the hybrid stage of remediation.md if not done yet.",
         "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
         "hardcoded": false
       },
@@ -202,7 +203,7 @@
         "owner": "Payments",
         "criticality": "high",
         "exposure": "partner",
-        "score": 100.0,
+        "score": 93.6,
         "impact": "broken",
         "hit": [
           "protocol: TLS 1.2",
@@ -267,6 +268,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -284,14 +286,14 @@
     "time_to_recover_days": 360,
     "by_owner_days": {
       "Digital Channels": 10,
-      "HR IT": 10,
+      "HR IT": 40,
       "Core Systems": 60,
       "Security Engineering": 60,
       "Payments": 210,
       "Network Ops": 360
     },
     "critical_recovered_in_72h_pct": 0.0,
-    "recoverability": 0.335,
+    "recoverability": 0.315,
     "hard_coded_systems": [
       "swift-gateway",
       "branch-vpn"
@@ -303,7 +305,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 100.0,
+        "score": 91.5,
         "impact": "broken",
         "hit": [
           "signature: RSA-2048",
@@ -329,10 +331,11 @@
         "hit": [
           "signature: RSA-2048"
         ],
-        "days": 10,
-        "wave": "30 days",
+        "days": 40,
+        "wave": "90 days",
         "reasons": [
-          "crypto_agility=medium: 10 days"
+          "crypto_agility=medium: 10 days",
+          "vendor Example SaaS PQC roadmap 'unknown': +30 days"
         ],
         "action": "Switch on appliance: signature: ECDSA P-384 short-term, ML-DSA-65 as the target. Use the hybrid stage of remediation.md if not done yet.",
         "rollback": "Keep the previous config and certificate; deploy to a canary first, roll back if handshake failures rise; re-issue certificates from the new CA hierarchy.",
@@ -384,7 +387,7 @@
         "owner": "Payments",
         "criticality": "high",
         "exposure": "partner",
-        "score": 100.0,
+        "score": 93.6,
         "impact": "broken",
         "hit": [
           "key_exchange: RSA-2048",
@@ -427,6 +430,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -522,7 +526,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 100.0,
+        "score": 91.5,
         "impact": "broken",
         "hit": [
           "key_exchange: ECDH-P-256",
@@ -604,6 +608,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -669,6 +674,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]
@@ -702,7 +708,7 @@
         "owner": "Digital Channels",
         "criticality": "high",
         "exposure": "internet",
-        "score": 100.0,
+        "score": 91.5,
         "impact": "broken",
         "hit": [
           "hash: SHA-256"
@@ -782,6 +788,7 @@
       "Days per system by crypto_agility: high 2, medium 10, low 60, hardcoded 180.",
       "Hardware without PQC support adds no +180, update +30, unknown +30 days.",
       "Vendor without a PQC roadmap adds no +120, unknown +30 days.",
+      "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
       "Each owner team fixes its systems one after another; teams work in parallel. Time to recover = the busiest team's total.",
       "Replace these planning numbers with change times measured in your own exercises."
     ]

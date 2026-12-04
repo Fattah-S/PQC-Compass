@@ -1,5 +1,5 @@
 {
-  "score": 49.8,
+  "score": 49.6,
   "level": 3,
   "level_name": "Evaluated",
   "level_meaning": "Risk is scored and prioritised; remediation is planned per system.",
@@ -8,7 +8,7 @@
     "reassessment_cadence": 0.3,
     "automated_discovery": 0.0,
     "unknowns_resolved": 0.98,
-    "recoverability": 0.461
+    "recoverability": 0.449
   },
   "assets": [
     {
@@ -127,15 +127,16 @@
     {
       "asset_id": "dc-macsec",
       "asset_name": "Data-center MACsec links",
-      "score": 65.5,
+      "score": 63.0,
       "factors": {
         "configurability": 0.6,
-        "pqc_capability": 0.6,
+        "pqc_capability": 0.5,
         "negotiation": 0.5,
         "hygiene": 1.0,
         "visibility": 0.7
       },
       "blockers": [
+        "PQC support claimed but not verified (check version, configuration and crypto module)",
         "Protocol cannot negotiate PQC (e.g. TLS 1.2, IKEv1, EAP-TLS 1.2)"
       ]
     },
@@ -165,7 +166,9 @@
         "hygiene": 1.0,
         "visibility": 0.7
       },
-      "blockers": []
+      "blockers": [
+        "Vendor PQC roadmap not verified: Example SaaS"
+      ]
     },
     {
       "asset_id": "mobile-api",
@@ -204,15 +207,15 @@
       3
     ],
     [
-      "Uses algorithms already broken today",
-      2
-    ],
-    [
       "Crypto is hard-coded (firmware/code/protocol)",
       2
     ],
     [
       "Vendor has no confirmed PQC roadmap",
+      2
+    ],
+    [
+      "Uses algorithms already broken today",
       2
     ],
     [

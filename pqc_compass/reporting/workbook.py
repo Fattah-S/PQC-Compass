@@ -22,6 +22,7 @@ from pathlib import Path
 
 from ..core.classifier import Role, classify
 from ..core.inventory import AGILITY, ASSET_TYPES, CRITICALITY, EXPOSURES, HARDWARE_SUPPORT, PLATFORMS, Inventory
+from ..core.regulatory import APPETITES, CRQC_SCENARIOS, PROFILES, SECTORS, resolve
 
 SYS_ROWS = 200
 CRYPTO_ROWS = 1500
@@ -86,6 +87,12 @@ def _algorithm_rows(inventory: Inventory | None) -> list[tuple]:
     return sorted(seen.values(), key=lambda r: (ROLES.index(r[1]), r[2].lower()))
 
 
+def _sector(raw: str | None) -> str | None:
+    from ..core.risk_engine import _sector as engine_sector
+
+    return engine_sector(raw)
+
+
 def cycle_for(previous_dates: list[dt.date], today: dt.date) -> str:
     """Assessment-cycle label from earlier run dates (same 200-day rule as core/agility.py)."""
     earlier = sorted(d for d in previous_dates if d < today)
@@ -95,8 +102,13 @@ def cycle_for(previous_dates: list[dt.date], today: dt.date) -> str:
 
 
 def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: str = CYCLES[0],
-                   crqc_year: int = 2035) -> Path:
+                   crqc_year: int | None = None) -> Path:
     """Write the live assessment workbook; prefilled from ``inventory`` when given, blank otherwise."""
+    rg = inventory.regulatory if inventory else {}
+    reg = resolve(rg.get("jurisdiction"), rg.get("sector") or (_sector(inventory.sector) if inventory else None),
+                  rg.get("risk_appetite"), rg.get("crqc_scenario"),
+                  crqc_year if crqc_year is not None else rg.get("crqc_year"), rg.get("deadlines"),
+                  inventory.assessment_date if inventory else None)
     from openpyxl import Workbook
     from openpyxl.chart import BarChart, DoughnutChart, Reference
     from openpyxl.formatting.rule import DataBarRule, FormulaRule
@@ -140,37 +152,86 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     lists.title = "Lists"
     list_cols = {"A": ("type", ASSET_TYPES), "B": ("exposure", EXPOSURES), "C": ("agility", AGILITY),
                  "D": ("criticality", CRITICALITY), "E": ("role", ROLES), "F": ("hardware", HARDWARE_SUPPORT),
-                 "G": ("platform", PLATFORMS), "H": ("yesno", YES_NO), "I": ("ynu", YES_NO_UNKNOWN), "J": ("cycle", CYCLES)}
+                 "G": ("platform", PLATFORMS), "H": ("yesno", YES_NO), "I": ("ynu", YES_NO_UNKNOWN), "J": ("cycle", CYCLES),
+                 "K": ("sector", SECTORS), "L": ("appetite", APPETITES),
+                 "M": ("scenario", (*CRQC_SCENARIOS, "custom")), "N": ("profile", tuple(PROFILES))}
     for col, (name, values) in list_cols.items():
         lists[f"{col}1"] = name
         for i, v in enumerate(values, 2):
             lists[f"{col}{i}"] = v
         wb.defined_names[f"list_{name}"] = DefinedName(f"list_{name}", attr_text=f"Lists!${col}$2:${col}${len(values) + 1}")
+    # Regulatory profile table (core/regulatory.py): key, key establishment, data, signatures, complete, status
+    for j, h in enumerate(("profile", "key_establishment", "data", "signatures", "complete", "status", "name"), 16):
+        lists.cell(row=1, column=j, value=h)
+    for i, prof in enumerate(PROFILES.values(), 2):
+        lists.cell(row=i, column=16, value=prof.key)
+        for j, k in enumerate(("key_establishment", "data", "signatures", "complete"), 17):
+            c = lists.cell(row=i, column=j, value=dt.date.fromisoformat(prof.milestones[k]))
+            c.number_format = "yyyy-mm-dd"
+        lists.cell(row=i, column=21, value=prof.status)
+        lists.cell(row=i, column=22, value=prof.name)
+    n_prof = len(PROFILES) + 1
+    for name, col in (("prof_key", "P"), ("prof_kex", "Q"), ("prof_data", "R"), ("prof_sig", "S"), ("prof_done", "T"),
+                      ("prof_status", "U"), ("prof_name", "V")):
+        wb.defined_names[name] = DefinedName(name, attr_text=f"Lists!${col}$2:${col}${n_prof}")
     lists.sheet_state = "hidden"
 
     # ---- Settings -----------------------------------------------------------------------------
     st = wb.create_sheet("Settings")
     st["A1"], st["A1"].font = "Settings", title_font
-    settings = [("Organization", inventory.organization if inventory else "My organization"),
-                ("Assessment date", inventory.assessment_date if inventory else "=TODAY()"),
-                ("CRQC planning year (NIST IR 8547 disallows RSA/ECC after 2035)", crqc_year),
-                ("Assessment cycle", cycle)]
+    st["C2"] = "Your regulator's date (optional, overrides the profile)"
+    st["C2"].font = Font(bold=True)
+    scen = reg.crqc_scenario if reg.crqc_scenario in CRQC_SCENARIOS else "custom"
+    settings = [
+        ("Organization", inventory.organization if inventory else "My organization"),                       # 3
+        ("Assessment date", inventory.assessment_date if inventory else "=TODAY()"),                           # 4
+        ("Assessment cycle", cycle),                                                                           # 5
+        ("Sector", reg.sector or "other"),                                                                     # 6
+        ("Regulatory profile (jurisdiction): sets roadmap deadlines, not the threat", reg.profile.key),        # 7
+        ("Risk appetite (low = plan for the early threat and targets one year earlier)", reg.risk_appetite),   # 8
+        ("Quantum computer (CRQC) scenario: early 2030, moderate 2035, late 2040, or custom", scen),           # 9
+        ("Custom CRQC year (only when the scenario is custom)", reg.crqc_year if scen == "custom" else None),  # 10
+        ("CRQC year used in Mosca's inequality (threat estimate)",
+         '=IF(B9="custom",B10,IF(B9="early",2030,IF(B9="late",2040,2035)))'),                                 # 11
+    ]
     for i, (k, v) in enumerate(settings, 3):
         st.cell(row=i, column=1, value=k).font = Font(bold=True)
         c = st.cell(row=i, column=2, value=v)
         c.border = box
     st["B4"].number_format = "yyyy-mm-dd"
-    validation(st, "=list_cycle", "B6")
-    st.column_dimensions["A"].width = 62
-    st.column_dimensions["B"].width = 40
-    weights = [("Weights (from docs/methodology.md)", None), ("Data lifetime / Mosca", 0.40), ("Exposure", 0.25),
-               ("Crypto-agility difficulty", 0.20), ("Criticality", 0.15), ("No forward secrecy", 0.15)]
-    for i, (k, v) in enumerate(weights, 9):
+    st["B11"].fill = calc_fill
+    for ref, lst in (("B5", "cycle"), ("B6", "sector"), ("B7", "profile"), ("B8", "appetite"), ("B9", "scenario")):
+        validation(st, f"=list_{lst}", ref)
+    # Deadlines: profile date, one year earlier for a low appetite (never before the assessment date), or the override.
+    shift = 'IF(B8="low",MAX(EDATE({x},-12),assess_date),{x})'
+    for row, (label, rng_name, key) in enumerate((("Key establishment deadline", "prof_kex", "key_establishment"),
+                                                  ("Data and agility deadline", "prof_data", "data"),
+                                                  ("Signatures and PKI deadline", "prof_sig", "signatures"),
+                                                  ("Migration complete deadline", "prof_done", "complete")), 12):
+        st.cell(row=row, column=1, value=label).font = Font(bold=True)
+        x = f"INDEX({rng_name},MATCH($B$7,prof_key,0))"
+        c = st.cell(row=row, column=2, value=f'=IF(C{row}<>"",C{row},{shift.format(x=x)})')
+        c.number_format, c.fill, c.border = "yyyy-mm-dd", calc_fill, box
+        o = st.cell(row=row, column=3, value=reg.milestones[key] if key in reg.overridden else None)
+        o.number_format, o.border = "yyyy-mm-dd", box
+    st["A16"], st["A16"].font = "Profile status", Font(bold=True)
+    st["B16"] = '=INDEX(prof_status,MATCH($B$7,prof_key,0))'
+    st["B16"].alignment = Alignment(wrap_text=True, vertical="top")
+    st.row_dimensions[16].height = 60
+    st.column_dimensions["A"].width = 70
+    st.column_dimensions["B"].width = 48
+    st.column_dimensions["C"].width = 26
+    weights = [("Weights (from docs/methodology.md); the four base weights must sum to 1", None),
+               ("Data lifetime / Mosca", 0.40), ("Exposure", 0.25), ("Crypto-agility difficulty", 0.20), ("Criticality", 0.15),
+               ("No forward secrecy: share of the remaining headroom added", 0.15), ("Base weights total", "=SUM(B19:B22)")]
+    for i, (k, v) in enumerate(weights, 18):
         st.cell(row=i, column=1, value=k).font = Font(bold=v is None)
         if v is not None:
             st.cell(row=i, column=2, value=v)
-    for name, ref in (("org_name", "$B$3"), ("assess_date", "$B$4"), ("crqc_year", "$B$5"), ("cycle", "$B$6"),
-                      ("w_life", "$B$10"), ("w_exp", "$B$11"), ("w_agi", "$B$12"), ("w_crit", "$B$13"), ("w_pfs", "$B$14")):
+    st.conditional_formatting.add("B24", FormulaRule(formula=["ABS(B24-1)>0.0001"], fill=PatternFill("solid", fgColor=COLORS["critical"])))
+    for name, ref in (("org_name", "$B$3"), ("assess_date", "$B$4"), ("cycle", "$B$5"), ("crqc_year", "$B$11"),
+                      ("dl_kex", "$B$12"), ("dl_data", "$B$13"), ("dl_sig", "$B$14"), ("dl_done", "$B$15"),
+                      ("w_life", "$B$19"), ("w_exp", "$B$20"), ("w_agi", "$B$21"), ("w_crit", "$B$22"), ("w_pfs", "$B$23")):
         wb.defined_names[name] = DefinedName(name, attr_text=f"Settings!{ref}")
 
     # ---- Algorithms -----------------------------------------------------------------------------
@@ -194,27 +255,32 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     # ---- Vendors ---------------------------------------------------------------------------------
     vd = wb.create_sheet("Vendors")
     vd["A1"], vd["A1"].font = "Vendors (third-party crypto risk)", title_font
-    vd["A2"] = "One row per supplier whose product carries crypto for your systems. Link systems via the Vendor column."
-    header(vd, [("Vendor", 28), ("PQC roadmap", 12), ("PQC available (date)", 14), ("Agility commitment in contract", 14),
-                ("Support until", 14), ("Contract renewal", 14), ("Systems", 10), ("Rating", 10), ("Action", 70)], calc_from=7)
+    vd["A2"] = ("One row per supplier whose product carries crypto for your systems. Leave the roadmap empty if the "
+                "vendor was not assessed. A 'yes' counts in full only once verified (release notes, own test, CMVP).")
+    header(vd, [("Vendor", 28), ("PQC roadmap", 12), ("Roadmap verified", 11), ("PQC available (date)", 14),
+                ("Agility commitment in contract", 14), ("Support until", 14), ("Contract renewal", 14), ("Systems", 10),
+                ("Rating", 10), ("Action", 70)], calc_from=8)
     v_last = FIRST + VENDOR_ROWS - 1
     for r in range(FIRST, v_last + 1):
-        vd[f"G{r}"] = f'=IF(A{r}="","",COUNTIF({_rng("Systems", "J", SYS_ROWS)},A{r}))'
-        vd[f"H{r}"] = (f'=IF(A{r}="","",IF(OR(B{r}="no",AND(C{r}<>"",C{r}>DATE(2029,12,31))),"high",'
-                       f'IF(OR(B{r}<>"yes",D{r}<>"yes",C{r}="",AND(E{r}<>"",E{r}<DATE(2029,12,31))),"medium","low")))')
-        vd[f"I{r}"] = (f'=IF(A{r}="","",IF(B{r}="no","No PQC roadmap: escalate; select a replacement if no plan by renewal.",'
-                       f'IF(B{r}<>"yes","Ask for the PQC roadmap and a delivery date.",IF(C{r}="","Get a committed PQC delivery date.",'
-                       f'IF(D{r}<>"yes","At renewal add clauses: PQC by a date, algorithms changeable by configuration, CBOM per release.",'
-                       f'"Roadmap and agility commitment in place.")))))')
-        for col in "GHI":
+        vd[f"H{r}"] = f'=IF(A{r}="","",COUNTIF({_rng("Systems", "J", SYS_ROWS)},A{r}))'
+        vd[f"I{r}"] = (f'=IF(A{r}="","",IF(OR(B{r}="no",AND(D{r}<>"",D{r}>dl_kex)),"high",'
+                       f'IF(OR(B{r}<>"yes",C{r}<>"yes",E{r}<>"yes",D{r}="",AND(F{r}<>"",F{r}<dl_kex)),"medium","low")))')
+        vd[f"J{r}"] = (f'=IF(A{r}="","",IF(B{r}="no","No PQC roadmap: escalate; select a replacement if no plan by renewal.",'
+                       f'IF(B{r}<>"yes","Ask for the PQC roadmap and a delivery date.",'
+                       f'IF(C{r}<>"yes","Verify the claim: release notes naming ML-KEM/ML-DSA, own test, crypto module validation.",'
+                       f'IF(D{r}="","Get a committed PQC delivery date.",'
+                       f'IF(E{r}<>"yes","At renewal add clauses: PQC by a date, algorithms changeable by configuration, CBOM per release.",'
+                       f'"Roadmap verified and agility commitment in place."))))))')
+        for col in "HIJ":
             vd[f"{col}{r}"].fill = calc_fill
-        for col in "CEF":
+        for col in "DFG":
             vd[f"{col}{r}"].number_format = "yyyy-mm-dd"
     validation(vd, "=list_ynu", f"B{FIRST}:B{v_last}")
-    validation(vd, "=list_ynu", f"D{FIRST}:D{v_last}")
-    color_rules(vd, f"H{FIRST}:H{v_last}", {"high": COLORS["critical"], "medium": COLORS["medium"], "low": COLORS["low"]})
-    wb.defined_names["vend_name"] = DefinedName("vend_name", attr_text=_rng("Vendors", "A", VENDOR_ROWS))
-    wb.defined_names["vend_roadmap"] = DefinedName("vend_roadmap", attr_text=_rng("Vendors", "B", VENDOR_ROWS))
+    validation(vd, "=list_yesno", f"C{FIRST}:C{v_last}")
+    validation(vd, "=list_ynu", f"E{FIRST}:E{v_last}")
+    color_rules(vd, f"I{FIRST}:I{v_last}", {"high": COLORS["critical"], "medium": COLORS["medium"], "low": COLORS["low"]})
+    for name, col in (("vend_name", "A"), ("vend_roadmap", "B"), ("vend_verified", "C"), ("vend_rating", "I")):
+        wb.defined_names[name] = DefinedName(name, attr_text=_rng("Vendors", col, VENDOR_ROWS))
 
     # ---- Systems (input) -------------------------------------------------------------------------
     sy = wb.create_sheet("Systems")
@@ -223,16 +289,17 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                 "Results appear on Results and Dashboard.")
     sys_cols = [("System ID", 20), ("Name", 30), ("Type", 15), ("Owner", 20), ("Exposure", 11), ("Data lifetime (years)", 10),
                 ("Crypto agility", 11), ("Criticality", 11), ("Platform", 12), ("Vendor", 22), ("Hardware PQC support", 11),
-                ("Measured by scanner", 10), ("High-severity TLS issues", 10), ("Interim controls applied", 10)]
+                ("Measured by scanner", 10), ("High-severity TLS issues", 10), ("Interim controls applied", 10),
+                ("PQC support verified", 10)]
     header(sy, sys_cols)
     s_last = FIRST + SYS_ROWS - 1
     for col, lst in (("C", "type"), ("E", "exposure"), ("G", "agility"), ("H", "criticality"), ("I", "platform"),
-                     ("K", "hardware"), ("L", "yesno"), ("N", "yesno")):
+                     ("K", "hardware"), ("L", "yesno"), ("N", "yesno"), ("O", "yesno")):
         validation(sy, f"=list_{lst}", f"{col}{FIRST}:{col}{s_last}")
     validation(sy, "=vend_name", f"J{FIRST}:J{s_last}", strict=False)
     for name, col in (("sys_id", "A"), ("sys_name", "B"), ("sys_type", "C"), ("sys_owner", "D"), ("sys_exposure", "E"),
                       ("sys_life", "F"), ("sys_agility", "G"), ("sys_crit", "H"), ("sys_platform", "I"), ("sys_vendor", "J"),
-                      ("sys_hw", "K"), ("sys_scanned", "L"), ("sys_tlshigh", "M"), ("sys_interim", "N")):
+                      ("sys_hw", "K"), ("sys_scanned", "L"), ("sys_tlshigh", "M"), ("sys_interim", "N"), ("sys_verified", "O")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Systems", col, SYS_ROWS))
 
     # ---- Crypto (input + per-component calculations) ------------------------------------------------
@@ -243,7 +310,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     header(cr, [("System ID", 20), ("Role", 14), ("Algorithm", 32), ("Status", 12), ("Family", 14), ("Ready", 7),
                 ("Vulnerability", 9), ("Confidentiality exposed", 9), ("No forward secrecy", 9), ("Broken", 7),
                 ("PQC in use", 7), ("Protocol negotiates PQC", 9), ("Unknown", 8), ("Hybrid / ML-KEM deployed", 9),
-                ("Hit if quantum computer", 9), ("Hit if RSA broken", 9), ("Recommendation", 80)], calc_from=4)
+                ("Hit if quantum computer", 9), ("Hit if RSA broken", 9), ("Recommendation", 80), ("Asymmetric", 8),
+                ("Open confidentiality", 9), ("Readiness weight", 9), ("Weighted ready", 9)], calc_from=4)
     c_last = FIRST + CRYPTO_ROWS - 1
     validation(cr, "=sys_id", f"A{FIRST}:A{c_last}")
     validation(cr, "=list_role", f"B{FIRST}:B{c_last}")
@@ -270,24 +338,38 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         cr[f"O{r}"] = (f'=IF({e},"",IF(AND(OR(B{r}="key_exchange",B{r}="signature",B{r}="protocol"),D{r}="vulnerable"),1,0))')
         cr[f"P{r}"] = (f'=IF({e},"",IF(AND(OR(B{r}="key_exchange",B{r}="signature"),OR(E{r}="RSA",E{r}="DSA")),1,0))')
         cr[f"Q{r}"] = f'=IF({e},"",{look.format(rng="alg_rec", dflt=chr(34) + "Add this name to the Algorithms sheet." + chr(34))})'
-        for col in "DEFGHIJKLMNOPQ":
+        asym = f'OR(B{r}="key_exchange",B{r}="signature",B{r}="protocol")'
+        cr[f"R{r}"] = f'=IF({e},"",IF({asym},1,0))'
+        cr[f"S{r}"] = f'=IF({e},"",IF(AND({conf.format(r=r)},F{r}=0),1,0))'
+        sysrow = f"MATCH(A{r},sys_id,0)"
+        critw = f'IFERROR(CHOOSE(MATCH(INDEX(sys_crit,{sysrow}),{{"high","medium","low"}},0),1,0.6,0.3),0)'
+        expw = f'IFERROR(CHOOSE(MATCH(INDEX(sys_exposure,{sysrow}),{{"internet","partner","internal","isolated"}},0),1,0.7,0.4,0.15),0)'
+        # numeric 0 on empty rows so SUM works in every spreadsheet application
+        cr[f"T{r}"] = f'=IF({e},0,{critw}*{expw}*IF({asym},1,0.25))'
+        cr[f"U{r}"] = f'=IF({e},0,T{r}*F{r})'
+        for col in "DEFGHIJKLMNOPQRSTU":
             cr[f"{col}{r}"].fill = calc_fill
     color_rules(cr, f"D{FIRST}:D{c_last}")
     for name, col in (("cr_sys", "A"), ("cr_role", "B"), ("cr_status", "D"), ("cr_family", "E"), ("cr_ready", "F"), ("cr_v", "G"),
                       ("cr_conf", "H"), ("cr_nopfs", "I"), ("cr_broken", "J"), ("cr_pqc", "K"), ("cr_neg", "L"),
-                      ("cr_unknown", "M"), ("cr_hybrid", "N"), ("cr_crqc", "O"), ("cr_rsa", "P")):
+                      ("cr_unknown", "M"), ("cr_hybrid", "N"), ("cr_crqc", "O"), ("cr_rsa", "P"), ("cr_asym", "R"),
+                      ("cr_openconf", "S"), ("cr_w", "T"), ("cr_wready", "U")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Crypto", col, CRYPTO_ROWS))
 
     # ---- Results (per system) ------------------------------------------------------------------------
     rs = wb.create_sheet("Results")
     rs["A1"], rs["A1"].font = "Results per system (all calculated)", title_font
-    rs["A2"] = "Score = 100 x vulnerability x MIN(1, weighted context). Sort or filter freely; do not type here."
+    rs["A2"] = ("Score = 100 x vulnerability x context; context = base (weights sum to 1) + no-forward-secrecy share of the "
+                "remaining headroom. Sort or filter freely; do not type here.")
     res_cols = [("System ID", 20), ("Name", 28), ("Components", 9), ("Vulnerability", 9), ("Data lifetime factor", 9),
                 ("Exposure factor", 8), ("Agility factor", 8), ("Criticality factor", 8), ("No forward secrecy", 8),
                 ("Risk score", 9), ("Priority", 10), ("Readiness %", 9), ("HNDL at risk", 8), ("Next step", 34),
                 ("Configurability", 9), ("PQC capability", 9), ("Negotiation", 9), ("Hygiene", 8), ("Visibility", 8),
                 ("Agility score", 9), ("Days to replace if broken", 9), ("Hit if quantum computer", 8), ("Hit if RSA broken", 8),
-                ("Owner team", 18), ("Team days (quantum)", 9), ("Team days (RSA)", 9), ("Rank key", 6), ("Context", 8)]
+                ("Owner team", 18), ("Team days (quantum)", 9), ("Team days (RSA)", 9), ("Rank key", 6), ("Context", 8),
+                ("Critical system", 8), ("Asymmetric crypto ready", 9), ("Needed by", 11), ("Deadline at risk", 9),
+                ("Critical blockers", 50), ("Blocked", 7), ("Blocker rank", 6), ("Criticality weight", 8),
+                ("Agility x weight", 8), ("Recoverability x weight", 9), ("Weight if hit", 8), ("Context if scored", 8)]
     header(rs, res_cols, calc_from=1)
     for r in range(FIRST, s_last + 1):
         sid = f"Systems!A{r}"
@@ -309,7 +391,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"H{r}"] = f(f'IF({S("H")}="high",1,IF({S("H")}="medium",0.6,0.3))')
         session = "OR(" + ",".join(f'{S("C")}="{t}"' for t in SESSION_TYPES) + ")"
         rs[f"I{r}"] = f(f"IF(AND({session},COUNTIFS(cr_sys,A{r},cr_nopfs,1)>0),1,0)")
-        rs[f"AB{r}"] = f(f"MIN(1,w_life*E{r}+w_exp*F{r}+w_agi*G{r}+w_crit*H{r}+w_pfs*I{r})")
+        base = f"(w_life*E{r}+w_exp*F{r}+w_agi*G{r}+w_crit*H{r})"
+        rs[f"AB{r}"] = f(f"{base}+w_pfs*I{r}*(1-{base})")
         rs[f"J{r}"] = f(f"ROUND(100*D{r}*AB{r},1)")
         rs[f"K{r}"] = f(f'IF(J{r}>=70,"critical",IF(J{r}>=50,"high",IF(J{r}>=30,"medium",IF(J{r}>0,"low","none"))))')
         rs[f"L{r}"] = f(f"IF(C{r}=0,0,ROUND(100*SUMIFS(cr_ready,cr_sys,A{r})/C{r},1))")
@@ -324,8 +407,10 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"O{r}"] = f(f'IF({S("G")}="high",1,IF({S("G")}="medium",0.6,IF({S("G")}="low",0.3,0)))')
         hw = f'IF({S("K")}="yes",1,IF({S("K")}="update",0.6,IF({S("K")}="unknown",0.3,0)))'
         vroad = f'IFERROR(INDEX(vend_roadmap,MATCH({S("J")},vend_name,0)),"")'
-        rs[f"P{r}"] = f(f'IF(COUNTIFS(cr_sys,A{r},cr_pqc,1)>0,1,IF({S("K")}<>"",{hw},'
-                        f'IF({vroad}="yes",0.7,IF({vroad}="no",0.2,0.5))))')
+        vver = f'IFERROR(INDEX(vend_verified,MATCH({S("J")},vend_name,0)),"")'
+        claimed = f'AND(OR({S("K")}="yes",{S("K")}="update"),{S("O")}<>"yes")'
+        rs[f"P{r}"] = f(f'IF(COUNTIFS(cr_sys,A{r},cr_pqc,1)>0,1,IF({S("K")}<>"",IF({claimed},MIN({hw},0.5),{hw}),'
+                        f'IF({vroad}="yes",IF({vver}="yes",0.7,0.5),IF({vroad}="no",0.2,0.5))))')
         protos = f'COUNTIFS(cr_sys,A{r},cr_role,"protocol")'
         rs[f"Q{r}"] = f(f"IF({protos}=0,0.5,COUNTIFS(cr_sys,A{r},cr_neg,1)/{protos})")
         rs[f"R{r}"] = f(f'IF(COUNTIFS(cr_sys,A{r},cr_broken,1)>0,0,IF(N({S("M")})>0,0.5,1))')
@@ -333,8 +418,9 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"S{r}"] = f(f'((0.4*({S("D")}<>"")+0.3*OR({S("I")}<>"",{typed})+0.3*({S("L")}="yes"))'
                         f'*IF(COUNTIFS(cr_sys,A{r},cr_unknown,1)>0,0.5,1))')
         rs[f"T{r}"] = f(f"ROUND(100*(0.35*O{r}+0.25*P{r}+0.15*Q{r}+0.15*R{r}+0.1*S{r}),1)")
-        vadd = (f'IF({S("J")}="",0,IF({vroad}="no",120,IF({vroad}="yes",0,30)))')
-        hadd = f'IF({S("K")}="no",180,IF(OR({S("K")}="update",{S("K")}="unknown"),30,0))'
+        vadd = (f'IF({S("J")}="",0,IF({vroad}="no",120,IF(AND({vroad}="yes",{vver}="yes"),0,30)))')
+        hadd = (f'IF({S("K")}="no",180,IF(OR({S("K")}="update",{S("K")}="unknown",'
+                f'AND({S("K")}="yes",{S("O")}<>"yes")),30,0))')
         rs[f"U{r}"] = f(f'IF({S("G")}="high",2,IF({S("G")}="medium",10,IF({S("G")}="low",60,180)))+{hadd}+{vadd}')
         rs[f"V{r}"] = f(f"IF(COUNTIFS(cr_sys,A{r},cr_crqc,1)>0,1,0)")
         rs[f"W{r}"] = f(f"IF(COUNTIFS(cr_sys,A{r},cr_rsa,1)>0,1,0)")
@@ -342,16 +428,45 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         rs[f"Y{r}"] = f(f"SUMIFS(res_days,res_owner,X{r},res_crqc,1)")
         rs[f"Z{r}"] = f(f"SUMIFS(res_days,res_owner,X{r},res_rsa,1)")
         rs[f"AA{r}"] = f'=IF({blank},-1,J{r}+(10000-ROW())/100000000)'
+        typed_c = f'OR({S("H")}="high",{S("C")}="pki",{S("C")}="code_signing")'
+        rs[f"AC{r}"] = f(f"IF({typed_c},1,0)")
+        rs[f"AD{r}"] = f(f"IF(COUNTIFS(cr_sys,A{r},cr_asym,1,cr_ready,0)=0,1,0)")
+        rs[f"AE{r}"] = f(f'IF(COUNTIFS(cr_sys,A{r},cr_openconf,1)>0,dl_kex,IF(COUNTIFS(cr_sys,A{r},cr_role,"signature",cr_ready,0)>0,'
+                         f'dl_sig,IF(COUNTIFS(cr_sys,A{r},cr_ready,0)>0,dl_done,"")))')
+        rs[f"AE{r}"].number_format = "yyyy-mm-dd"
+        finish = f"DATE(YEAR(assess_date)+{mig},MONTH(assess_date),MIN(DAY(assess_date),28))"
+        rs[f"AF{r}"] = f(f'IF(AE{r}="","no",IF({finish}>AE{r},"yes","no"))')
+        vtxt = (f'IF(OR({S("J")}="",AND({vroad}="yes",{vver}="yes")),"","; vendor PQC roadmap "&IF({vroad}="","not assessed",'
+                f'IF({vroad}="yes","not verified",{vroad})))')
+        hwtxt = (f'IF(OR({S("K")}="no",{S("K")}="unknown"),"; hardware PQC support "&{S("K")},'
+                 f'IF({claimed},"; hardware PQC support claimed, not verified",""))')
+        reasons = (f'IF(COUNTIFS(cr_sys,A{r},cr_broken,1)>0,"; crypto already broken today","")'
+                   f'&IF(OR({S("G")}="hardcoded",{S("G")}="low"),"; crypto agility "&{S("G")},"")'
+                   f'&{hwtxt}&{vtxt}'
+                   f'&IF(AF{r}="yes","; migration estimate passes the "&TEXT(AE{r},"yyyy-mm-dd")&" deadline","")'
+                   f'&IF(COUNTIFS(cr_sys,A{r},cr_unknown,1)>0,"; unclassified algorithms","")')
+        rs[f"AG{r}"] = f(f'IF(AND(AC{r}=1,AD{r}=0,C{r}>0),MID({reasons},3,500),"")')
+        rs[f"AH{r}"] = f(f'IF(AG{r}="",0,1)')
+        rs[f"AI{r}"] = f'=IF({blank},-1,IF(AH{r}=1,J{r}+(10000-ROW())/100000000,-1))'
+        rs[f"AJ{r}"] = f'=IF({blank},0,IF({S("H")}="high",1,IF({S("H")}="medium",0.6,0.3)))'
+        rs[f"AK{r}"] = f'=IF({blank},0,T{r}*AJ{r})'
+        rs[f"AL{r}"] = (f'=IF({blank},0,IF(V{r}=1,AJ{r}*IF(U{r}<=3,1,IF(U{r}<=30,0.75,IF(U{r}<=90,0.4,'
+                        f'IF(U{r}<=180,0.1,0)))),0))')
+        rs[f"AM{r}"] = f'=IF({blank},0,IF(V{r}=1,AJ{r},0))'
+        rs[f"AN{r}"] = f'=IF({blank},0,IF(C{r}>0,AB{r},0))'
         for col in range(1, len(res_cols) + 1):
             rs.cell(row=r, column=col).fill = calc_fill
     for name, col in (("res_id", "A"), ("res_name", "B"), ("res_comps", "C"), ("res_score", "J"), ("res_prio", "K"),
                       ("res_ready", "L"), ("res_hndl", "M"), ("res_agility", "T"), ("res_days", "U"), ("res_crqc", "V"),
                       ("res_rsa", "W"), ("res_owner", "X"), ("res_team_q", "Y"), ("res_team_r", "Z"), ("res_rank", "AA"),
-                      ("res_ctx", "AB"), ("res_next", "N")):
+                      ("res_ctx", "AB"), ("res_next", "N"), ("res_crit", "AC"), ("res_asym", "AD"), ("res_needed", "AE"),
+                      ("res_dlrisk", "AF"), ("res_blockers", "AG"), ("res_blocked", "AH"), ("res_brank", "AI"),
+                      ("res_critw", "AJ"), ("res_agw", "AK"), ("res_recw", "AL"), ("res_hitw", "AM"), ("res_ctxn", "AN")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Results", col, SYS_ROWS))
     color_rules(rs, f"K{FIRST}:K{s_last}")
-    rs.auto_filter.ref = f"A{FIRST - 1}:AB{s_last}"
-    rs.column_dimensions["AA"].hidden = True
+    rs.auto_filter.ref = f"A{FIRST - 1}:AN{s_last}"
+    for col in ("AA", "AI", "AJ", "AK", "AL", "AM", "AN"):
+        rs.column_dimensions[col].hidden = True
 
     # ---- Dashboard -----------------------------------------------------------------------------------
     db = wb.create_sheet("Dashboard", 0)
@@ -368,20 +483,16 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     systems = 'COUNTIF(sys_id,"?*")'
     m = {
         "R5": ("readiness", f'IF({comps}=0,0,ROUND(100*SUMIFS(cr_ready,cr_sys,"?*")/{comps},1))'),
-        "R6": ("risk_removed", 'IF(SUMPRODUCT((res_comps>0)*N(+res_ctx))=0,100,ROUND(100*(1-SUM(res_score)/(100*SUMPRODUCT((res_comps>0)*N(+res_ctx)))),1))'),
+        "R6": ("risk_removed", 'IF(SUM(res_ctxn)=0,100,ROUND(100*(1-SUM(res_score)/(100*SUM(res_ctxn))),1))'),
         "R7": ("sys_ready", f'IF({systems}=0,0,ROUND(100*COUNTIFS(res_ready,100,res_comps,">0")/{systems},1))'),
         "R8": ("hndl", 'COUNTIF(res_hndl,"yes")'),
-        "R9": ("ag_systems", (f'IF({systems}=0,0,SUMPRODUCT(N(+res_agility),(sys_crit="high")*1+(sys_crit="medium")*0.6+(sys_crit="low")*0.3)'
-                             f'/SUMPRODUCT((sys_id<>"")*((sys_crit="high")*1+(sys_crit="medium")*0.6+(sys_crit="low")*0.3)))')),
+        "R9": ("ag_systems", "IF(SUM(res_critw)=0,0,SUM(res_agw)/SUM(res_critw))"),
         "R10": ("cadence", 'IF(cycle="Repeat, previous within about 6 months",1,IF(cycle="Repeat, previous older than 6 months",0.5,0.3))'),
         "R11": ("discovery", ('IF(SUMPRODUCT((sys_type="tls_endpoint")+(sys_type="vpn")+(sys_type="email")+(sys_type="application"))=0,0.5,'
                              '(SUMPRODUCT(((sys_type="tls_endpoint")+(sys_type="vpn")+(sys_type="email")+(sys_type="application"))*(sys_scanned="yes"))'
                              '/SUMPRODUCT((sys_type="tls_endpoint")+(sys_type="vpn")+(sys_type="email")+(sys_type="application"))))')),
         "R12": ("known", f'IF({comps}=0,0,1-SUMIFS(cr_unknown,cr_sys,"?*")/{comps})'),
-        "R13": ("recover", ('IF(SUMPRODUCT((res_crqc=1)*((sys_crit="high")+(sys_crit="medium")*0.6+(sys_crit="low")*0.3))=0,1,'
-                           'ROUND(SUMPRODUCT((res_crqc=1)*((sys_crit="high")+(sys_crit="medium")*0.6+(sys_crit="low")*0.3)*'
-                           '((N(+res_days)<=3)*1+(N(+res_days)>3)*(N(+res_days)<=30)*0.75+(N(+res_days)>30)*(N(+res_days)<=90)*0.4+'
-                           '(N(+res_days)>90)*(N(+res_days)<=180)*0.1))/SUMPRODUCT((res_crqc=1)*((sys_crit="high")+(sys_crit="medium")*0.6+(sys_crit="low")*0.3)),3))')),
+        "R13": ("recover", "IF(SUM(res_hitw)=0,1,ROUND(SUM(res_recw)/SUM(res_hitw),3))"),
         "R14": ("agility", f"IF({systems}=0,0,ROUND(0.7*R9+0.3*100*(0.3*R10+0.2*R11+0.2*R12+0.3*R13),1))"),
         "R15": ("owners_ok", f'IF({systems}=0,FALSE,COUNTIFS(sys_id,"?*",sys_owner,"?*")/{systems}>=0.8)'),
         "R16": ("hybrid", 'COUNTIF(cr_hybrid,1)>0'),
@@ -394,10 +505,14 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         "R23": ("crit72", 'IF(COUNTIFS(res_crqc,1,sys_crit,"high")=0,100,ROUND(100*COUNTIFS(res_crqc,1,sys_crit,"high",res_days,"<=3")/COUNTIFS(res_crqc,1,sys_crit,"high"),1))'),
         "R24": ("hit_q", "COUNTIF(res_crqc,1)"),
         "R25": ("hit_r", "COUNTIF(res_rsa,1)"),
-        "R26": ("vend_high", 'COUNTIF(Vendors!$H$5:$H$54,"high")'),
+        "R26": ("vend_high", 'COUNTIF(vend_rating,"high")'),
         "R27": ("next_hint", ('IF(R19=1,"Give every system an owner and resolve unknown algorithms.",IF(R19=2,"Raise the agility score to 40+ (fix broken algorithms, document platforms).",'
                              'IF(R19=3,"Deploy hybrid ML-KEM on at least one priority system and reach 60+.",IF(R19=4,"Re-assess regularly, remove hard-coded crypto from critical systems, reach 80+.",'
                              '"Highest level reached: keep re-assessing."))))')),
+        "R28": ("crit_ready", 'IF(COUNTIF(res_crit,1)=0,100,ROUND(100*COUNTIFS(res_crit,1,res_asym,1)/COUNTIF(res_crit,1),1))'),
+        "R29": ("weighted_ready", "IF(SUM(cr_w)=0,0,ROUND(100*SUM(cr_wready)/SUM(cr_w),1))"),
+        "R30": ("blockers", "COUNTIF(res_blocked,1)"),
+        "R31": ("deadline_risk", 'COUNTIF(res_dlrisk,"yes")'),
     }
     db["Q4"] = "Metric"
     db["R4"] = "Value"
@@ -421,21 +536,32 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
             db.cell(row=rr, column=c.column).border = box
             db.cell(row=rr, column=c.column).fill = PatternFill("solid", fgColor="FFFFFF")
 
-    db.row_dimensions[6].height = 30
-    kpi("B5", '=R5/100', "Quantum readiness (components)", "0.0%")
-    kpi("C5", "=R14", "Crypto-agility score (0-100)", "0.0")
-    kpi("D5", '="L"&R19&" "&R20', "Maturity level (1 Initial - 5 Agile)")
-    db["D5"].font = Font(bold=True, size=18, color="1D2321")
+    db["B3"] = ('="Assessment date "&TEXT(assess_date,"yyyy-mm-dd")&"  |  "&COUNTIF(sys_id,"?*")&" systems  |  "'
+                '&COUNTIF(cr_sys,"?*")&" crypto components  |  Threat: quantum computer assumed "&crqc_year'
+                '&"  |  Profile: "&INDEX(prof_name,MATCH(Settings!$B$7,prof_key,0))&", key establishment by "'
+                '&TEXT(dl_kex,"yyyy-mm-dd")&", complete by "&TEXT(dl_done,"yyyy-mm-dd")')
+    for rr in (6, 9):
+        db.row_dimensions[rr].height = 30
+    kpi("B5", "=R5/100", "Quantum readiness (components)", "0.0%")
+    kpi("C5", "=R28/100", "Critical systems ready (asymmetric crypto)", "0.0%")
+    kpi("D5", "=R29/100", "Risk-weighted readiness (criticality x exposure x role)", "0.0%")
     kpi("E5", "=R6/100", "Quantum risk removed", "0.0%")
-    kpi("F5", "=R8", "Systems at harvest-now-decrypt-later risk")
-    kpi("G5", "=R21", "Days to recover if a quantum computer arrived", '0" d"')
-    db["B8"] = '="Next level: "&R27'
-    db["B8"].font = Font(italic=True, color=ACCENT)
-    db["B9"] = '="Critical systems fixable within 72 h: "&R23&"%  |  Systems hit if RSA broke: "&R25&" (recover in "&R22&" days)  |  High-risk vendors: "&R26'
-    db["B9"].font = Font(color="5F6B67")
+    kpi("F5", "=R30", "Critical blockers")
+    kpi("G5", "=R8", "Systems at harvest-now-decrypt-later risk")
+    kpi("B8", "=R14", "Crypto-agility score (0-100)", "0.0")
+    kpi("C8", '="L"&R19&" "&R20', "Maturity level (1 Initial - 5 Agile)")
+    db["C8"].font = Font(bold=True, size=18, color="1D2321")
+    kpi("D8", "=R21", "Days to recover if a quantum computer arrived", '0" d"')
+    kpi("E8", "=R31", "Systems whose migration estimate passes the deadline")
+    kpi("F8", "=R26", "High-risk vendors")
+    kpi("G8", "=R23/100", "Critical systems fixable within 72 h", "0%")
+    db["B11"] = '="Next level: "&R27'
+    db["B11"].font = Font(italic=True, color=ACCENT)
+    db["B12"] = '="Systems hit if RSA broke: "&R25&" (recover in "&R22&" days)"'
+    db["B12"].font = Font(color="5F6B67")
 
     # Roadmap progress table (B11..)
-    db["B11"], db["B11"].font = "Roadmap progress", Font(bold=True, size=13)
+    db["B14"], db["B14"].font = "Roadmap progress", Font(bold=True, size=13)
     phase_rows = [
         ("0 Foundation", f'IF({comps}=0,0,1-SUMIFS(cr_unknown,cr_sys,"?*")/{comps})'),
         ("1 Quick wins", f'IF({comps}=0,0,1-SUMIFS(cr_broken,cr_sys,"?*")/{comps})'),
@@ -448,32 +574,32 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                                '+SUMIFS(cr_ready,cr_role,"mac"))/(COUNTIF(cr_role,"cipher")+COUNTIF(cr_role,"hash")+COUNTIF(cr_role,"mac")))')),
         ("5 Signatures and PKI", 'IF(COUNTIF(cr_role,"signature")=0,1,SUMIFS(cr_ready,cr_role,"signature")/COUNTIF(cr_role,"signature"))'),
     ]
-    db["B12"], db["C12"] = "Phase", "Done"
-    for c in ("B12", "C12"):
+    db["B15"], db["C15"] = "Phase", "Done"
+    for c in ("B15", "C15"):
         db[c].font, db[c].fill = head_font, head_fill
-    for i, (label, expr) in enumerate(phase_rows, 13):
+    for i, (label, expr) in enumerate(phase_rows, 16):
         db[f"B{i}"] = label
         db[f"C{i}"] = f"=ROUND({expr},3)"
         db[f"C{i}"].number_format = "0%"
-    db.conditional_formatting.add("C13:C18", DataBarRule(
+    db.conditional_formatting.add("C16:C21", DataBarRule(
         start_type="num", start_value=0, end_type="num", end_value=1, color="2A9D8F"))
 
     # Status counts (E12..)
-    db["E12"], db["F12"] = "Crypto status", "Components"
-    for c in ("E12", "F12"):
+    db["E15"], db["F15"] = "Crypto status", "Components"
+    for c in ("E15", "F15"):
         db[c].font, db[c].fill = head_font, head_fill
-    for i, s in enumerate(("broken", "vulnerable", "unknown", "hybrid", "resistant"), 13):
+    for i, s in enumerate(("broken", "vulnerable", "unknown", "hybrid", "resistant"), 16):
         db[f"E{i}"] = s
         db[f"F{i}"] = f'=COUNTIF(cr_status,"{s}")'
         db[f"E{i}"].fill = PatternFill("solid", fgColor=COLORS[s])
 
     # Top 10 risks (I11..)
-    db["I11"], db["I11"].font = "Top 10 systems by risk", Font(bold=True, size=13)
+    db["I14"], db["I14"].font = "Top 10 systems by risk", Font(bold=True, size=13)
     for j, h in enumerate(("System", "Score", "Priority", "Agility", "Days to replace", "Next step"), 9):
-        c = db.cell(row=12, column=j, value=h)
+        c = db.cell(row=15, column=j, value=h)
         c.font, c.fill = head_font, head_fill
     for k in range(1, 11):
-        r = 12 + k
+        r = 15 + k
         key = f"LARGE(res_rank,{k})"
         pos = f"MATCH({key},res_rank,0)"
         ok = f"{key}>=0"
@@ -483,22 +609,44 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         db[f"L{r}"] = f'=IF({ok},INDEX(res_agility,{pos}),"")'
         db[f"M{r}"] = f'=IF({ok},INDEX(res_days,{pos}),"")'
         db[f"N{r}"] = f'=IF({ok},INDEX(res_next,{pos}),"")'
-    color_rules(db, "K13:K22")
+    color_rules(db, "K16:K25")
+
+    # Critical blockers (I28..)
+    db["I28"], db["I28"].font = "Critical blockers (critical systems that cannot simply be switched)", Font(bold=True, size=13)
+    for j, h in enumerate(("System", "Score", "Needed by", "Why it is blocked"), 9):
+        c = db.cell(row=29, column=j, value=h)
+        c.font, c.fill = head_font, head_fill
+    db.merge_cells("L29:N29")
+    for k in range(1, 11):
+        r = 29 + k
+        key = f"LARGE(res_brank,{k})"
+        pos = f"MATCH({key},res_brank,0)"
+        ok = f"{key}>=0"
+        db[f"I{r}"] = f'=IF({ok},INDEX(res_name,{pos}),"")'
+        db[f"J{r}"] = f'=IF({ok},INDEX(res_score,{pos}),"")'
+        db[f"K{r}"] = f'=IF({ok},INDEX(res_needed,{pos}),"")'
+        db[f"K{r}"].number_format = "yyyy-mm-dd"
+        db[f"L{r}"] = f'=IF({ok},INDEX(res_blockers,{pos}),"")'
+        db.merge_cells(f"L{r}:N{r}")
+        db[f"L{r}"].alignment = Alignment(wrap_text=True, vertical="top")
+        db.row_dimensions[r].height = 40
+        for col in "IJK":
+            db[f"{col}{r}"].alignment = Alignment(vertical="top", wrap_text=col == "I")
 
     # Charts
     bar = BarChart()
     bar.type, bar.style, bar.title = "bar", 10, "Roadmap progress"
-    bar.add_data(Reference(db, min_col=3, min_row=12, max_row=18), titles_from_data=True)
-    bar.set_categories(Reference(db, min_col=2, min_row=13, max_row=18))
+    bar.add_data(Reference(db, min_col=3, min_row=15, max_row=21), titles_from_data=True)
+    bar.set_categories(Reference(db, min_col=2, min_row=16, max_row=21))
     bar.y_axis.scaling.min, bar.y_axis.scaling.max = 0, 1
     bar.y_axis.number_format = "0%"
     bar.legend = None
     bar.height, bar.width = 7.5, 13
-    db.add_chart(bar, "B22")
+    db.add_chart(bar, "B25")
     dough = DoughnutChart()
     dough.title = "Crypto status"
-    dough.add_data(Reference(db, min_col=6, min_row=12, max_row=17), titles_from_data=True)
-    dough.set_categories(Reference(db, min_col=5, min_row=13, max_row=17))
+    dough.add_data(Reference(db, min_col=6, min_row=15, max_row=20), titles_from_data=True)
+    dough.set_categories(Reference(db, min_col=5, min_row=16, max_row=20))
     dough.height, dough.width = 7.5, 10
     from openpyxl.chart.series import DataPoint
     for idx, s in enumerate(("broken", "vulnerable", "unknown", "hybrid", "resistant")):
@@ -506,26 +654,26 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         pt.graphicalProperties.solidFill = {"broken": "C0392B", "vulnerable": "D9822B", "unknown": "8A9490",
                                              "hybrid": "2A9D8F", "resistant": "2E7D4F"}[s]
         dough.series[0].dPt.append(pt)
-    db.add_chart(dough, "E22")
+    db.add_chart(dough, "E25")
     risk = BarChart()
     risk.type, risk.style, risk.title = "bar", 10, "Risk score, top 10"
-    risk.add_data(Reference(db, min_col=10, min_row=12, max_row=22), titles_from_data=True)
-    risk.set_categories(Reference(db, min_col=9, min_row=13, max_row=22))
+    risk.add_data(Reference(db, min_col=10, min_row=15, max_row=25), titles_from_data=True)
+    risk.set_categories(Reference(db, min_col=9, min_row=16, max_row=25))
     risk.y_axis.scaling.min, risk.y_axis.scaling.max = 0, 100
     risk.x_axis.scaling.orientation = "maxMin"
     risk.legend = None
     risk.height, risk.width = 10, 13
     risk.series[0].graphicalProperties.solidFill = "B42318"
-    db.add_chart(risk, "I26")
+    db.add_chart(risk, "I42")
     days = BarChart()
     days.type, days.style, days.title = "bar", 10, "Days to replace if broken, top 10 risks"
-    days.add_data(Reference(db, min_col=13, min_row=12, max_row=22), titles_from_data=True)
-    days.set_categories(Reference(db, min_col=9, min_row=13, max_row=22))
+    days.add_data(Reference(db, min_col=13, min_row=15, max_row=25), titles_from_data=True)
+    days.set_categories(Reference(db, min_col=9, min_row=16, max_row=25))
     days.x_axis.scaling.orientation = "maxMin"
     days.legend = None
     days.height, days.width = 9, 23.5
     days.series[0].graphicalProperties.solidFill = "B8A021"
-    db.add_chart(days, "B39")
+    db.add_chart(days, "B42")
 
     # ---- Start here --------------------------------------------------------------------------------
     sh = wb.create_sheet("Start here", 0)
@@ -535,13 +683,18 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         ("PQC-Compass assessment workbook", title_font),
         ("Fill in your systems and their algorithms; every result recalculates immediately. No macros.", None),
         ("", None),
-        ("1. Settings: organization name, assessment date, assessment cycle.", Font(bold=True)),
-        ("2. Vendors (optional): suppliers that carry crypto for your systems, their PQC roadmap and contract terms.", Font(bold=True)),
+        (("1. Settings: organization, assessment date and cycle, sector, regulatory profile, risk appetite and the quantum "
+          "computer scenario (the threat estimate and the regulatory deadlines are separate inputs)."), Font(bold=True)),
+        (("2. Vendors (optional): suppliers that carry crypto for your systems, their PQC roadmap (verified or not) and "
+          "contract terms."), Font(bold=True)),
         ("3. Systems: one row per system with its business context (exposure, data lifetime, agility, criticality, owner).", Font(bold=True)),
         ("4. Crypto: one row per algorithm a system uses (protocol, key exchange, signature, cipher, hash, MAC).", Font(bold=True)),
-        ("5. Read the Dashboard and Results sheets: risk score, priority, next step, crypto-agility score and maturity level,", Font(bold=True)),
-        ("   roadmap progress and how long it would take to recover if a quantum computer or an RSA break happened today.", Font(bold=True)),
+        (("5. Read the Dashboard and Results sheets: three readiness measures (components, critical systems, risk-weighted), "
+          "critical blockers, risk score, priority, next step, deadlines at risk, crypto-agility score and level, roadmap "
+          "progress and how long it would take to recover if a quantum computer or an RSA break happened today."), Font(bold=True)),
         ("", None),
+        (("A vendor or hardware 'yes' to PQC counts in full only after it is verified (version, configuration, crypto "
+          "module); mark it in 'PQC support verified' / 'Roadmap verified'."), None),
         (("White cells are input, grey cells are calculated. Unknown algorithm names show as 'unknown': add them on the "
          "Algorithms sheet with their status."), None),
         (("Scores follow the PQC-Compass methodology (NIST IR 8547, FIPS 203/204/205). For per-platform remediation steps, "
@@ -558,9 +711,9 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     # ---- Fill from an inventory ---------------------------------------------------------------------
     if inventory:
         for i, v in enumerate(inventory.vendors[:VENDOR_ROWS], FIRST):
-            for col, val in zip("ABCDEF", (v.name, v.pqc_roadmap if v.assessed else "unknown", v.pqc_available,
-                                         v.agility_commitment if v.assessed else "unknown", v.support_until,
-                                         v.contract_renewal)):
+            vals = ((v.name, v.pqc_roadmap, "yes" if v.verified else "no", v.pqc_available, v.agility_commitment,
+                     v.support_until, v.contract_renewal) if v.assessed else (v.name,))  # not assessed: name only
+            for col, val in zip("ABCDEFG", vals):
                 if val is not None:
                     vd[f"{col}{i}"] = val
         crow = FIRST
@@ -568,7 +721,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
             high_tls = sum(x.severity == "high" for x in a.tls_issues)
             vals = (a.id, a.name, a.type, a.owner or None, a.exposure, a.data_lifetime_years, a.crypto_agility, a.criticality,
                     a.platform, a.vendor, a.hardware_pqc_support, "yes" if a.tls and a.tls.source == "probe" else "no",
-                    high_tls, "yes" if a.compensating_controls else "no")
+                    high_tls, "yes" if a.compensating_controls else "no", "yes" if a.pqc_support_verified else "no")
             for j, val in enumerate(vals, 1):
                 if val is not None:
                     sy.cell(row=i, column=j, value=val)

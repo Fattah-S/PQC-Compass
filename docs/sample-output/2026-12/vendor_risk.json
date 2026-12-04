@@ -4,7 +4,7 @@
     "systems": [
       "swift-gateway"
     ],
-    "max_score": 100.0,
+    "max_score": 93.6,
     "rating": "high",
     "needed_by": "2029-12-31",
     "issues": [
@@ -22,6 +22,7 @@
       "support_until": null,
       "contract_renewal": "2027-09-30",
       "assessed": true,
+      "verified": false,
       "contact": null
     }
   },
@@ -50,6 +51,7 @@
       "support_until": "2029-06-30",
       "contract_renewal": "2027-03-31",
       "assessed": true,
+      "verified": false,
       "contact": null
     }
   },
@@ -62,9 +64,11 @@
     "rating": "medium",
     "needed_by": "2031-12-31",
     "issues": [
+      "PQC roadmap claimed but not verified.",
       "No contractual commitment to crypto-agility."
     ],
     "actions": [
+      "Ask for evidence: release notes naming ML-KEM / ML-DSA, a lab test of the release, and the crypto module's validation (e.g. FIPS 140-3 / CMVP certificate) before counting on it.",
       "Add contract clauses at the next renewal: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days."
     ],
     "profile": {
@@ -74,6 +78,7 @@
       "support_until": null,
       "contract_renewal": null,
       "assessed": true,
+      "verified": false,
       "contact": null
     }
   }

@@ -29,7 +29,8 @@ def test_signature_only_gets_later_deadline():
 def test_update_unknown_yes_and_ready():
     assert _plan(hardware_pqc_support="update")[0].status == "on-track"
     assert _plan()[0].status == "ask-vendor"            # network_device with no status recorded
-    assert _plan(hardware_pqc_support="yes") == []
+    assert _plan(hardware_pqc_support="yes")[0].status == "verify"      # claimed, not checked
+    assert _plan(hardware_pqc_support="yes", pqc_support_verified="yes") == []
     assert _plan(hardware_pqc_support="no", crypto={"key_exchange": "ML-KEM-768"}) == []
 
 

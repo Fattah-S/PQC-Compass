@@ -150,13 +150,19 @@ def estimate_days(r: AssetRisk, assessment: Assessment) -> tuple[int, list[str]]
     a = r.asset
     days = REPLACE_DAYS[a.crypto_agility]
     reasons = [f"crypto_agility={a.crypto_agility}: {days} days"]
-    if a.hardware_pqc_support in HARDWARE_ADD:
-        add = HARDWARE_ADD[a.hardware_pqc_support]
+    hw = a.hardware_pqc_support
+    if hw == "yes" and not a.pqc_support_verified:
+        hw = "unknown"  # an unverified claim plans like an unknown
+    if hw in HARDWARE_ADD:
+        add = HARDWARE_ADD[hw]
         days += add
-        reasons.append(f"hardware PQC support '{a.hardware_pqc_support}': +{add} days")
+        label = f"'{a.hardware_pqc_support}' (not verified)" if hw != a.hardware_pqc_support else f"'{hw}'"
+        reasons.append(f"hardware PQC support {label}: +{add} days")
     v = assessment.inventory.vendor(a.vendor)
     if v is not None:
         roadmap = v.pqc_roadmap if v.assessed else "unknown"
+        if roadmap == "yes" and not v.verified:
+            roadmap = "unknown"
         if roadmap in VENDOR_ADD:
             days += VENDOR_ADD[roadmap]
             reasons.append(f"vendor {v.name} PQC roadmap '{roadmap}': +{VENDOR_ADD[roadmap]} days")
@@ -214,6 +220,7 @@ def simulate(assessment: Assessment, scenario: str | Scenario = "crqc") -> Simul
         "Days per system by crypto_agility: " + ", ".join(f"{k} {v}" for k, v in REPLACE_DAYS.items()) + ".",
         "Hardware without PQC support adds " + ", ".join(f"{k} +{v}" for k, v in HARDWARE_ADD.items()) + " days.",
         "Vendor without a PQC roadmap adds " + ", ".join(f"{k} +{v}" for k, v in VENDOR_ADD.items()) + " days.",
+        "Unverified PQC claims (hardware 'yes', vendor roadmap 'yes') are planned like 'unknown' (+30 days).",
         ("Each owner team fixes its systems one after another; teams work in parallel. "
         "Time to recover = the busiest team's total."),
         "Replace these planning numbers with change times measured in your own exercises.",

@@ -1,6 +1,20 @@
 # PQC migration roadmap: Nile Example Bank
 
-Assessment date: 2027-06-03 · Overall readiness: **69.6%** · Risk removed: **33.7%**
+Assessment date: 2027-06-03 · Readiness: **69.6%** of components, **12.5%** of critical systems, **54.7%** risk-weighted · Risk removed: **33.9%**
+
+Targets follow the **Reference timeline (no jurisdiction selected)** profile (Not a legal requirement: built from NIST IR 8547 (quantum-vulnerable algorithms deprecated 2030, disallowed 2035). Select your jurisdiction or enter your regulator's dates.) with risk appetite medium. Threat horizon for Mosca's inequality: quantum computer assumed in 2035 (moderate scenario). These are separate inputs: the threat estimate does not move regulatory dates and vice versa.
+
+- Sector 'financial' is usually treated as critical or high-risk: expect your sector regulator to ask for the earlier milestones; check its own PQC guidance.
+
+**Critical blockers**
+
+| System | Needed by | Why |
+|---|---|---|
+| Payments messaging gateway (`swift-gateway`) | 2029-12-31 | crypto agility hardcoded; vendor PQC roadmap not verified; migration estimate passes the 2029-12-31 deadline |
+| Core banking database (`core-banking-db`) | 2029-12-31 | crypto agility low; migration estimate passes the 2029-12-31 deadline |
+| Branch site-to-site VPN (`branch-vpn`) | 2031-12-31 | crypto agility low; hardware PQC support no; vendor PQC roadmap not verified |
+| Internal issuing CA (`internal-pki`) | 2031-12-31 | crypto agility low |
+| ATM firmware signing (`atm-firmware`) | 2031-12-31 | crypto agility hardcoded; hardware PQC support no; migration estimate passes the 2031-12-31 deadline |
 
 | Phase | Target | Progress | Open items |
 |---|---|---|---|
@@ -75,7 +89,7 @@ _No open work items in this phase._
 
 **Requirements**
 
-- [ ] Upgrade endpoints to TLS 1.3 (required for US agencies by 2 Jan 2030).
+- [ ] Upgrade endpoints to TLS 1.3 (US federal agencies: required by 2 Jan 2030).
 - [ ] Enable and prefer the hybrid group X25519MLKEM768 (OpenSSL 3.5+, BoringSSL, modern browsers, major CDNs).
 - [ ] VPN: IKEv2 with an additional ML-KEM key exchange (RFC 9370) or a PQC-capable vendor release.
 - [ ] SSH: enable mlkem768x25519-sha256 (OpenSSH 9.9+).
@@ -88,8 +102,8 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
-| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
+| 2 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | key_exchange: RSA-2048 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 3 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | protocol: TLS 1.2 | Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030). Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 4 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: X25519 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
 | 5 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | key_exchange: ECDH-P-256 | Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers. Platform steps (observe -> visibility -> hybrid -> enforce): remediation.md. |
@@ -113,7 +127,7 @@ _No open work items in this phase._
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | agility: crypto_agility=hardcoded | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 2 | Core banking database (`core-banking-db`) | Core Systems | critical (81.0) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
 | 4 | Internal issuing CA (`internal-pki`) | Security Engineering | high (60.8) | agility: crypto_agility=low | Refactor so algorithms are configurable (or plan replacement with the vendor). |
@@ -130,13 +144,13 @@ _No open work items in this phase._
 - [ ] Stand up a test PKI issuing ML-DSA (FIPS 204) certificates; check client support.
 - [ ] Use LMS/XMSS (SP 800-208) or SLH-DSA (FIPS 205) for firmware and code signing roots.
 - [ ] Shorten certificate lifetimes and automate renewal (ACME) so the switch is a config change.
-- [ ] Plan root/intermediate CA rollover; all RSA/ECC is disallowed after 2035 (NIST IR 8547).
+- [ ] Plan root/intermediate CA rollover before the completion milestone of your regulatory profile (NIST IR 8547: RSA/ECC disallowed after 2035).
 
 **Work items (highest risk first)**
 
 | # | Asset | Owner | Priority | Current | Action |
 |---|---|---|---|---|---|
-| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (100.0) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
+| 1 | Payments messaging gateway (`swift-gateway`) | Payments | critical (93.6) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 2 | Online banking portal (`online-banking`) | Digital Channels | critical (90.0) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 3 | Branch site-to-site VPN (`branch-vpn`) | Network Ops | high (66.4) | signature: RSA-2048 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
 | 4 | Mobile app API gateway (`mobile-api`) | Digital Channels | high (63.0) | signature: ECDSA-P-256 | Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing. |
@@ -161,14 +175,16 @@ Systems whose crypto only the vendor can change. Ask for PQC roadmaps and put cr
 
 | Vendor | Rating | Systems | Needed by | Issues |
 |---|---|---|---|---|
-| Example Payments Vendor | high | swift-gateway | 2029-12-31 | PQC expected 2030-06-01, after this system's deadline 2029-12-31. No contractual commitment to crypto-agility. |
-| Example Networks | medium | branch-vpn | 2031-12-31 | Support ends 2029-06-30, before the PQC deadline. No contractual commitment to crypto-agility. |
+| Example Payments Vendor | high | swift-gateway | 2029-12-31 | PQC expected 2030-06-01, after this system's deadline 2029-12-31. PQC roadmap claimed but not verified. No contractual commitment to crypto-agility. |
+| Example Networks | medium | branch-vpn | 2031-12-31 | PQC roadmap claimed but not verified. Support ends 2029-06-30, before the PQC deadline. No contractual commitment to crypto-agility. |
 | Example SaaS | low | hr-saas | 2031-12-31 | PQC roadmap with a date and a crypto-agility commitment are in place. |
 
 Actions:
 
 - **Example Payments Vendor**: Agree an earlier date, or plan interim controls and a replacement.
+- **Example Payments Vendor**: Ask for evidence: release notes naming ML-KEM / ML-DSA, a lab test of the release, and the crypto module's validation (e.g. FIPS 140-3 / CMVP certificate) before counting on it.
 - **Example Payments Vendor**: Add contract clauses at the contract renewal on 2027-09-30: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days.
+- **Example Networks**: Ask for evidence: release notes naming ML-KEM / ML-DSA, a lab test of the release, and the crypto module's validation (e.g. FIPS 140-3 / CMVP certificate) before counting on it.
 - **Example Networks**: Plan migration off this product before support ends.
 - **Example Networks**: Add contract clauses at the contract renewal on 2027-03-31: PQC support (hybrid ML-KEM for key establishment, ML-DSA for signatures) by an agreed date; Algorithms and parameters changeable by configuration, without a new product version (crypto-agility); A CycloneDX CBOM delivered with each release; Notification of cryptographic vulnerabilities and a fix or workaround within agreed days.
 

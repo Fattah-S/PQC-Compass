@@ -50,7 +50,7 @@
       "end_of_support": "2032-12-31",
       "needed_by": "2029-12-31",
       "due": "2029-12-31",
-      "action": "Schedule the vendor's PQC-capable firmware/software update, then enable it.",
+      "action": "Schedule the vendor's PQC-capable firmware/software update, enable it, and verify the negotiated algorithms after the change.",
       "status": "on-track",
       "reason": "Hardware can support PQC after a vendor release.",
       "cost": null,

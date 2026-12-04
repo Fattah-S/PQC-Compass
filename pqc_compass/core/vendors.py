@@ -11,7 +11,6 @@ import datetime as dt
 from dataclasses import dataclass, field
 
 from .classifier import Role
-from .hardware import KEX_DEADLINE, SIG_DEADLINE
 from .inventory import Vendor
 from .risk_engine import Assessment
 
@@ -43,7 +42,7 @@ class VendorRisk:
                             "agility_commitment": v.agility_commitment,
                             "support_until": v.support_until.isoformat() if v.support_until else None,
                             "contract_renewal": v.contract_renewal.isoformat() if v.contract_renewal else None,
-                            "assessed": v.assessed, "contact": v.contact}
+                            "assessed": v.assessed, "verified": v.verified, "contact": v.contact}
         return d
 
 
@@ -54,10 +53,11 @@ def assess_vendors(assessment: Assessment) -> list[VendorRisk]:
         risks = [r for r in assessment.risks if r.asset.vendor and str(r.asset.vendor).strip().lower() == v.name.lower()]
         open_comps = [c for r in risks for c in r.asset.components if not c.status.is_ready]
         needed: dt.date | None = None
+        reg = assessment.regulation
         if any(c.role in (Role.KEY_EXCHANGE, Role.PROTOCOL, Role.CIPHER) for c in open_comps):
-            needed = KEX_DEADLINE
+            needed = reg.key_establishment if reg else dt.date(2029, 12, 31)
         elif any(c.role == Role.SIGNATURE for c in open_comps):
-            needed = SIG_DEADLINE
+            needed = reg.signatures if reg else dt.date(2031, 12, 31)
         issues: list[str] = []
         actions: list[str] = []
         level = 2
@@ -77,7 +77,12 @@ def assess_vendors(assessment: Assessment) -> list[VendorRisk]:
             issues.append(f"PQC expected {v.pqc_available.isoformat()}, after this system's deadline {needed.isoformat()}.")
             actions.append("Agree an earlier date, or plan interim controls and a replacement.")
             level = 0
-        elif v.assessed and v.pqc_roadmap == "yes" and not v.pqc_available and needed:
+        if v.assessed and v.pqc_roadmap == "yes" and not v.verified and needed:
+            issues.append("PQC roadmap claimed but not verified.")
+            actions.append("Ask for evidence: release notes naming ML-KEM / ML-DSA, a lab test of the release, and the "
+                           "crypto module's validation (e.g. FIPS 140-3 / CMVP certificate) before counting on it.")
+            level = min(level, 1)
+        if v.assessed and v.pqc_roadmap == "yes" and not v.pqc_available and needed:
             issues.append("Roadmap exists but no PQC delivery date.")
             actions.append("Get a committed delivery date in writing.")
             level = min(level, 1)

@@ -26,9 +26,15 @@ def executive_summary(assessment: Assessment, phases: list[Phase]) -> str:
     f = _facts(assessment, phases, top=3)
     s = f["summary"]
     lines = [
-        (f"{s['organization']} is {s['readiness_pct']}% quantum-ready across {s['crypto_components']} crypto components "
-        f"in {s['assets']} systems, with {s['risk_reduction_pct']}% of the quantum risk already removed."),
+        (f"{s['organization']} is {s['readiness_pct']}% quantum-ready by component count across {s['crypto_components']} "
+        f"crypto components in {s['assets']} systems; weighted by business impact it is {s['weighted_readiness_pct']}%, "
+        f"{s['critical_readiness_pct']}% of critical systems have quantum-safe asymmetric crypto, and "
+        f"{s['risk_reduction_pct']}% of the quantum risk is removed."),
     ]
+    if assessment.critical_blockers:
+        b = assessment.critical_blockers
+        lines.append(f"{len(b)} critical system(s) are blocked ({', '.join(r.asset.name for r in b[:4])}): their "
+                     "vulnerable crypto cannot simply be switched, so they set the real pace of the programme.")
     if s["mosca_at_risk_assets"]:
         lines.append(f"{s['mosca_at_risk_assets']} system(s) carry data that must stay secret beyond the time left to "
                      "migrate (Mosca's inequality): traffic recorded today could be decrypted later. Start there.")

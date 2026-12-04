@@ -41,7 +41,13 @@ def cmd_assess(args: argparse.Namespace) -> int:
         return 2
     s = result.assessment.summary()
     print(f"\n  {s['organization']}  ({s['assessment_date']})")
-    print(f"  Quantum readiness : {s['readiness_pct']}%")
+    reg = result.assessment.regulation
+    print(f"  Threat horizon    : quantum computer assumed {reg.crqc_year} ({reg.crqc_scenario} scenario)")
+    print(f"  Regulatory profile: {reg.profile.name}; key establishment by {reg.key_establishment}, "
+          f"complete by {reg.complete}")
+    print(f"  Quantum readiness : {s['readiness_pct']}% of components, {s['critical_readiness_pct']}% of critical "
+          f"systems, {s['weighted_readiness_pct']}% risk-weighted")
+    print(f"  Critical blockers : {s['critical_blockers']}")
     print(f"  Crypto-agility    : {result.agility.score}/100, level {result.agility.level} ({result.agility.level_name})")
     print(f"  Risk removed      : {s['risk_reduction_pct']}%")
     print(f"  Systems ready     : {s['assets_ready_pct']}%")
@@ -136,14 +142,15 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("inventory")
     a.add_argument("-o", "--out", default="output")
     a.add_argument("--history", help="JSON file that accumulates runs to track progress over time")
-    a.add_argument("--crqc-year", type=int, default=2035, help="planning horizon for a quantum computer (default 2035)")
+    a.add_argument("--crqc-year", type=int, help="year a quantum computer is assumed to break RSA/ECC (threat estimate; "
+                   "default from the inventory's crqc_scenario / risk_appetite, otherwise 2035)")
     a.add_argument("--fail-under", type=float, help="exit non-zero if readiness %% is below this (for CI)")
     a.set_defaults(func=cmd_assess)
 
     x = sub.add_parser("workbook", help="write the live Excel assessment (enter systems and algorithms, results recalculate)")
     x.add_argument("inventory", nargs="?", help="optional inventory or CBOM to prefill it with")
     x.add_argument("-o", "--out", default="PQC-Compass-Assessment.xlsx")
-    x.add_argument("--crqc-year", type=int, default=2035)
+    x.add_argument("--crqc-year", type=int, help="override the threat year (default from the inventory, else 2035)")
     x.set_defaults(func=cmd_workbook)
 
     c = sub.add_parser("scan-certs", help="turn local certificate files into inventory entries (offline)")

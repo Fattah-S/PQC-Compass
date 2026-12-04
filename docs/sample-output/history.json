@@ -1,11 +1,14 @@
 [
   {
     "assessment_date": "2026-12-03",
-    "recorded_at": "2026-12-03T21:24:21+00:00",
+    "recorded_at": "2026-12-04T13:44:02+00:00",
     "readiness_pct": 44.7,
+    "critical_readiness_pct": 0.0,
+    "weighted_readiness_pct": 22.4,
+    "critical_blockers": 7,
     "assets_ready_pct": 0.0,
-    "risk_reduction_pct": 10.1,
-    "total_risk_score": 817.6,
+    "risk_reduction_pct": 10.2,
+    "total_risk_score": 802.7,
     "status_counts": {
       "broken": 5,
       "vulnerable": 20,
@@ -21,16 +24,19 @@
       "data-and-agility": 88.2,
       "signatures-pki": 0.0
     },
-    "agility_score": 49.8,
+    "agility_score": 49.6,
     "agility_level": 3
   },
   {
     "assessment_date": "2027-06-03",
-    "recorded_at": "2026-12-03T21:24:21+00:00",
+    "recorded_at": "2026-12-04T13:44:03+00:00",
     "readiness_pct": 69.6,
+    "critical_readiness_pct": 12.5,
+    "weighted_readiness_pct": 54.7,
+    "critical_blockers": 5,
     "assets_ready_pct": 25.0,
-    "risk_reduction_pct": 33.7,
-    "total_risk_score": 604.7,
+    "risk_reduction_pct": 33.9,
+    "total_risk_score": 598.3,
     "status_counts": {
       "broken": 0,
       "vulnerable": 14,
@@ -46,7 +52,7 @@
       "data-and-agility": 100.0,
       "signatures-pki": 0.0
     },
-    "agility_score": 65.9,
+    "agility_score": 65.5,
     "agility_level": 4
   }
 ]

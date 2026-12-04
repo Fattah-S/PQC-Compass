@@ -106,4 +106,4 @@ def test_live_excel_downloads(client):
     r = client.get(loc + "/file/assessment.xlsx")
     assert r.status_code == 200
     wb = load_workbook(io.BytesIO(r.data))
-    assert wb["Systems"]["A5"].value and wb["Settings"]["B6"].value.startswith("Repeat")  # second run of the example
+    assert wb["Systems"]["A5"].value and wb["Settings"]["B5"].value.startswith("Repeat")  # second run of the example

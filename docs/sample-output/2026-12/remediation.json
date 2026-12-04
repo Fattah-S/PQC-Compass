@@ -1,5 +1,52 @@
 [
   {
+    "asset_id": "swift-gateway",
+    "asset_name": "Payments messaging gateway",
+    "platform": "java",
+    "where": [
+      "JVM options of the service (e.g. JAVA_OPTS / systemd unit / setenv.sh)",
+      "or code: SSLParameters.setNamedGroups(...)"
+    ],
+    "prerequisites": [
+      "JDK 27+ (JEP 527) enables X25519MLKEM768 by default for javax.net.ssl, unless jdk.tls.namedGroups overrides it. Older JDKs need a provider such as Bouncy Castle or a TLS-terminating proxy in front."
+    ],
+    "stages": [
+      {
+        "key": "observe",
+        "title": "See what is negotiated",
+        "config": "-Djavax.net.debug=ssl:handshake   # temporarily, on a test instance",
+        "verify": "grep -i 'named group' in the debug output",
+        "exit_when": "You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception."
+      },
+      {
+        "key": "visibility",
+        "title": "Security visibility review (before hybrid)",
+        "config": "# Checklist - for every security tool that looks at this traffic:\n# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):\n#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC\n#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.\n# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):\n#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.\n# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs\n#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.\n# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt\n#    mirror port (never by handing them server private keys).\n# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy\n#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.\n# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}",
+        "verify": "Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.",
+        "exit_when": "Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC."
+      },
+      {
+        "key": "hybrid",
+        "title": "Upgrade to JDK 27+ and keep a classical fallback",
+        "config": "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1",
+        "verify": "Remove any older jdk.tls.namedGroups override that omits X25519MLKEM768",
+        "exit_when": "Most handshakes negotiate X25519MLKEM768 and no client broke."
+      },
+      {
+        "key": "enforce",
+        "title": "PQC-only (optional)",
+        "config": "-Djdk.tls.namedGroups=X25519MLKEM768,SecP256r1MLKEM768\n-Djdk.tls.server.protocols=TLSv1.3",
+        "verify": "Restart and test old clients",
+        "exit_when": "Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners)."
+      }
+    ],
+    "notes": [
+      "Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).",
+      "The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path."
+    ],
+    "legacy_clients": []
+  },
+  {
     "asset_id": "online-banking",
     "asset_name": "Online banking portal",
     "platform": "nginx",
@@ -54,53 +101,6 @@
     "legacy_clients": [
       "Branch kiosks on Windows Embedded (TLS 1.1)"
     ]
-  },
-  {
-    "asset_id": "swift-gateway",
-    "asset_name": "Payments messaging gateway",
-    "platform": "java",
-    "where": [
-      "JVM options of the service (e.g. JAVA_OPTS / systemd unit / setenv.sh)",
-      "or code: SSLParameters.setNamedGroups(...)"
-    ],
-    "prerequisites": [
-      "JDK 27+ (JEP 527) enables X25519MLKEM768 by default for javax.net.ssl, unless jdk.tls.namedGroups overrides it. Older JDKs need a provider such as Bouncy Castle or a TLS-terminating proxy in front."
-    ],
-    "stages": [
-      {
-        "key": "observe",
-        "title": "See what is negotiated",
-        "config": "-Djavax.net.debug=ssl:handshake   # temporarily, on a test instance",
-        "verify": "grep -i 'named group' in the debug output",
-        "exit_when": "You know which clients cannot do TLS 1.3 + ML-KEM, and each has an owner and an upgrade or exception."
-      },
-      {
-        "key": "visibility",
-        "title": "Security visibility review (before hybrid)",
-        "config": "# Checklist - for every security tool that looks at this traffic:\n# 1. Inline TLS inspection (NGFW, TLS-inspection proxy, WAF, load balancer that re-encrypts):\n#    does its current firmware negotiate X25519MLKEM768 on BOTH sides? If not, it will strip PQC\n#    (downgrade to classical) or drop the larger ClientHello. Get the vendor's PQC version and date.\n# 2. Passive decryption (IDS/NDR fed the server private key, Wireshark with the key):\n#    already fails with ECDHE (forward secrecy) and cannot work with ML-KEM. Do not plan around it.\n# 3. Replace lost visibility with logging where TLS ends: reverse-proxy / server access logs\n#    (protocol, cipher, group, SNI), endpoint/EDR telemetry, or an authorised inline proxy that supports PQC.\n# 4. Decrypt mirroring: if IDS/NDR need cleartext, take it from the inline inspection device's decrypt\n#    mirror port (never by handing them server private keys).\n# 5. No inspection at all? The NGFW's IPS/AV/app-control then misses this traffic. Decide with legal/privacy\n#    whether to inspect (with a PQC-capable device) or rely on termination-point and endpoint logs.\n# Record the result in the inventory: tls_inspection: {mode: none|inline|passive, pqc_support, decrypt_mirror}",
-        "verify": "Test a hybrid handshake through each inline device in staging; confirm the IDS/SIEM still gets the fields it needs.",
-        "exit_when": "Every inspection point supports ML-KEM or has a replacement visibility source, signed off by the SOC."
-      },
-      {
-        "key": "hybrid",
-        "title": "Upgrade to JDK 27+ and keep a classical fallback",
-        "config": "-Djdk.tls.namedGroups=X25519MLKEM768,x25519,secp256r1",
-        "verify": "Remove any older jdk.tls.namedGroups override that omits X25519MLKEM768",
-        "exit_when": "Most handshakes negotiate X25519MLKEM768 and no client broke."
-      },
-      {
-        "key": "enforce",
-        "title": "PQC-only (optional)",
-        "config": "-Djdk.tls.namedGroups=X25519MLKEM768,SecP256r1MLKEM768\n-Djdk.tls.server.protocols=TLSv1.3",
-        "verify": "Restart and test old clients",
-        "exit_when": "Legacy share is ~0 for a full business cycle (month-end, batch jobs, partners)."
-      }
-    ],
-    "notes": [
-      "Hybrid keeps a classical fallback, so clients without ML-KEM still connect (they stay exposed to harvest-now-decrypt-later until they upgrade).",
-      "The hybrid ClientHello is ~1 KB larger: test load balancers, WAFs and TLS-inspection proxies in the path."
-    ],
-    "legacy_clients": []
   },
   {
     "asset_id": "branch-vpn",
