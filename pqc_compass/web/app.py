@@ -65,7 +65,9 @@ DOWNLOADS = {
     "roadmap.json": "Roadmap (JSON)", "remediation.md": "Remediation playbooks", "remediation.json": "Remediation (JSON)",
     "hardware_plan.json": "Hardware plan (JSON)", "agility.json": "Crypto-agility (JSON)",
     "emergency_playbook.md": "Emergency replacement playbook", "break_simulation.json": "Break simulation (JSON)",
-    "vendor_risk.json": "Vendor risk (JSON)",
+    "vendor_risk.json": "Vendor risk (JSON)", "test_plan.md": "PQC test plan per system", "test_plan.json": "Test plan (JSON)",
+    "vendor_questionnaire.xlsx": "Vendor PQC questionnaire (Excel, one sheet per vendor)",
+    "vendor_questionnaire.md": "Vendor PQC questionnaire", "crypto_policy.md": "Crypto policy (draft)",
 }
 CYCLE = [("Discover", "Find crypto: scanners, CMDB, vendors"), ("CBOM", "Record it as an inventory / CycloneDX CBOM"),
          ("Evaluate", "Classify and score quantum risk"), ("Prioritize", "Roadmap by risk, deadlines and agility"),

@@ -21,9 +21,21 @@ import datetime as dt
 from pathlib import Path
 
 from ..core.classifier import Role, classify
-from ..core.inventory import AGILITY, ASSET_TYPES, CRITICALITY, EXPOSURES, HARDWARE_SUPPORT, IMPACT_LEVELS, PLATFORMS, Inventory
+from ..core.inventory import (
+    AGILITY,
+    ASSET_TYPES,
+    CRITICALITY,
+    EXPOSURES,
+    HARDWARE_SUPPORT,
+    IMPACT_LEVELS,
+    PLATFORMS,
+    PQC_TESTS,
+    TEST_STATUSES,
+    Inventory,
+)
 from ..core.regulatory import APPETITES, CRQC_SCENARIOS, PROFILES, SECTORS, resolve
 from ..core.risk_engine import G5, I2
+from ..core.testplan import TITLES as TEST_TITLES
 
 SYS_ROWS = 200
 CRYPTO_ROWS = 1500
@@ -61,7 +73,8 @@ ACCENT = "1F5F8B"
 
 
 def _rng(sheet: str, col: str, rows: int) -> str:
-    return f"{sheet}!${col}${FIRST}:${col}${FIRST + rows - 1}"
+    ref = f"'{sheet}'" if " " in sheet else sheet
+    return f"{ref}!${col}${FIRST}:${col}${FIRST + rows - 1}"
 
 
 def _algorithm_rows(inventory: Inventory | None) -> list[tuple]:
@@ -156,7 +169,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                  "G": ("platform", PLATFORMS), "H": ("yesno", YES_NO), "I": ("ynu", YES_NO_UNKNOWN), "J": ("cycle", CYCLES),
                  "K": ("sector", SECTORS), "L": ("appetite", APPETITES),
                  "M": ("scenario", (*CRQC_SCENARIOS, "custom")), "N": ("profile", tuple(PROFILES)),
-                 "O": ("impact", IMPACT_LEVELS)}
+                 "O": ("impact", IMPACT_LEVELS), "AJ": ("teststatus", TEST_STATUSES)}
     for col, (name, values) in list_cols.items():
         lists[f"{col}1"] = name
         for i, v in enumerate(values, 2):
@@ -319,17 +332,19 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                 ("Crypto agility", 11), ("Criticality", 11), ("Platform", 12), ("Vendor", 22), ("Hardware PQC support", 11),
                 ("Measured by scanner", 10), ("High-severity TLS issues", 10), ("Interim controls applied", 10),
                 ("PQC support verified", 10), ("Confidentiality impact (FIPS 199, optional)", 12),
-                ("Integrity impact (FIPS 199, optional)", 12)]
+                ("Integrity impact (FIPS 199, optional)", 12)] + \
+        [(f"Test: {TEST_TITLES[k]}", 12) for k in PQC_TESTS]
     header(sy, sys_cols)
     s_last = FIRST + SYS_ROWS - 1
     for col, lst in (("C", "type"), ("E", "exposure"), ("G", "agility"), ("H", "criticality"), ("I", "platform"),
-                     ("K", "hardware"), ("L", "yesno"), ("N", "yesno"), ("O", "yesno"), ("P", "impact"), ("Q", "impact")):
+                     ("K", "hardware"), ("L", "yesno"), ("N", "yesno"), ("O", "yesno"), ("P", "impact"), ("Q", "impact"),
+                     *((col, "teststatus") for col in "RSTUVW")):
         validation(sy, f"=list_{lst}", f"{col}{FIRST}:{col}{s_last}")
     validation(sy, "=vend_name", f"J{FIRST}:J{s_last}", strict=False)
     for name, col in (("sys_id", "A"), ("sys_name", "B"), ("sys_type", "C"), ("sys_owner", "D"), ("sys_exposure", "E"),
                       ("sys_life", "F"), ("sys_agility", "G"), ("sys_crit", "H"), ("sys_platform", "I"), ("sys_vendor", "J"),
                       ("sys_hw", "K"), ("sys_scanned", "L"), ("sys_tlshigh", "M"), ("sys_interim", "N"), ("sys_verified", "O"),
-                      ("sys_impc", "P"), ("sys_impi", "Q")):
+                      ("sys_impc", "P"), ("sys_impi", "Q"), *((f"sys_t_{k}", col) for k, col in zip(PQC_TESTS, "RSTUVW"))):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Systems", col, SYS_ROWS))
 
     # ---- Crypto (input + per-component calculations) ------------------------------------------------
@@ -532,6 +547,52 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     for col in ("AA", "AI", "AJ", "AK", "AL", "AM", "AN", "AZ"):
         rs.column_dimensions[col].hidden = True
 
+    # ---- Test plan (per system, calculated; results are entered on the Systems sheet) ----------------
+    tp = wb.create_sheet("Test plan")
+    tp["A1"], tp["A1"].font = "PQC test plan: what to prove before switching (same rules as core/testplan.py)", title_font
+    tp["A2"] = ("Enter results on the Systems sheet (Test columns: not-started, passed, failed, n/a). A system is ready to "
+                "switch when every applicable test has passed or is n/a. Empty cells: test does not apply.")
+    tp_cols = [("System ID", 20), ("Name", 28), ("Owner", 18), ("Has asymmetric crypto", 9)] + \
+        [(TEST_TITLES[k], 13) for k in PQC_TESTS] + \
+        [("Applicable", 9), ("Passed or n/a", 9), ("Failed", 7), ("Ready to switch", 9), ("Next test", 40),
+         ("Negotiation applies", 8), ("Signatures apply", 8)]
+    header(tp, tp_cols, calc_from=1)
+    for r in range(FIRST, s_last + 1):
+        sid = f"Systems!A{r}"
+        blank = f'{sid}=""'
+        g = lambda expr, blank=blank: f'=IF({blank},"",{expr})'
+        tp[f"A{r}"] = g(sid)
+        tp[f"B{r}"] = g(f"Systems!B{r}")
+        tp[f"C{r}"] = g(f'IF(Systems!D{r}="","",Systems!D{r})')
+        tp[f"D{r}"] = f'=IF({blank},0,IF(COUNTIFS(cr_sys,A{r},cr_asym,1)>0,1,0))'
+        tp[f"P{r}"] = (f'=IF({blank},0,IF(AND(D{r}=1,COUNTIFS(cr_sys,A{r},cr_role,"protocol")'
+                       f'+COUNTIFS(cr_sys,A{r},cr_role,"key_exchange")>0),1,0))')
+        tp[f"Q{r}"] = f'=IF({blank},0,IF(AND(D{r}=1,COUNTIFS(cr_sys,A{r},cr_role,"signature")>0),1,0))'
+        apply = {"interop": f"D{r}=1", "performance": f"D{r}=1", "rollback": f"D{r}=1", "module": f"D{r}=1",
+                 "negotiation": f"P{r}=1", "signatures": f"Q{r}=1"}
+        cols = dict(zip(PQC_TESTS, "EFGHIJ"))
+        for k, col in cols.items():
+            src = f"Systems!{dict(zip(PQC_TESTS, 'RSTUVW'))[k]}{r}"
+            tp[f"{col}{r}"] = g(f'IF({apply[k]},IF({src}="","not-started",{src}),"")')
+        tp[f"K{r}"] = g(f"4*D{r}+P{r}+Q{r}")
+        tp[f"L{r}"] = g(f'COUNTIF(E{r}:J{r},"passed")+COUNTIF(E{r}:J{r},"n/a")')
+        tp[f"M{r}"] = g(f'COUNTIF(E{r}:J{r},"failed")')
+        tp[f"N{r}"] = g(f'IF(AND(D{r}=1,L{r}=K{r}),"yes","no")')
+        nxt = '"Ready to switch"'
+        for k in reversed(PQC_TESTS):
+            c = f"{cols[k]}{r}"
+            nxt = (f'IF(AND({c}<>"",{c}<>"passed",{c}<>"n/a"),"{TEST_TITLES[k]}"&IF({c}="failed",'
+                   f'" (failed: fix and retest)",""),{nxt})')
+        tp[f"O{r}"] = g(f'IF(D{r}=0,"Not needed: no asymmetric crypto",{nxt})')
+        for col in range(1, len(tp_cols) + 1):
+            tp.cell(row=r, column=col).fill = calc_fill
+    for name, col in (("tp_scope", "D"), ("tp_ready", "N")):
+        wb.defined_names[name] = DefinedName(name, attr_text=_rng("Test plan", col, SYS_ROWS))
+    color_rules(tp, f"E{FIRST}:J{s_last}", {"passed": COLORS["resistant"], "failed": COLORS["broken"],
+                                            "not-started": COLORS["unknown"]})
+    for col in ("P", "Q"):
+        tp.column_dimensions[col].hidden = True
+
     # ---- Dashboard -----------------------------------------------------------------------------------
     db = wb.create_sheet("Dashboard", 0)
     db.sheet_view.showGridLines = False
@@ -577,6 +638,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         "R29": ("weighted_ready", "IF(SUM(cr_w)=0,0,ROUND(100*SUM(cr_wready)/SUM(cr_w),1))"),
         "R30": ("blockers", "COUNTIF(res_blocked,1)"),
         "R31": ("deadline_risk", 'COUNTIF(res_dlrisk,"yes")'),
+        "R32": ("tests_ready", 'COUNTIF(tp_ready,"yes")'),
+        "R33": ("tests_scope", "SUM(tp_scope)"),
     }
     db["Q4"] = "Metric"
     db["R4"] = "Value"
@@ -756,6 +819,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         (("5. Read the Dashboard and Results sheets: three readiness measures (components, critical systems, risk-weighted), "
           "critical blockers, risk score, priority, next step, deadlines at risk, crypto-agility score and level, roadmap "
           "progress and how long it would take to recover if a quantum computer or an RSA break happened today."), Font(bold=True)),
+        (("6. Test plan: record pre-switch test results in the Test columns of Systems; the Test plan sheet shows which "
+          "tests apply to each system and whether it is ready to switch."), Font(bold=True)),
         ("", None),
         (("A vendor or hardware 'yes' to PQC counts in full only after it is verified (version, configuration, crypto "
           "module); mark it in 'PQC support verified' / 'Roadmap verified'."), None),
@@ -788,7 +853,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
             vals = (a.id, a.name, a.type, a.owner or None, a.exposure, a.data_lifetime_years, a.crypto_agility, a.criticality,
                     a.platform, a.vendor, a.hardware_pqc_support, "yes" if a.tls and a.tls.source == "probe" else "no",
                     high_tls, "yes" if a.compensating_controls else "no", "yes" if a.pqc_support_verified else "no",
-                    a.impact_confidentiality, a.impact_integrity)
+                    a.impact_confidentiality, a.impact_integrity, *(a.pqc_tests.get(k) for k in PQC_TESTS))
             for j, val in enumerate(vals, 1):
                 if val is not None:
                     sy.cell(row=i, column=j, value=val)

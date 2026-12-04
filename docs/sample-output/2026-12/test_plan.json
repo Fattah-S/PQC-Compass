@@ -1,0 +1,620 @@
+[
+  {
+    "asset_id": "swift-gateway",
+    "name": "Payments messaging gateway",
+    "owner": "Payments",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 6,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "`openssl s_client -connect host:443 -groups X25519MLKEM768` (OpenSSL 3.5+) shows the negotiated group; re-run the PQC-Compass TLS scan (`scan-tls`) and keep its output as evidence."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Present an ML-DSA (or composite) certificate from a test CA to each client type and record which accept it."
+      }
+    ]
+  },
+  {
+    "asset_id": "core-banking-db",
+    "name": "Core banking database",
+    "owner": "Core Systems",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 5,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "`openssl s_client -connect host:443 -groups X25519MLKEM768` (OpenSSL 3.5+) shows the negotiated group; re-run the PQC-Compass TLS scan (`scan-tls`) and keep its output as evidence."
+      }
+    ]
+  },
+  {
+    "asset_id": "online-banking",
+    "name": "Online banking portal",
+    "owner": "Digital Channels",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 6,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "`openssl s_client -connect host:443 -groups X25519MLKEM768` (OpenSSL 3.5+) shows the negotiated group; re-run the PQC-Compass TLS scan (`scan-tls`) and keep its output as evidence."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Present an ML-DSA (or composite) certificate from a test CA to each client type and record which accept it."
+      }
+    ]
+  },
+  {
+    "asset_id": "branch-vpn",
+    "name": "Branch site-to-site VPN",
+    "owner": "Network Ops",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 6,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "Check the IKE SA: proposal shows the ML-KEM additional key exchange (RFC 9370) or the PPK in use."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Present an ML-DSA (or composite) certificate from a test CA to each client type and record which accept it."
+      }
+    ]
+  },
+  {
+    "asset_id": "dc-macsec",
+    "name": "Data-center MACsec links",
+    "owner": "Network Ops",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 5,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "Check the MKA session: CAK derived from a quantum-safe source (EAP-TLS 1.3 hybrid or a PPK)."
+      }
+    ]
+  },
+  {
+    "asset_id": "internal-pki",
+    "name": "Internal issuing CA",
+    "owner": "Security Engineering",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 5,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation. Measure HSM signing/decapsulation rate."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Issue ML-DSA (or composite) test certificates from a test CA; validate the chain, OCSP/CRL and timestamping with each relying party."
+      }
+    ]
+  },
+  {
+    "asset_id": "mobile-api",
+    "name": "Mobile app API gateway",
+    "owner": "Digital Channels",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 6,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "`openssl s_client -connect host:443 -groups X25519MLKEM768` (OpenSSL 3.5+) shows the negotiated group; re-run the PQC-Compass TLS scan (`scan-tls`) and keep its output as evidence."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Present an ML-DSA (or composite) certificate from a test CA to each client type and record which accept it."
+      }
+    ]
+  },
+  {
+    "asset_id": "atm-firmware",
+    "name": "ATM firmware signing",
+    "owner": "Channels Engineering",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 5,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation. Measure HSM signing/decapsulation rate."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Sign a test build with the new key and verify it on every device model and boot loader still in use."
+      }
+    ]
+  },
+  {
+    "asset_id": "remote-access-wg",
+    "name": "Remote admin VPN (WireGuard)",
+    "owner": "Infrastructure",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 5,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "Check the IKE SA: proposal shows the ML-KEM additional key exchange (RFC 9370) or the PPK in use."
+      }
+    ]
+  },
+  {
+    "asset_id": "backup-archive",
+    "name": "Offsite backup archive",
+    "owner": "Infrastructure",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 5,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "`openssl s_client -connect host:443 -groups X25519MLKEM768` (OpenSSL 3.5+) shows the negotiated group; re-run the PQC-Compass TLS scan (`scan-tls`) and keep its output as evidence."
+      }
+    ]
+  },
+  {
+    "asset_id": "hr-saas",
+    "name": "HR SaaS (email login)",
+    "owner": "HR IT",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 6,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "Check the IKE SA: proposal shows the ML-KEM additional key exchange (RFC 9370) or the PPK in use."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Present an ML-DSA (or composite) certificate from a test CA to each client type and record which accept it."
+      }
+    ]
+  },
+  {
+    "asset_id": "admin-ssh",
+    "name": "Server administration (SSH)",
+    "owner": "Infrastructure",
+    "in_scope": true,
+    "ready_to_switch": false,
+    "passed": 0,
+    "applicable": 6,
+    "failed": 0,
+    "next_test": "Interoperability",
+    "tests": [
+      {
+        "key": "interop",
+        "title": "Interoperability",
+        "status": "not-started",
+        "purpose": "Every client, peer and middlebox (load balancer, firewall, TLS inspection, monitoring) still connects with the hybrid/PQC setting enabled, and legacy clients fall back as intended.",
+        "how": "Run the client and partner list against a staging copy with the PQC setting on; include TLS inspection and monitoring."
+      },
+      {
+        "key": "performance",
+        "title": "Performance and size",
+        "status": "not-started",
+        "purpose": "Handshake latency, CPU, memory and message size stay within limits: ML-KEM keys and ML-DSA signatures are much larger (fragmentation, MTU, certificate size limits, HSM throughput).",
+        "how": "Compare handshake time, CPU and packet sizes before/after under peak load; watch for fragmentation."
+      },
+      {
+        "key": "rollback",
+        "title": "Rollback",
+        "status": "not-started",
+        "purpose": "The previous configuration can be restored in minutes with a tested, documented procedure.",
+        "how": "Rehearse the rollback in staging and time it; record the steps in the change ticket."
+      },
+      {
+        "key": "module",
+        "title": "Crypto module validation",
+        "status": "not-started",
+        "purpose": "The crypto module (library, HSM, firmware) is the validated version and its validation covers ML-KEM / ML-DSA (e.g. FIPS 140-3 CMVP certificate), or the gap is recorded as an exception.",
+        "how": "Record the library / HSM / firmware version and its validation certificate; ask the vendor if it is not published (see vendor_questionnaire.md)."
+      },
+      {
+        "key": "negotiation",
+        "title": "Negotiated algorithm verified",
+        "status": "not-started",
+        "purpose": "Measured on the wire, not taken from the configuration: the session actually uses the PQC or hybrid group (e.g. X25519MLKEM768) and no weaker fallback is offered to clients that support it.",
+        "how": "`ssh -vv host` and check `kex: algorithm: mlkem768x25519-sha256` (or sntrup761x25519-sha512)."
+      },
+      {
+        "key": "signatures",
+        "title": "Signature chain and verifiers",
+        "status": "not-started",
+        "purpose": "Every verifier (browsers, clients, devices, boot loaders, partners) accepts the new signatures and certificate chain, including revocation and timestamping.",
+        "how": "Present an ML-DSA (or composite) certificate from a test CA to each client type and record which accept it."
+      }
+    ]
+  }
+]

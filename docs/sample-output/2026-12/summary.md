@@ -68,4 +68,6 @@ High-risk vendors: Example Payments Vendor, Example Networks (see roadmap.md, th
 | resistant | 19 |
 | unknown | 1 |
 
-See `roadmap.md` for the phased plan, `remediation.md` for where to change each system, and `dashboard.html` for the visual report.
+See `roadmap.md` for the phased plan, `remediation.md` for where to change each system, `test_plan.md` for what to
+prove before switching, `vendor_questionnaire.md` / `.xlsx` for suppliers, `crypto_policy.md` for a draft policy, and
+`dashboard.html` for the visual report.

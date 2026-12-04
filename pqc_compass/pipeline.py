@@ -15,10 +15,12 @@ from .core.inventory import Inventory
 from .core.remediation import Playbook, build_playbooks, playbooks_markdown
 from .core.risk_engine import Assessment, RiskConfig, assess
 from .core.roadmap_gen import Phase, build_roadmap
+from .core.testplan import build_test_plan, plan_markdown
 from .core.vendors import VendorRisk, assess_vendors, vendor_markdown
 from .reporting.bi import build_tables, write_csvs, write_xlsx, zip_tables
 from .reporting.cbom import build_cbom
 from .reporting.dashboard import write_dashboard
+from .reporting.documents import crypto_policy_markdown, vendor_questionnaire_markdown, write_vendor_questionnaire_xlsx
 from .reporting.executive import executive_summary
 from .reporting.workbook import build_workbook, cycle_for
 from .reporting.writers import update_history, write_risk_register, write_roadmap
@@ -82,7 +84,9 @@ Assessment date: {s['assessment_date']}
 |---|---|
 {rows}
 
-See `roadmap.md` for the phased plan, `remediation.md` for where to change each system, and `dashboard.html` for the visual report.
+See `roadmap.md` for the phased plan, `remediation.md` for where to change each system, `test_plan.md` for what to
+prove before switching, `vendor_questionnaire.md` / `.xlsx` for suppliers, `crypto_policy.md` for a draft policy, and
+`dashboard.html` for the visual report.
 """
 
 
@@ -150,6 +154,16 @@ def run(inventory: Inventory | str | Path, out_dir: str | Path, config: RiskConf
     files["hardware_plan_json"] = out / "hardware_plan.json"
     files["hardware_plan_json"].write_text(json.dumps({"items": [h.to_dict() for h in hardware],
                                                        "budget_by_year": budget_by_year(hardware)}, indent=2), encoding="utf-8")
+    tests = build_test_plan(assessment)
+    files["test_plan_md"] = out / "test_plan.md"
+    files["test_plan_md"].write_text(plan_markdown(tests, inv.organization), encoding="utf-8")
+    files["test_plan_json"] = out / "test_plan.json"
+    files["test_plan_json"].write_text(json.dumps([t.to_dict() for t in tests], indent=2), encoding="utf-8")
+    files["vendor_questionnaire_md"] = out / "vendor_questionnaire.md"
+    files["vendor_questionnaire_md"].write_text(vendor_questionnaire_markdown(assessment, vendors), encoding="utf-8")
+    files["vendor_questionnaire_xlsx"] = write_vendor_questionnaire_xlsx(assessment, vendors, out / "vendor_questionnaire.xlsx")
+    files["crypto_policy_md"] = out / "crypto_policy.md"
+    files["crypto_policy_md"].write_text(crypto_policy_markdown(assessment), encoding="utf-8")
     playbooks = build_playbooks(assessment.risks)
     files["remediation_md"] = out / "remediation.md"
     files["remediation_md"].write_text(playbooks_markdown(playbooks, inv.organization), encoding="utf-8")

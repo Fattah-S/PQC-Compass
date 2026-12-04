@@ -31,6 +31,9 @@ IMPACT_LEVELS = ("low", "moderate", "high", "very-high")
 PLATFORMS = ("nginx", "apache", "haproxy", "openssl", "windows", "java", "openssh", "strongswan", "wireguard", "macsec",
              "appliance", "other")
 HARDWARE_SUPPORT = ("yes", "update", "no", "unknown")
+#: Pre-switch PQC tests per system (core/testplan.py) and the results an organisation records for them.
+PQC_TESTS = ("interop", "performance", "rollback", "module", "negotiation", "signatures")
+TEST_STATUSES = ("not-started", "passed", "failed", "n/a")
 
 
 class InventoryError(ValueError):
@@ -58,6 +61,7 @@ class Asset:
     pqc_support_verified: bool = False        # the PQC claim was checked (version, configuration, crypto module)
     impact_confidentiality: str | None = None  # FIPS 199 impact if confidentiality is lost; None = from criticality
     impact_integrity: str | None = None        # FIPS 199 impact if integrity/authenticity is lost; None = from criticality
+    pqc_tests: dict[str, str] = field(default_factory=dict)  # test key -> not-started | passed | failed | n/a
     tls_inspection: dict | None = None        # {mode: none|inline|passive, pqc_support, decrypt_mirror}
     end_of_support: dt.date | None = None
     replacement_cost: float | None = None
@@ -211,6 +215,19 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             if hw not in HARDWARE_SUPPORT:
                 errors.append(f"{where}: hardware_pqc_support '{hw}' must be one of {', '.join(HARDWARE_SUPPORT)}")
                 hw = None
+        tests: dict[str, str] = {}
+        raw_tests = a.get("pqc_tests") or {}
+        if not isinstance(raw_tests, dict):
+            errors.append(f"{where}: pqc_tests must be a mapping, e.g. {{interop: passed}}")
+            raw_tests = {}
+        for k, v in raw_tests.items():
+            val = str(v).strip().lower().replace("_", "-").replace(" ", "-")
+            val = {"na": "n/a", "n-a": "n/a", "pass": "passed", "fail": "failed", "todo": "not-started"}.get(val, val)
+            if k not in PQC_TESTS or val not in TEST_STATUSES:
+                errors.append(f"{where}: pqc_tests.{k}: '{v}' (tests: {', '.join(PQC_TESTS)}; "
+                              f"status: {', '.join(TEST_STATUSES)})")
+                continue
+            tests[k] = val
         insp = a.get("tls_inspection")
         if insp is not None:
             if not isinstance(insp, dict):
@@ -248,7 +265,7 @@ def parse_inventory(data: dict[str, Any], source: str | None = None) -> Inventor
             compensating_controls=_as_list(a.get("compensating_controls")),
             platform=platform, tls=tls, legacy_clients=_as_list(a.get("legacy_clients")),
             hardware_pqc_support=hw, pqc_support_verified=_yes_no(a.get("pqc_support_verified", "no")) == "yes",
-            end_of_support=eos, replacement_cost=cost, tls_inspection=insp, **impacts,
+            end_of_support=eos, replacement_cost=cost, tls_inspection=insp, pqc_tests=tests, **impacts,
         ))
 
     if errors:

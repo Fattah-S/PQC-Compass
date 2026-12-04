@@ -34,6 +34,7 @@ assets:
   data_lifetime_years: 10
   crypto_agility: medium
   criticality: high
+  pqc_tests: {interop: passed, performance: failed, rollback: passed}   # results of the pre-switch tests
   crypto:
     signature: RSA-2048
     hash: SHA-256
@@ -206,6 +207,7 @@ assets:
   hardware_pqc_support: update
   pqc_support_verified: yes    # firmware release tested in the lab
   end_of_support: '2032-12-31'
+  pqc_tests: {interop: passed, performance: passed, rollback: passed, module: passed, negotiation: passed}
   crypto:
     protocol:
     - MACsec
@@ -220,6 +222,7 @@ assets:
   data_lifetime_years: 3
   crypto_agility: high
   criticality: medium
+  pqc_tests: {interop: passed, performance: passed, rollback: passed, module: n/a, negotiation: passed}
   crypto:
     protocol: WireGuard
     key_exchange: X25519+PSK

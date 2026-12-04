@@ -285,6 +285,17 @@ Add a `vendors:` list (name, `pqc_roadmap`, `pqc_available`, `agility_commitment
 `contract_renewal`) and set `vendor:` on systems. Each vendor gets a rating and actions, for example contract clauses
 at the next renewal: PQC by a date, algorithms changeable by configuration, a CBOM with each release, notification of
 crypto vulnerabilities. Vendors named on systems but not described are flagged as not assessed.
+`vendor_questionnaire.xlsx` (one sheet per vendor) and `.md` hold the questions behind those fields, prefilled with
+what is known; each answer names the inventory field it goes into.
+
+## Test before switching, and a policy to govern it
+
+`test_plan.md` lists, for each system with asymmetric crypto, what to prove before switching: interoperability,
+performance and size, rollback, crypto module validation, the negotiated algorithm measured on the wire, and the
+signature chain. Record results per system (`pqc_tests: {interop: passed, performance: failed}` or the Test columns on
+the Excel Systems sheet); a system is *ready to switch* when every applicable test has passed. `crypto_policy.md` is a
+draft policy built from the assessment: approved and disallowed algorithms (NIST IR 8547, FIPS 203/204/205,
+SP 800-208), the profile's deadlines, crypto-agility and third-party requirements, testing and exceptions.
 
 ## Outputs
 
@@ -297,6 +308,9 @@ crypto vulnerabilities. Vendors named on systems but not described are flagged a
 | `break_simulation.json` | Every break scenario: systems hit, days per system, owners, time to recover |
 | `emergency_playbook.md` | Emergency replacement playbook for the quantum-computer scenario (roles, timeline, order, rollback) |
 | `vendor_risk.json` | Vendor ratings, issues and contract / procurement actions (also in `roadmap.md`) |
+| `vendor_questionnaire.xlsx` / `.md` | PQC questionnaire per vendor, prefilled, answers mapped to inventory fields |
+| `test_plan.md` / `.json` | Pre-switch tests per system with recorded results and "ready to switch" |
+| `crypto_policy.md` | Draft cryptography and PQC transition policy built from the assessment |
 | `assessment.xlsx` | Live Excel assessment prefilled with this inventory: edit it and the results recalculate |
 | `results.xlsx` | Static workbook with every result table, filterable and colour-coded |
 | `bi/*.csv`, `bi-data.zip` | Tidy tables for Power BI / Tableau (schema in docs/bi/schema.md) |

@@ -58,6 +58,10 @@
 #   criticality (low -> low, medium -> moderate, high -> high; PKI and code signing get very-high
 #   integrity). Use very-high (NIST SP 800-30) when a breach would harm many systems, customers or
 #   organisations at once.
+# pqc_tests (optional): results of the pre-switch tests (see test_plan.md), each not-started | passed |
+#   failed | n/a: interop, performance, rollback, module (crypto module validated for ML-KEM/ML-DSA),
+#   negotiation (PQC group measured on the wire), signatures (every verifier accepts the new chain).
+#   Example: pqc_tests: {interop: passed, performance: failed}
 # end_of_support (optional): vendor end-of-support date, YYYY-MM-DD.
 # replacement_cost (optional): number in any currency, used for the budget per year.
 #   Together they produce the hardware replacement plan in roadmap.md.

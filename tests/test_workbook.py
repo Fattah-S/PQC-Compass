@@ -14,6 +14,7 @@ from pqc_compass.core.agility import asset_agility, org_agility
 from pqc_compass.core.breaksim import simulate
 from pqc_compass.core.inventory import load_inventory
 from pqc_compass.core.risk_engine import assess
+from pqc_compass.core.testplan import build_test_plan
 from pqc_compass.core.vendors import assess_vendors
 from pqc_compass.reporting.workbook import CYCLES, build_workbook, cycle_for
 
@@ -24,7 +25,7 @@ SOFFICE = shutil.which("soffice") or shutil.which("libreoffice")
 def test_blank_template_structure(tmp_path):
     wb = load_workbook(build_workbook(tmp_path / "t.xlsx"))
     assert wb.sheetnames == ["Start here", "Dashboard", "Lists", "Settings", "Algorithms", "Vendors", "Systems", "Crypto",
-                             "Results"]
+                             "Results", "Test plan"]
     assert wb["Lists"].sheet_state == "hidden"
     assert wb["Systems"]["A5"].value is None
     assert wb["Crypto"]["D5"].value.startswith("=IF(")           # status is a formula, not a value
@@ -98,7 +99,7 @@ def test_recalculated_results_match_engine(fixture, previous, request, tmp_path)
         assert x[31] == ("yes" if r.deadline_at_risk else "no"), r.asset.id
         assert (x[32] or "") == "; ".join(r.blockers), r.asset.id
     d = wb["Dashboard"]
-    m = {d[f"Q{i}"].value: d[f"R{i}"].value for i in range(5, 32)}
+    m = {d[f"Q{i}"].value: d[f"R{i}"].value for i in range(5, 34)}
     history = ([{"assessment_date": previous.isoformat()}] if previous else []) + \
         [{"assessment_date": inv.assessment_date.isoformat()}]
     oa = org_agility(a, history)
@@ -124,6 +125,18 @@ def test_recalculated_results_match_engine(fixture, previous, request, tmp_path)
         needed = needed.date().isoformat() if isinstance(needed, dt.datetime) else (needed or None)
         assert (rating, needed) == (v.rating, v.needed_by), v.name
     assert m["vend_high"] == sum(v.rating == "high" for v in vendors)
+    plans = {p.asset_id: p for p in build_test_plan(a)}
+    tp = {r[0]: r for r in wb["Test plan"].iter_rows(min_row=5, max_row=204, max_col=15, values_only=True) if r[0]}
+    for sid, p in plans.items():
+        x = tp[sid]
+        statuses = {t.key: t.status for t in p.tests}
+        got = {k: v for k, v in zip(("interop", "performance", "rollback", "module", "negotiation", "signatures"), x[4:10])
+               if v}
+        assert got == statuses, sid
+        assert (x[10], x[11], x[13], x[14]) == (len(p.tests), p.passed, "yes" if p.ready_to_switch else "no",
+                                                 p.next_test), sid
+    assert m["tests_ready"] == sum(p.ready_to_switch for p in plans.values())
+    assert m["tests_scope"] == sum(p.in_scope for p in plans.values())
 
 
 @pytest.mark.skipif(SOFFICE is None, reason="LibreOffice not installed")

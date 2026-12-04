@@ -4,6 +4,15 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 
 ## [Unreleased]
 
+### Added
+- PQC test plan per system (`test_plan.md` / `.json`): interoperability, performance and size, rollback, crypto
+  module validation, negotiated algorithm and signature chain, with system-specific steps; results recorded with
+  `pqc_tests` and "ready to switch" per system. Excel: Test columns on Systems and a Test plan sheet (checked in CI).
+- Vendor PQC questionnaire (`vendor_questionnaire.xlsx`, one sheet per vendor, and `.md`), prefilled, each answer
+  mapped to its inventory field.
+- Draft crypto policy (`crypto_policy.md`) built from the assessment: approved and disallowed algorithms, profile
+  deadlines, crypto-agility and third-party requirements, testing and exceptions.
+
 ### Changed (methodology review)
 - Risk score based on NIST SP 800-30 Rev.1 and FIPS 199: per security objective, likelihood (Table G-5: initiation
   from exposure, adverse impact from algorithm status and Mosca's ratio) and FIPS 199 impact give the level of risk

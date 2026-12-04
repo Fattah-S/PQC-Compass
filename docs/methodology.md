@@ -469,6 +469,29 @@ signatures 2031-12-31). Rating *high*: no PQC roadmap, PQC date after the deadli
 system at High risk or above (score 80+). *Medium*: roadmap unknown or not assessed, no delivery date, support ending before the deadline,
 no crypto-agility commitment. Actions include the contract clauses to add at renewal.
 
+## 10b. Test plan, vendor questionnaire and crypto policy (`core/testplan.py`, `reporting/documents.py`)
+
+**Test plan.** A system is in scope when it has asymmetric crypto (key exchange, signature, protocol). Every
+in-scope system gets four tests: interoperability (clients, peers, middleboxes, legacy fallback), performance and
+size (ML-KEM and ML-DSA are much larger: fragmentation, MTU, certificate limits, HSM throughput), rollback (tested,
+timed) and crypto module validation (the module's validation covers ML-KEM / ML-DSA, e.g. FIPS 140-3 CMVP). Systems
+with a protocol or key exchange also get *negotiated algorithm verified* (measured on the wire, not read from the
+configuration); systems with signatures get *signature chain and verifiers*. Results (`not-started`, `passed`,
+`failed`, `n/a`) are recorded per system; *ready to switch* = every applicable test passed or n/a. The steps text is
+specific to the system type (TLS, SSH, IKE, MACsec, PKI, code signing). The Excel Test plan sheet applies the same
+rules and CI compares it with the engine.
+
+**Vendor questionnaire.** Twelve questions behind the vendor fields the rating uses: roadmap, delivery date,
+algorithms and parameter sets, version and release notes, crypto module and validation, configurable algorithms,
+contract clauses, CBOM per release, hybrid and classical-only switch-off, measured performance, support end, contact.
+Known answers are prefilled; `verified: yes` should be set only after checking the evidence.
+
+**Crypto policy.** A draft that writes down what the assessment applies: approved algorithms, disallowed (broken)
+and to-be-retired (quantum-vulnerable, NIST IR 8547) algorithms with the ones found in the inventory, the selected
+profile's deadlines, crypto-agility and third-party requirements, testing before switching, key management and the
+exception process (owner, compensating controls, review within 12 months). It needs review by the organisation's
+risk, legal, architecture and procurement owners before adoption.
+
 ## 11. Web app, CBOM import and BI exports
 
 **CBOM import (`core/cbom_import.py`).** Any CycloneDX 1.6/1.7 JSON with `cryptographic-asset` components is
