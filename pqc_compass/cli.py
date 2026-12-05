@@ -128,6 +128,39 @@ def cmd_scan_tls(args: argparse.Namespace) -> int:
     return 0 if assets else 1
 
 
+def cmd_scan_ssh(args: argparse.Namespace) -> int:
+    from .scanners.ssh import probe
+
+    assets = []
+    for target in args.targets:
+        host, _, port = target.partition(":")
+        try:
+            assets.append(probe(host, int(port or 22)))
+        except (OSError, ValueError) as exc:
+            print(f"  {target}: {exc}", file=sys.stderr)
+    _dump_assets(assets, args.out)
+    return 0 if assets else 1
+
+
+def cmd_scan_domain(args: argparse.Namespace) -> int:
+    from .scanners.domain import scan_domain
+
+    print(f"Discovering {args.domain} (Certificate Transparency, DNS) and probing its services...", file=sys.stderr)
+    res = scan_domain(args.domain, args.max_hosts, use_ct=not args.no_ct, enumerate_suites=args.full_suites,
+                      log=lambda m: print(m, file=sys.stderr))
+    for line in res.skipped:
+        print(f"  skipped {line}", file=sys.stderr)
+    text = yaml.safe_dump(res.inventory(), sort_keys=False, allow_unicode=True)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"Wrote {len(res.assets)} service(s) from {len(res.hosts)} host(s) to {args.out}. Review exposure, "
+              f"criticality and data lifetime, add internal systems, then run: pqc-compass assess {args.out}",
+              file=sys.stderr)
+    else:
+        print(text)
+    return 0 if res.assets else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="pqc-compass", description="Crypto inventory -> quantum risk -> PQC migration roadmap.")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -165,6 +198,20 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--no-web-pki", action="store_true", help="skip HSTS/HPKP headers, CT SCTs and CAA DNS checks")
     t.add_argument("-o", "--out")
     t.set_defaults(func=cmd_scan_tls)
+
+    sh = sub.add_parser("scan-ssh", help="read the key exchange, host-key and cipher lists SSH servers offer (host[:port])")
+    sh.add_argument("targets", nargs="+")
+    sh.add_argument("-o", "--out")
+    sh.set_defaults(func=cmd_scan_ssh)
+
+    d = sub.add_parser("scan-domain", help="outside-in: find a domain's public services (CT logs, DNS) and probe TLS, "
+                                           "mail STARTTLS, SSH and IKEv2 into a starting inventory")
+    d.add_argument("domain")
+    d.add_argument("-o", "--out")
+    d.add_argument("--max-hosts", type=int, default=50)
+    d.add_argument("--no-ct", action="store_true", help="skip the Certificate Transparency lookup (crt.sh)")
+    d.add_argument("--full-suites", action="store_true", help="enumerate every TLS 1.0-1.2 cipher suite (slow)")
+    d.set_defaults(func=cmd_scan_domain)
 
     w = sub.add_parser("serve", help="run the self-hosted web app: upload inventory/CBOM, keep every run, dashboard, break simulation, BI exports")
     w.add_argument("--host", default="127.0.0.1")

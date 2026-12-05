@@ -58,24 +58,48 @@ def _ctx(min_v=None, max_v=None, ciphers: str | None = "ALL:COMPLEMENTOFALL:@SEC
     return ctx
 
 
-def _handshake(host: str, port: int, ctx: ssl.SSLContext, timeout: float):
-    with socket.create_connection((host, port), timeout=timeout) as sock, \
-            ctx.wrap_socket(sock, server_hostname=host) as tls:
-        return tls.version(), tls.cipher(), tls.getpeercert(binary_form=True)
+def _smtp_starttls(sock: socket.socket) -> None:
+    """Plain SMTP up to STARTTLS (RFC 3207), so the TLS probes run on a mail server."""
+    f = sock.makefile("rb")
+
+    def reply() -> str:
+        while True:
+            line = f.readline(1024).decode("ascii", "replace")
+            if not line:
+                raise ConnectionError("SMTP server closed the connection")
+            if line[3:4] != "-":
+                return line
+
+    if not reply().startswith("220"):
+        raise ConnectionError("no SMTP greeting")
+    sock.sendall(b"EHLO pqc-compass.invalid\r\n")
+    reply()
+    sock.sendall(b"STARTTLS\r\n")
+    if not reply().startswith("220"):
+        raise ConnectionError("STARTTLS not offered")
 
 
-def probe_versions(host: str, port: int, timeout: float = 5.0) -> list[str]:
+def _handshake(host: str, port: int, ctx: ssl.SSLContext, timeout: float, starttls: str | None = None):
+    with socket.create_connection((host, port), timeout=timeout) as sock:
+        if starttls == "smtp":
+            _smtp_starttls(sock)
+        with ctx.wrap_socket(sock, server_hostname=host) as tls:
+            return tls.version(), tls.cipher(), tls.getpeercert(binary_form=True)
+
+
+def probe_versions(host: str, port: int, timeout: float = 5.0, starttls: str | None = None) -> list[str]:
     offered = []
     for name, v in _VERSIONS:
         try:
-            _handshake(host, port, _ctx(v, v), timeout)
+            _handshake(host, port, _ctx(v, v), timeout, starttls)
             offered.append(name)
         except (ssl.SSLError, OSError, ValueError):
             continue
     return offered
 
 
-def probe_tls12_suites(host: str, port: int, versions: list[str], timeout: float = 5.0) -> list[str]:
+def probe_tls12_suites(host: str, port: int, versions: list[str], timeout: float = 5.0,
+                       starttls: str | None = None) -> list[str]:
     """Return accepted TLS 1.0-1.2 suites (OpenSSL names)."""
     legacy = [v for n, v in _VERSIONS if n in versions and n != "TLS 1.3"]
     if not legacy:
@@ -84,14 +108,15 @@ def probe_tls12_suites(host: str, port: int, versions: list[str], timeout: float
     accepted = []
     for name in candidates:
         try:
-            _handshake(host, port, _ctx(min(legacy), max(legacy), name), timeout)
+            _handshake(host, port, _ctx(min(legacy), max(legacy), name), timeout, starttls)
             accepted.append(name)
         except (ssl.SSLError, OSError, ValueError):
             continue
     return accepted
 
 
-def probe_groups(host: str, port: int, timeout: float = 8.0, openssl: str | None = None) -> tuple[list[str], list[str]]:
+def probe_groups(host: str, port: int, timeout: float = 8.0, openssl: str | None = None,
+                 starttls: str | None = None) -> tuple[list[str], list[str]]:
     """Return (accepted, untested) key-exchange groups using the openssl CLI."""
     exe = openssl or shutil.which("openssl")
     if not exe:
@@ -99,7 +124,8 @@ def probe_groups(host: str, port: int, timeout: float = 8.0, openssl: str | None
     accepted, untested = [], []
     for g in CANDIDATE_GROUPS:
         try:
-            proc = subprocess.run([exe, "s_client", "-connect", f"{host}:{port}", "-servername", host, "-groups", g],
+            proc = subprocess.run([exe, "s_client", "-connect", f"{host}:{port}", "-servername", host, "-groups", g,
+                                   *(["-starttls", starttls] if starttls else [])],
                                   input=b"", capture_output=True, timeout=timeout, check=False)
         except (subprocess.TimeoutExpired, OSError):
             untested.append(g)
@@ -174,13 +200,14 @@ def lookup_caa(host: str, timeout: float = 5.0, dig: str | None = None) -> list[
 
 
 def probe(host: str, port: int = 443, timeout: float = 5.0, enumerate_suites: bool = True,
-          groups: bool = True, web_pki: bool = True) -> dict:
-    version, cipher, der = _handshake(host, port, _ctx(ciphers=None), timeout)
-    versions = probe_versions(host, port, timeout)
-    suites = probe_tls12_suites(host, port, versions, timeout) if enumerate_suites else []
+          groups: bool = True, web_pki: bool = True, starttls: str | None = None) -> dict:
+    """``starttls="smtp"`` probes a mail server (port 25 or 587) after the SMTP STARTTLS command."""
+    version, cipher, der = _handshake(host, port, _ctx(ciphers=None), timeout, starttls)
+    versions = probe_versions(host, port, timeout, starttls)
+    suites = probe_tls12_suites(host, port, versions, timeout, starttls) if enumerate_suites else []
     if version == "TLSv1.3" and cipher:
         suites.append(cipher[0])
-    accepted, untested = probe_groups(host, port) if groups else ([], [])
+    accepted, untested = probe_groups(host, port, starttls=starttls) if groups else ([], [])
 
     crypto: dict[str, list[str]] = {}
     if der:
@@ -198,7 +225,7 @@ def probe(host: str, port: int = 443, timeout: float = 5.0, enumerate_suites: bo
     tls: dict = {"source": "probe", "versions": versions, "cipher_suites": suites}
     if accepted:
         tls["groups"] = accepted
-    if web_pki:
+    if web_pki and not starttls:
         hsts, hpkp = probe_headers(host, port, timeout)
         if hsts is not None:
             tls["hsts"], tls["hpkp"] = hsts, hpkp
@@ -213,9 +240,9 @@ def probe(host: str, port: int = 443, timeout: float = 5.0, enumerate_suites: bo
         elif not _is_ip(host):
             notes.append("CAA not checked (needs the dig command).")
     return {
-        "id": f"tls-{host}-{port}".replace(".", "-"),
-        "name": f"{host}:{port}",
-        "type": "tls_endpoint",
+        "id": f"{'smtp' if starttls else 'tls'}-{host}-{port}".replace(".", "-"),
+        "name": f"{host}:{port}" + (" (mail, STARTTLS)" if starttls else ""),
+        "type": "email" if starttls else "tls_endpoint",
         "exposure": "internet",
         "data_lifetime_years": 5,
         "crypto_agility": "medium",

@@ -5,6 +5,11 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
 ## [Unreleased]
 
 ### Added
+- Outside-in scanning: `scan-domain` (hosts from Certificate Transparency, MX and common names; TLS, SMTP STARTTLS,
+  SSH and IKEv2 probes; lists what cannot be seen from outside), `scan-ssh` (SSH algorithm lists, ML-KEM hybrid key
+  exchange), IKEv2 ML-KEM additional key exchange probe (RFC 9370) and `starttls="smtp"` in the TLS probe.
+- Findings tagged current (exploitable today) or transition (P1/P2/P3) or review, in the register, BI, summary,
+  dashboard and Excel.
 - PQC test plan per system (`test_plan.md` / `.json`): interoperability, performance and size, rollback, crypto
   module validation, negotiated algorithm and signature chain, with system-specific steps; results recorded with
   `pqc_tests` and "ready to switch" per system. Excel: Test columns on Systems and a Test plan sheet (checked in CI).
@@ -12,6 +17,11 @@ All notable changes are listed here. The project follows [Semantic Versioning](h
   mapped to its inventory field.
 - Draft crypto policy (`crypto_policy.md`) built from the assessment: approved and disallowed algorithms, profile
   deadlines, crypto-agility and third-party requirements, testing and exceptions.
+
+### Fixed
+- SSH host-key names were classified as quantum-safe (`ssh-ed25519`, `ssh-rsa` matched the SSH protocol rule); now
+  EdDSA / RSA, and `ssh-rsa` (SHA-1 signatures) is broken. `diffie-hellman-group14` (2048-bit) was rated broken and
+  `group1` (1024-bit) vulnerable; the group number is now mapped to its size.
 
 ### Changed (methodology review)
 - Risk score based on NIST SP 800-30 Rev.1 and FIPS 199: per security objective, likelihood (Table G-5: initiation

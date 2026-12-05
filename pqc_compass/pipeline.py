@@ -59,6 +59,8 @@ Assessment date: {s['assessment_date']}
 | Systems fully quantum-ready | {s['assets_ready_pct']}% |
 | Systems at harvest-now-decrypt-later risk | {s['mosca_at_risk_assets']} |
 | Systems without forward secrecy | {s['no_forward_secrecy_assets']} |
+| Findings exploitable today (current) | {s['findings_current']} |
+| Quantum transition findings P1 / P2 / P3 | {' / '.join(str(assessment.finding_counts()[k]) for k in ('P1', 'P2', 'P3'))} |
 | Hardware to replace / update / ask vendor | {len(replace)} / {sum(h.support == 'update' for h in hardware)} / {sum(h.support == 'unknown' for h in hardware)} |
 | Replacement budget (recorded costs) | {budget:,.0f} |
 | Total risk score | {s['total_risk_score']} |

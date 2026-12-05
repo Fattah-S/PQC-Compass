@@ -99,7 +99,7 @@ def test_recalculated_results_match_engine(fixture, previous, request, tmp_path)
         assert x[31] == ("yes" if r.deadline_at_risk else "no"), r.asset.id
         assert (x[32] or "") == "; ".join(r.blockers), r.asset.id
     d = wb["Dashboard"]
-    m = {d[f"Q{i}"].value: d[f"R{i}"].value for i in range(5, 34)}
+    m = {d[f"Q{i}"].value: d[f"R{i}"].value for i in range(5, 36)}
     history = ([{"assessment_date": previous.isoformat()}] if previous else []) + \
         [{"assessment_date": inv.assessment_date.isoformat()}]
     oa = org_agility(a, history)
@@ -136,6 +136,8 @@ def test_recalculated_results_match_engine(fixture, previous, request, tmp_path)
         assert (x[10], x[11], x[13], x[14]) == (len(p.tests), p.passed, "yes" if p.ready_to_switch else "no",
                                                  p.next_test), sid
     assert m["tests_ready"] == sum(p.ready_to_switch for p in plans.values())
+    fc = a.finding_counts()
+    assert m["findings_current"] == fc["current"] and m["findings_p1"] == fc["P1"]
     assert m["tests_scope"] == sum(p.in_scope for p in plans.values())
 
 

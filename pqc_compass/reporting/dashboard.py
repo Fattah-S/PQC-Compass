@@ -227,6 +227,8 @@ def render_dashboard(assessment: Assessment, phases: list[Phase], history: list[
 {_kpi(f'{s["critical_readiness_pct"]}%', "Critical systems ready (asymmetric crypto)")}
 {_kpi(f'{s["weighted_readiness_pct"]}%', "Risk-weighted readiness (criticality x exposure x role)")}
 {_kpi(str(s["critical_blockers"]), "Critical blockers")}
+{_kpi(str(s["findings_current"]), "Findings exploitable today (current)")}
+{_kpi(str(s["findings_transition_p1"]), "Quantum transition findings, priority P1")}
 {_kpi(f'{agility.score}', f"Crypto-agility score · level {agility.level} {agility.level_name}") if agility else ""}
 {_kpi(f'{s["risk_reduction_pct"]}%', "Quantum risk removed")}
 {_kpi(f'{s["assets_ready_pct"]}%', "Systems fully quantum-ready")}

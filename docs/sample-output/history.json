@@ -1,7 +1,7 @@
 [
   {
     "assessment_date": "2026-12-03",
-    "recorded_at": "2026-12-04T17:56:43+00:00",
+    "recorded_at": "2026-12-05T15:25:22+00:00",
     "readiness_pct": 44.7,
     "critical_readiness_pct": 0.0,
     "weighted_readiness_pct": 22.4,
@@ -29,7 +29,7 @@
   },
   {
     "assessment_date": "2027-06-03",
-    "recorded_at": "2026-12-04T17:56:44+00:00",
+    "recorded_at": "2026-12-05T15:25:23+00:00",
     "readiness_pct": 69.6,
     "critical_readiness_pct": 12.5,
     "weighted_readiness_pct": 54.7,

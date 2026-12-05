@@ -47,7 +47,7 @@ def build_tables(assessment, phases, hardware=None, agility=None, sims=None, ven
                                     "nist_level": c.nist_quantum_level})
         for f in r.findings:
             t["findings"].append({**base, "asset_id": a.id, "role": f.role, "algorithm": f.algorithm, "status": f.status,
-                                  "recommendation": f.recommendation})
+                                  "kind": f.kind, "urgency": f.urgency, "recommendation": f.recommendation})
         for i in a.tls_issues:
             t["tls_issues"].append({**base, "asset_id": a.id, "severity": i.severity, "code": i.code, "detail": i.detail,
                                     "fix": i.fix})

@@ -9,6 +9,8 @@
     "weighted_readiness_pct": 22.4,
     "critical_blockers": 7,
     "deadline_at_risk_assets": 4,
+    "findings_current": 7,
+    "findings_transition_p1": 11,
     "assets_ready_pct": 0.0,
     "risk_reduction_pct": 14.0,
     "mosca_at_risk_assets": 5,
@@ -113,7 +115,9 @@
           "recommendation": "Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer.",
           "references": [
             "NIST SP 800-52 Rev.2 (TLS 1.2 servers should prefer ephemeral key exchange; TLS 1.3 requires it)"
-          ]
+          ],
+          "kind": "current",
+          "urgency": ""
         },
         {
           "asset_id": "swift-gateway",
@@ -124,7 +128,9 @@
           "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
           "references": [
             "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         },
         {
           "asset_id": "swift-gateway",
@@ -135,7 +141,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         },
         {
           "asset_id": "swift-gateway",
@@ -146,7 +154,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P2"
         }
       ],
       "interim_controls": [
@@ -211,7 +221,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         }
       ],
       "interim_controls": [
@@ -280,7 +292,9 @@
           "recommendation": "Remove non-ECDHE/DHE suites now (forward secrecy stops key-theft decryption), then move to hybrid X25519MLKEM768: ECDHE alone is elliptic-curve and is still broken by a quantum computer.",
           "references": [
             "NIST SP 800-52 Rev.2 (TLS 1.2 servers should prefer ephemeral key exchange; TLS 1.3 requires it)"
-          ]
+          ],
+          "kind": "current",
+          "urgency": ""
         },
         {
           "asset_id": "online-banking",
@@ -291,7 +305,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P2"
         },
         {
           "asset_id": "online-banking",
@@ -302,7 +318,9 @@
           "recommendation": "Disable; move to TLS 1.3.",
           "references": [
             "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
-          ]
+          ],
+          "kind": "current",
+          "urgency": ""
         },
         {
           "asset_id": "online-banking",
@@ -313,7 +331,9 @@
           "recommendation": "Upgrade to TLS 1.3 so hybrid ML-KEM groups can be enabled (required for US agencies by 2 Jan 2030).",
           "references": [
             "NIST SP 800-52 Rev.2 / OMB M-26-15 (TLS 1.3 required by 2 Jan 2030)"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         },
         {
           "asset_id": "online-banking",
@@ -324,7 +344,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         },
         {
           "asset_id": "online-banking",
@@ -335,7 +357,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         },
         {
           "asset_id": "online-banking",
@@ -346,7 +370,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         }
       ],
       "interim_controls": [
@@ -473,7 +499,9 @@
           "status": "broken",
           "reason": "IKEv1 is deprecated (RFC 9395).",
           "recommendation": "Move to IKEv2 with ML-KEM (RFC 9370 multiple key exchanges).",
-          "references": []
+          "references": [],
+          "kind": "current",
+          "urgency": ""
         },
         {
           "asset_id": "branch-vpn",
@@ -484,7 +512,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "current",
+          "urgency": ""
         },
         {
           "asset_id": "branch-vpn",
@@ -495,7 +525,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P2"
         },
         {
           "asset_id": "branch-vpn",
@@ -506,7 +538,9 @@
           "recommendation": "Replace with AES-256-GCM or ChaCha20-Poly1305.",
           "references": [
             "NIST SP 800-131A (transitioning cryptographic algorithms and key lengths)"
-          ]
+          ],
+          "kind": "current",
+          "urgency": ""
         },
         {
           "asset_id": "branch-vpn",
@@ -517,7 +551,9 @@
           "recommendation": "Replace with SHA-256/384 or SHA-3.",
           "references": [
             "NIST SP 800-131A (transitioning cryptographic algorithms and key lengths)"
-          ]
+          ],
+          "kind": "current",
+          "urgency": ""
         }
       ],
       "interim_controls": [
@@ -585,7 +621,9 @@
           "recommendation": "Move RADIUS and supplicants to EAP-TLS 1.3 (RFC 9190) with X25519MLKEM768.",
           "references": [
             "RFC 9190"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         },
         {
           "asset_id": "dc-macsec",
@@ -596,7 +634,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         }
       ],
       "interim_controls": [
@@ -657,7 +697,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         }
       ],
       "interim_controls": [
@@ -724,7 +766,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P2"
         },
         {
           "asset_id": "mobile-api",
@@ -735,7 +779,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P2"
         }
       ],
       "interim_controls": [],
@@ -790,7 +836,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P1"
         }
       ],
       "interim_controls": [
@@ -851,7 +899,9 @@
           "status": "vulnerable",
           "reason": "WireGuard uses X25519 only; a pre-shared key is needed for quantum resistance.",
           "recommendation": "Add a PQC-derived pre-shared key (e.g. Rosenpass) or move to a PQC-capable VPN.",
-          "references": []
+          "references": [],
+          "kind": "transition",
+          "urgency": "P3"
         },
         {
           "asset_id": "remote-access-wg",
@@ -862,7 +912,9 @@
           "recommendation": "Move key establishment to hybrid X25519MLKEM768 (TLS 1.3) or ML-KEM-768 (FIPS 203). Available in OpenSSL 3.5+, BoringSSL, and current browsers.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P3"
         }
       ],
       "interim_controls": [],
@@ -915,7 +967,9 @@
           "status": "unknown",
           "reason": "Algorithm not recognised by the rule table.",
           "recommendation": "Review manually and add a rule (or correct the inventory entry).",
-          "references": []
+          "references": [],
+          "kind": "review",
+          "urgency": ""
         }
       ],
       "interim_controls": [],
@@ -970,7 +1024,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P3"
         }
       ],
       "interim_controls": [],
@@ -1025,7 +1081,9 @@
           "recommendation": "Plan migration to ML-DSA-65 (FIPS 204), or SLH-DSA (FIPS 205) / LMS-XMSS (SP 800-208) for long-lived roots and firmware signing.",
           "references": [
             "NIST IR 8547 (final, Oct 2026): quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035"
-          ]
+          ],
+          "kind": "transition",
+          "urgency": "P3"
         }
       ],
       "interim_controls": [],

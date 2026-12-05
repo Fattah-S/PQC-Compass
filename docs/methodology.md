@@ -521,11 +521,34 @@ vendor rating in the workbook is a simplified version of section 10. Spreadsheet
 binary floats half-to-even, so a score can differ by 0.1. `tests/test_workbook.py` recalculates the workbook with
 LibreOffice and compares every per-system and organisation figure with the engine on both example runs.
 
+## 11b. Outside-in scanning and the current / transition split
+
+**`scan-domain`** discovers a domain's public hosts (Certificate Transparency via crt.sh, MX records, the domain,
+`www` and a few common service names; only names that resolve, at most `--max-hosts`) and probes them:
+
+| Service | How | Post-quantum when |
+|---|---|---|
+| HTTPS (443) | `scan-tls`: versions, suites, groups, web PKI | X25519MLKEM768 (or another ML-KEM hybrid group) accepted |
+| Mail (25, mail hosts) | Same TLS probes after SMTP `STARTTLS` (RFC 3207) | Same |
+| SSH (22, the domain and ssh/sftp/git/bastion names) | Reads the server's `SSH_MSG_KEXINIT` algorithm lists (RFC 4253 7.1); no login | `mlkem768x25519-sha256` offered (`sntrup761x25519-sha512` is hybrid but not NIST) |
+| IKEv2 (UDP 500, vpn/gw/firewall names) | One `IKE_SA_INIT` with an ML-KEM-768 "Additional Key Exchange 1" proposal and a classical one (RFC 9370; IANA KE IDs 35-37); follows one `INVALID_KE_PAYLOAD` | The responder picks the ML-KEM proposal |
+
+A gateway that does not answer is reported as *not verifiable from outside*, never as classical. All probes are
+ordinary client connections. The output inventory names what an outside scan cannot see.
+
+**Current vs transition.** Every finding is tagged: **current** = exploitable today (classically broken algorithm,
+or no forward secrecy); **transition** = quantum-vulnerable, to migrate before the deadline, with urgency **P1**
+(confidentiality crypto on a system at harvest-now-decrypt-later risk, or a signature on a trust anchor), **P2**
+(on a system at High or Very High risk) or **P3**; **review** = algorithm not classified yet. Shown in the risk
+register, BI findings table, summary, dashboard and the Excel Crypto sheet (checked against the engine in CI).
+
 ## 12. Limitations
 
 - Results are only as good as the inventory. Manual entries should be verified with scanners where possible.
 - `scan-tls` cannot test suites the local OpenSSL no longer ships, nor PQC groups with an `openssl` CLI older than 3.5;
   these are listed as untested. Use testssl.sh for a complete sweep.
+- `scan-domain` sees only public services; many IKEv2 gateways answer only known peers; a CDN in front of a site
+  shows the CDN's TLS, not the origin's.
 - The score is a prioritisation aid, not a probability of compromise.
 
 ## References

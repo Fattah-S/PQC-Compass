@@ -20,7 +20,7 @@ appended. Columns are only ever added, never renamed or removed, within a schema
 |---|---|---|
 | `systems` | system | asset_id, name, type, owner, exposure, criticality, crypto_agility, platform, vendor, data_lifetime_years, risk_score (0-100, inside the NIST SP 800-30 range of its level), priority (critical/high/medium/low/none), risk_level (SP 800-30: Very Low..Very High or None), impact_confidentiality, impact_integrity, readiness_pct, worst_status, hndl_at_risk, no_forward_secrecy, agility_score (0-100), interim_needed, interim_applied, hardware_pqc_support, pqc_support_verified, critical, needed_by, deadline_at_risk, blockers, end_of_support, tls_issue_count |
 | `components` | algorithm in a role on a system | asset_id, role, algorithm, family, status (broken/vulnerable/unknown/hybrid/resistant), quantum_ready, nist_level |
-| `findings` | open finding | asset_id, role, algorithm, status, recommendation |
+| `findings` | open finding | asset_id, role, algorithm, status, kind (current/transition/review), urgency (P1/P2/P3 for transition), recommendation |
 | `tls_issues` | TLS / web PKI / inspection issue | asset_id, severity (high/medium/info), code, detail, fix |
 | `phases` | roadmap phase | phase, phase_key, title, target, progress_pct, in_scope, done, open_items |
 | `work_items` | open roadmap item | phase, phase_key, asset_id, owner, role, current, status, action, risk_score, priority |

@@ -47,7 +47,7 @@ inventory always gives the same result, and every number can be traced to a rule
 ```mermaid
 flowchart LR
     A[Inventory YAML<br/>or CycloneDX CBOM] --> B[Classifier<br/>NIST IR 8547, FIPS 203-205]
-    S[scan-tls / scan-certs] --> A
+    S[scan-domain / scan-tls / scan-ssh / scan-certs] --> A
     B --> C[Risk engine<br/>Mosca, HNDL, exposure, agility]
     C --> D[Roadmap and<br/>remediation playbooks]
     C --> E[Crypto-agility score<br/>and maturity level]
@@ -169,7 +169,16 @@ doesn't drop, because the crypto is still vulnerable.
 pip install -e '.[scan]'
 pqc-compass scan-certs /etc/ssl/certs -o certs.yaml      # offline: parse PEM/DER certificates
 pqc-compass scan-tls example.com:443 vpn.example.com:443 -o tls.yaml   # versions, cipher suites, groups
+pqc-compass scan-ssh git.example.com:22 -o ssh.yaml       # key exchange, host keys, ciphers offered
+pqc-compass scan-domain example.com -o example.yaml       # outside-in: find and probe a whole domain
 ```
+
+`scan-domain` is the outside-in view: it finds the domain's public hosts from Certificate Transparency (crt.sh), MX
+records and common names, then probes TLS on 443, mail with SMTP STARTTLS on 25, SSH on 22 (does it offer
+`mlkem768x25519-sha256`?) and IKEv2 on UDP 500 for VPN-like names (does the gateway accept an ML-KEM additional key
+exchange, RFC 9370?). The result is a starting inventory that `assess` turns into the full report. It lists what an
+outside scan cannot see (internal PKI, code signing, HSMs, data at rest, site-to-site VPNs, origins behind a CDN):
+add those systems by hand, which is where most of the quantum risk usually sits.
 
 Scanner output is inventory YAML: review it, set exposure, data lifetime and `platform`, and merge it into your file.
 `scan-tls` enumerates what each endpoint **accepts** (TLS versions, cipher suites, key-exchange groups including
@@ -332,9 +341,9 @@ Power BI or Tableau to these files or URLs if you already use them; the live Exc
 
 ## Status and roadmap
 
-Version 0.1.0, see [CHANGELOG.md](CHANGELOG.md). Planned next: testssl.sh JSON import, Certificate Transparency
-discovery, SSH and IKE probing, import from source-code crypto scanners, configurable weights and scenario
-assumptions via YAML.
+Version 0.1.0, see [CHANGELOG.md](CHANGELOG.md). Planned next: testssl.sh JSON import, CDN vs origin detection,
+certificate hygiene checks (expiry, renewal automation, shared wildcard keys, DKIM key size), import from
+source-code crypto scanners.
 
 ## Contributing and security
 

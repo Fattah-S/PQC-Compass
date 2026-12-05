@@ -207,7 +207,7 @@ def _protocol(raw: str, n: str, role: Role) -> Classification | None:
         return Classification(raw, role, "IKEv2", "IKE", "other", QuantumStatus.RESISTANT, 0,
                               "IKEv2 supports additional PQC key exchanges (RFC 9370).",
                               "Keep; enable an ML-KEM additional key exchange.", ("RFC 9370",))
-    if re.search(r"^SSH", n):
+    if re.search(r"^SSH(-?V?2(\.0)?)?$", n):  # the protocol, not host-key names such as ssh-ed25519
         return Classification(raw, role, "SSH", "SSH", "other", QuantumStatus.RESISTANT, 0,
                               "SSH protocol itself is fine; quantum safety depends on the key exchange.",
                               "Use mlkem768x25519-sha256 or sntrup761x25519-sha512 key exchange (OpenSSH 9.9+).", ())
@@ -242,11 +242,19 @@ def _classical_public_key(raw: str, n: str, role: Role) -> Classification | None
         return Classification(raw, role, f"ECDH-{curve}" if curve else "ECDH", "ECDH", "key-agree", QuantumStatus.VULNERABLE, 0,
                               "Elliptic-curve key agreement is broken by Shor's algorithm (harvest-now-decrypt-later risk).",
                               _KEX_REC, (REF_IR8547,), curve=curve)
-    if re.search(r"\bDSA", n):
+    if re.search(r"^SSH-RSA$|SSH-RSA-CERT", n):
+        return Classification(raw, role, "ssh-rsa (RSA/SHA-1)", "RSA", "signature", QuantumStatus.BROKEN, 0,
+                              "ssh-rsa signs with SHA-1, which is broken for signatures (disabled by default since "
+                              "OpenSSH 8.8); RSA itself is also broken by Shor's algorithm.",
+                              "Remove ssh-rsa; use rsa-sha2-512 or ssh-ed25519 now and plan ML-DSA host keys. " + _SIG_REC,
+                              (REF_SP800131A, REF_IR8547))
+    if re.search(r"\bDSA|SSH-DSS", n):
         return Classification(raw, role, "DSA", "DSA", "signature", QuantumStatus.BROKEN, 0,
                               "DSA is no longer approved for signature generation (FIPS 186-5).", _SIG_REC, (REF_SP800131A,))
     if re.search(r"\bDHE?\b|DIFFIE|FFDHE|MODP|^DH-?\d", n):
-        bits = _num(n) or 2048
+        g = re.search(r"GROUP(\d+)", n)  # SSH names: diffie-hellman-group14-sha256 is the 2048-bit MODP group 14
+        bits = ({1: 1024, 2: 1024, 5: 1536, 14: 2048, 15: 3072, 16: 4096, 17: 6144, 18: 8192}.get(int(g.group(1)), 2048)
+                if g else 2048 if "EXCHANGE" in n else _num(n) or 2048)
         status = QuantumStatus.BROKEN if bits < 2048 else QuantumStatus.VULNERABLE
         return Classification(raw, role, f"DH-{bits}", "FFDH", "key-agree", status, 0,
                               "Finite-field Diffie-Hellman is broken by Shor's algorithm" + (" and too short today." if bits < 2048 else "."),

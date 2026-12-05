@@ -23,7 +23,7 @@ def write_risk_register(assessment: Assessment, out_dir: Path) -> tuple[Path, Pa
         d = r.to_dict()
         rows.append({
             "rank": rank, **{k: d[k] for k in REGISTER_FIELDS if k in d},
-            "open_findings": "; ".join(f"{f.role}:{f.algorithm} ({f.status})" for f in r.findings),
+            "open_findings": "; ".join(f"[{f.urgency or f.kind}] {f.role}:{f.algorithm} ({f.status})" for f in r.findings),
             "top_action": r.findings[0].recommendation if r.findings else "No action: quantum-ready",
             "interim_controls": " | ".join(r.interim_controls),
             "compensating_controls_applied": " | ".join(r.asset.compensating_controls),

@@ -10,6 +10,8 @@ Assessment date: 2026-12-03
 | Systems fully quantum-ready | 0.0% |
 | Systems at harvest-now-decrypt-later risk | 5 |
 | Systems without forward secrecy | 2 |
+| Findings exploitable today (current) | 7 |
+| Quantum transition findings P1 / P2 / P3 | 11 / 5 / 4 |
 | Hardware to replace / update / ask vendor | 2 / 1 / 1 |
 | Replacement budget (recorded costs) | 425,000 |
 | Total risk score | 843.3 |

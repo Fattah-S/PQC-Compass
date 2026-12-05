@@ -126,6 +126,11 @@ class Finding:
     reason: str
     recommendation: str
     references: list[str]
+    #: current = exploitable today (broken, or no forward secrecy); transition = quantum-vulnerable, to migrate
+    #: by the deadline; review = algorithm not classified yet
+    kind: str = "transition"
+    #: transition only: P1 harvest-now-decrypt-later or trust anchor, P2 High/Very High risk system, P3 the rest
+    urgency: str = ""
 
 
 @dataclass
@@ -259,6 +264,14 @@ class Assessment:
                 out[comp.status.value] += 1
         return out
 
+    def finding_counts(self) -> dict[str, int]:
+        """Findings that are exploitable today, by transition urgency, and still to classify."""
+        out = {"current": 0, "P1": 0, "P2": 0, "P3": 0, "review": 0}
+        for r in self.risks:
+            for f in r.findings:
+                out[f.urgency or f.kind] += 1
+        return out
+
     def priority_counts(self) -> dict[str, int]:
         out = {p: 0 for p in ("critical", "high", "medium", "low", "none")}
         for r in self.risks:
@@ -276,6 +289,8 @@ class Assessment:
             "weighted_readiness_pct": self.weighted_readiness_pct,
             "critical_blockers": len(self.critical_blockers),
             "deadline_at_risk_assets": sum(r.deadline_at_risk for r in self.risks),
+            "findings_current": self.finding_counts()["current"],
+            "findings_transition_p1": self.finding_counts()["P1"],
             "assets_ready_pct": self.assets_ready_pct,
             "risk_reduction_pct": self.risk_reduction_pct,
             "mosca_at_risk_assets": sum(r.mosca_at_risk for r in self.risks),
@@ -300,6 +315,17 @@ def priority_band(score: float) -> str:
     if score > 0:
         return "low"
     return "none"
+
+
+def finding_kind(comp, asset: Asset, hndl: bool, priority: str) -> tuple[str, str]:
+    """Split findings like an incident queue: what is exploitable today vs what must move before the deadline."""
+    if comp.status == QuantumStatus.BROKEN:
+        return "current", ""
+    if comp.status == QuantumStatus.UNKNOWN:
+        return "review", ""
+    if (comp.role in CONFIDENTIALITY_ROLES and hndl) or (comp.role == Role.SIGNATURE and asset.type in CRITICAL_TYPES):
+        return "transition", "P1"
+    return "transition", "P2" if priority in ("critical", "high") else "P3"
 
 
 def level_score(level: int, context: float, adverse: int) -> float:
@@ -353,13 +379,16 @@ def score_asset(asset: Asset, config: RiskConfig, year: int) -> AssetRisk:
         for comp in comps)
     mosca = conf_vulnerable and (asset.data_lifetime_years + migration) > horizon
     readiness = sum(comp.status.is_ready for comp in comps) / len(comps) if comps else 0.0
+    prio = priority_band(score)
     findings = [
-        Finding(asset.id, comp.role.value, comp.name, comp.status.value, comp.reason, comp.recommendation, list(comp.references))
+        Finding(asset.id, comp.role.value, comp.name, comp.status.value, comp.reason, comp.recommendation,
+                list(comp.references), *finding_kind(comp, asset, mosca, prio))
         for comp in comps if not comp.status.is_ready
     ]
     if no_pfs:
-        findings.insert(0, Finding(asset.id, "key_exchange", "No forward secrecy", "vulnerable", PFS_REASON, PFS_FIX, list(PFS_REFS)))
-    risk = AssetRisk(asset, score, priority_band(score), LEVELS[level] if level >= 0 else "None", round(lifetime, 2),
+        findings.insert(0, Finding(asset.id, "key_exchange", "No forward secrecy", "vulnerable", PFS_REASON, PFS_FIX,
+                                   list(PFS_REFS), "current"))
+    risk = AssetRisk(asset, score, prio, LEVELS[level] if level >= 0 else "None", round(lifetime, 2),
                      e, a, c, migration, mosca, round(readiness, 3), findings, no_pfs, nist=nist, worst_score=worst)
     risk.interim_controls = interim_controls(risk, year, config)
     return risk

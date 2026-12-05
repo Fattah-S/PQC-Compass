@@ -357,7 +357,7 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
                 ("PQC in use", 7), ("Protocol negotiates PQC", 9), ("Unknown", 8), ("Hybrid / ML-KEM deployed", 9),
                 ("Hit if quantum computer", 9), ("Hit if RSA broken", 9), ("Recommendation", 80), ("Asymmetric", 8),
                 ("Open confidentiality", 9), ("Readiness weight", 9), ("Weighted ready", 9),
-                ("Confidentiality role", 9)], calc_from=4)
+                ("Confidentiality role", 9), ("Finding type", 11), ("Transition priority", 9)], calc_from=4)
     c_last = FIRST + CRYPTO_ROWS - 1
     validation(cr, "=sys_id", f"A{FIRST}:A{c_last}")
     validation(cr, "=list_role", f"B{FIRST}:B{c_last}")
@@ -394,13 +394,21 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         cr[f"T{r}"] = f'=IF({e},0,{critw}*{expw}*IF({asym},1,0.25))'
         cr[f"U{r}"] = f'=IF({e},0,T{r}*F{r})'
         cr[f"V{r}"] = f'=IF({e},"",IF({conf.format(r=r)},1,0))'
-        for col in "DEFGHIJKLMNOPQRSTUV":
+        # same rules as risk_engine.finding_kind: current = broken today, transition = quantum-vulnerable, review = unknown
+        cr[f"W{r}"] = f'=IF({e},"",IF(D{r}="broken","current",IF(D{r}="vulnerable","transition",IF(D{r}="unknown","review",""))))'
+        rrow = f"MATCH(A{r},res_id,0)"
+        stype = f"INDEX(sys_type,MATCH(A{r},sys_id,0))"
+        cr[f"X{r}"] = (f'=IF(W{r}<>"transition","",IFERROR(IF(OR(AND(V{r}=1,INDEX(res_hndl,{rrow})="yes"),'
+                       f'AND(B{r}="signature",OR({stype}="pki",{stype}="code_signing"))),"P1",'
+                       f'IF(OR(INDEX(res_prio,{rrow})="critical",INDEX(res_prio,{rrow})="high"),"P2","P3")),""))')
+        for col in "DEFGHIJKLMNOPQRSTUVWX":
             cr[f"{col}{r}"].fill = calc_fill
     color_rules(cr, f"D{FIRST}:D{c_last}")
     for name, col in (("cr_sys", "A"), ("cr_role", "B"), ("cr_status", "D"), ("cr_family", "E"), ("cr_ready", "F"), ("cr_v", "G"),
                       ("cr_conf", "H"), ("cr_nopfs", "I"), ("cr_broken", "J"), ("cr_pqc", "K"), ("cr_neg", "L"),
                       ("cr_unknown", "M"), ("cr_hybrid", "N"), ("cr_crqc", "O"), ("cr_rsa", "P"), ("cr_asym", "R"),
-                      ("cr_openconf", "S"), ("cr_w", "T"), ("cr_wready", "U"), ("cr_confrole", "V")):
+                      ("cr_openconf", "S"), ("cr_w", "T"), ("cr_wready", "U"), ("cr_confrole", "V"),
+                      ("cr_kind", "W"), ("cr_urgency", "X")):
         wb.defined_names[name] = DefinedName(name, attr_text=_rng("Crypto", col, CRYPTO_ROWS))
 
     # ---- Results (per system) ------------------------------------------------------------------------
@@ -640,6 +648,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
         "R31": ("deadline_risk", 'COUNTIF(res_dlrisk,"yes")'),
         "R32": ("tests_ready", 'COUNTIF(tp_ready,"yes")'),
         "R33": ("tests_scope", "SUM(tp_scope)"),
+        "R34": ("findings_current", 'COUNTIF(cr_kind,"current")+SUM(Results!$I$5:$I$204)'),
+        "R35": ("findings_p1", 'COUNTIF(cr_urgency,"P1")'),
     }
     db["Q4"] = "Metric"
     db["R4"] = "Value"
@@ -684,7 +694,8 @@ def build_workbook(path: str | Path, inventory: Inventory | None = None, cycle: 
     kpi("G8", "=R23/100", "Critical systems fixable within 72 h", "0%")
     db["B11"] = '="Next level: "&R27'
     db["B11"].font = Font(italic=True, color=ACCENT)
-    db["B12"] = '="Systems hit if RSA broke: "&R25&" (recover in "&R22&" days)"'
+    db["B12"] = ('="Findings exploitable today: "&R34&"  |  Quantum transition P1: "&R35&"  |  Systems hit if RSA broke: "'
+                 '&R25&" (recover in "&R22&" days)"')
     db["B12"].font = Font(color="5F6B67")
 
     # Roadmap progress table (B11..)
